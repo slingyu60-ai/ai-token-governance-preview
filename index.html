@@ -1,0 +1,2052 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>晓柚系统 · AI Token 算力管理交互原型（WEB 后台 / i店务 / 内部 Admin）</title>
+<style>
+  /* ================= 晓柚 CRM 页面设计规范硬口径 =================
+   * 框架：顶栏 64px / 侧栏 224px / 面包屑 48px
+   * 容器：页面底 #f5f8fa、内容白 #fff；.router-view-inner 16px 外 + .view-block 16px 内
+   * 字体/控件：正文 14px；列表控件 32px；圆角 4px~6px（不引入无来源大圆角/重阴影/装饰胶囊）
+   * 语义色：品牌 #fd9026 / 链接 #1677FF / 危险 #f5222d / 成功 #07B32F
+   * 表格：TablePlus 边框表格、表头 #fafafa 约 49px、行高随内容、分页区最小 48px
+   * 弹窗：标题区 50px、左右 24px；主按钮左 / 取消右、按钮间距 10px
+   * ============================================================= */
+  :root {
+    --brand: #fd9026;
+    --brand-hover: #e87f16;
+    --brand-plain-bg: #fff7ef;
+    --brand-plain-bd: #ffd5ab;
+    --link: #1677FF;
+    --danger: #f5222d;
+    --success: #07B32F;
+    --warning: #faad14;
+    --bg-page: #f5f8fa;
+    --bg-card: #ffffff;
+    --border: #ebeef5;
+    --border-input: #dcdfe6;
+    --text-main: #262626;
+    --text-sub: #595959;
+    --text-muted: #8c8c8c;
+    --table-head: #fafafa;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue', sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--text-main);
+    background: var(--bg-page);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  button, input, select { font-family: inherit; font-size: 14px; }
+  a { color: var(--link); text-decoration: none; cursor: pointer; }
+  a:hover { text-decoration: underline; }
+
+  /* ===== 1. 顶栏 64px ===== */
+  .crm-header {
+    position: fixed; top: 0; left: 0; right: 0; height: 64px; z-index: 100;
+    background: #ffffff; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 20px;
+  }
+  .header-left { display: flex; align-items: center; gap: 16px; }
+  .logo-box { display: flex; align-items: center; gap: 8px; width: 204px; }
+  .logo-mark {
+    width: 30px; height: 30px; border-radius: 6px; background: var(--brand);
+    color: #fff; font-weight: 700; font-size: 15px; display: flex; align-items: center; justify-content: center;
+  }
+  .logo-text { font-size: 16px; font-weight: 600; color: var(--text-main); }
+  .logo-sub { font-size: 12px; color: var(--text-muted); margin-left: 2px; }
+
+  /* 视角切换器（评审专用，方便切换 WEB总部/直营店长/i店务/内部Admin） */
+  .persona-bar {
+    display: flex; align-items: center; gap: 6px;
+    background: var(--bg-page); padding: 4px; border-radius: 4px; border: 1px solid var(--border);
+  }
+  .persona-label { font-size: 12px; color: var(--text-muted); padding: 0 6px; }
+  .persona-btn {
+    height: 28px; padding: 0 12px; border: 1px solid transparent; border-radius: 4px;
+    background: transparent; color: var(--text-sub); font-size: 13px; cursor: pointer;
+  }
+  .persona-btn:hover { color: var(--brand); }
+  .persona-btn.active {
+    background: #fff; color: var(--brand); border-color: var(--brand-plain-bd); font-weight: 500;
+  }
+
+  .header-right { display: flex; align-items: center; gap: 16px; font-size: 13px; color: var(--text-sub); }
+  .header-balance {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 0 12px; height: 32px; background: var(--brand-plain-bg);
+    border: 1px solid var(--brand-plain-bd); border-radius: 4px; color: var(--text-main);
+  }
+  .header-balance strong { color: var(--brand); font-size: 14px; }
+  .header-user { display: flex; align-items: center; gap: 8px; }
+  .avatar {
+    width: 28px; height: 28px; border-radius: 50%; background: #eef2f7; color: var(--text-sub);
+    font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center;
+  }
+
+  /* ===== 2. 主框架：侧栏 224px + 右侧主区 ===== */
+  .crm-shell { display: flex; padding-top: 64px; min-height: 100vh; }
+  .crm-aside {
+    width: 224px; flex: 0 0 224px; background: #fff; border-right: 1px solid var(--border);
+    padding: 12px 0; position: fixed; top: 64px; bottom: 0; left: 0; overflow-y: auto;
+  }
+  .menu-group-title {
+    padding: 10px 20px 6px; font-size: 12px; color: var(--text-muted); font-weight: 500;
+  }
+  .menu-item {
+    display: flex; align-items: center; justify-content: space-between;
+    height: 40px; padding: 0 20px; color: var(--text-sub); cursor: pointer;
+    border-right: 3px solid transparent; font-size: 14px;
+  }
+  .menu-item:hover { color: var(--brand); background: #fffaf5; }
+  .menu-item.active {
+    color: var(--brand); background: var(--brand-plain-bg); border-right-color: var(--brand); font-weight: 500;
+  }
+  .menu-badge {
+    font-size: 11px; padding: 1px 6px; border-radius: 3px; background: #f0f2f5; color: var(--text-muted);
+  }
+  .menu-item.active .menu-badge { background: #ffe4c7; color: #b85d00; }
+
+  .crm-main { flex: 1; margin-left: 224px; min-width: 0; display: flex; flex-direction: column; }
+
+  /* ===== 3. 面包屑 48px ===== */
+  .crm-breadcrumb {
+    height: 48px; background: #fff; border-bottom: 1px solid var(--border);
+    padding: 0 16px; display: flex; align-items: center; justify-content: space-between;
+  }
+  .bc-path { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-muted); }
+  .bc-path .cur { color: var(--text-main); font-weight: 500; }
+
+  /* ===== 4. 内容容器：.router-view-inner 16px 外 + .view-block 16px 内 ===== */
+  .router-view-inner { padding: 16px; flex: 1; }
+  .view-block {
+    background: var(--bg-card); border-radius: 6px; border: 1px solid var(--border);
+    padding: 16px; margin-bottom: 16px;
+  }
+  .view-block:last-child { margin-bottom: 0; }
+  .block-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--border);
+  }
+  .block-title {
+    font-size: 15px; font-weight: 600; color: var(--text-main);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .block-title::before {
+    content: ""; width: 3px; height: 15px; background: var(--brand); border-radius: 2px; display: inline-block;
+  }
+  .block-sub { font-size: 12px; color: var(--text-muted); font-weight: 400; margin-left: 6px; }
+
+  /* ===== 5. 按钮体系（严格区分 variant） ===== */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    height: 32px; padding: 0 14px; border-radius: 4px; font-size: 13px;
+    cursor: pointer; border: 1px solid transparent; white-space: nowrap; transition: all .15s;
+  }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  /* 品牌实心：新建 / 充值 / 确认提交 */
+  .btn-primary { background: var(--brand); border-color: var(--brand); color: #fff; font-weight: 500; }
+  .btn-primary:hover:not(:disabled) { background: var(--brand-hover); border-color: var(--brand-hover); }
+  /* primary plain（橙框浅底）：搜索 / 筛选 / 配置 / 操作 */
+  .btn-plain { background: var(--brand-plain-bg); border-color: var(--brand); color: var(--brand); }
+  .btn-plain:hover:not(:disabled) { background: #ffeedc; }
+  /* 中性：导出 / 重置 / 取消 */
+  .btn-default { background: #fff; border-color: var(--border-input); color: var(--text-sub); }
+  .btn-default:hover:not(:disabled) { color: var(--brand); border-color: var(--brand-plain-bd); }
+  /* 危险 */
+  .btn-danger-plain { background: #fff1f0; border-color: #ffa39e; color: var(--danger); }
+  /* 行内文字按钮 */
+  .link-btn {
+    background: none; border: none; padding: 0 4px; font-size: 13px; color: var(--link); cursor: pointer;
+  }
+  .link-btn:hover { text-decoration: underline; }
+  .link-btn.danger { color: var(--danger); }
+  .link-btn.warn { color: var(--brand); }
+
+  /* ===== 6. 表单与列表控件（统一 32px） ===== */
+  .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 16px; }
+  .toolbar-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+  .ctrl-input, .ctrl-select {
+    height: 32px; padding: 0 10px; border: 1px solid var(--border-input); border-radius: 4px;
+    background: #fff; color: var(--text-main); font-size: 13px; outline: none;
+  }
+  .ctrl-input:focus, .ctrl-select:focus { border-color: var(--brand); }
+  .ctrl-label { font-size: 13px; color: var(--text-sub); margin-right: -4px; }
+
+  /* 提示条 */
+  .notice-bar {
+    padding: 10px 14px; border-radius: 4px; font-size: 13px; margin-bottom: 14px;
+    background: #fff9f2; border: 1px solid #ffe4c4; color: #8c4b00;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .notice-bar.info { background: #f0f7ff; border-color: #bae0ff; color: #0958d9; }
+  .notice-bar.danger { background: #fff2f0; border-color: #ffccc7; color: #cf1322; }
+
+  /* ===== 7. 指标与平账汇总区 ===== */
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+  .kpi-card {
+    border: 1px solid var(--border); border-radius: 6px; padding: 14px 16px; background: #fff;
+  }
+  .kpi-label { font-size: 13px; color: var(--text-muted); margin-bottom: 6px; display: flex; align-items: center; justify-content: space-between; }
+  .kpi-val { font-size: 22px; font-weight: 600; color: var(--text-main); font-variant-numeric: tabular-nums; }
+  .kpi-val.brand { color: var(--brand); }
+  .kpi-val.danger { color: var(--danger); }
+  .kpi-meta { font-size: 12px; color: var(--text-muted); margin-top: 6px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+  .summary-strip {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 0;
+    border: 1px solid var(--border); border-radius: 4px; background: #fafafa; margin-bottom: 16px;
+  }
+  .summary-cell { padding: 10px 16px; border-right: 1px solid var(--border); }
+  .summary-cell:last-child { border-right: none; }
+  .summary-cell .sl { font-size: 12px; color: var(--text-muted); }
+  .summary-cell .sv { font-size: 17px; font-weight: 600; margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+  /* ===== 8. Tabs ===== */
+  .crm-tabs { display: flex; align-items: center; border-bottom: 1px solid var(--border); margin-bottom: 16px; gap: 4px; }
+  .crm-tab {
+    padding: 9px 16px; font-size: 14px; color: var(--text-sub); cursor: pointer;
+    border-bottom: 2px solid transparent; margin-bottom: -1px;
+  }
+  .crm-tab:hover { color: var(--brand); }
+  .crm-tab.active { color: var(--brand); border-bottom-color: var(--brand); font-weight: 500; }
+
+  /* ===== 9. TablePlus 边框表格（表头 #fafafa ~49px，行高随内容，分页区 >=48px） ===== */
+  .table-wrap { width: 100%; overflow-x: auto; }
+  table.crm-table {
+    width: 100%; border-collapse: collapse; border: 1px solid var(--border); background: #fff; font-size: 13px;
+  }
+  table.crm-table thead th {
+    background: var(--table-head); color: var(--text-sub); font-weight: 600; text-align: left;
+    padding: 13px 12px; border: 1px solid var(--border); white-space: nowrap;
+  }
+  table.crm-table tbody td {
+    padding: 10px 12px; border: 1px solid var(--border); color: var(--text-main); vertical-align: middle;
+  }
+  table.crm-table tbody tr:hover { background: #fafafa; }
+  .num { font-variant-numeric: tabular-nums; text-align: right; }
+  .table-pager {
+    min-height: 48px; padding: 8px 12px; border: 1px solid var(--border); border-top: none;
+    background: #fff; display: flex; align-items: center; justify-content: space-between;
+    font-size: 13px; color: var(--text-muted);
+  }
+  .pager-btns { display: flex; align-items: center; gap: 6px; }
+  .pager-btn {
+    min-width: 28px; height: 28px; padding: 0 8px; border: 1px solid var(--border-input);
+    background: #fff; border-radius: 4px; cursor: pointer; font-size: 12px; color: var(--text-sub);
+  }
+  .pager-btn.active { border-color: var(--brand); color: var(--brand); background: var(--brand-plain-bg); }
+
+  /* 状态标签 */
+  .tag {
+    display: inline-block; padding: 1px 8px; border-radius: 3px; font-size: 12px; border: 1px solid transparent;
+  }
+  .tag-ok { color: var(--success); background: #f6ffed; border-color: #b7eb8f; }
+  .tag-warn { color: #d46b08; background: #fff7e6; border-color: #ffd591; }
+  .tag-err { color: var(--danger); background: #fff1f0; border-color: #ffa39e; }
+  .tag-info { color: var(--link); background: #e6f4ff; border-color: #91caff; }
+  .tag-gray { color: var(--text-muted); background: #f5f5f5; border-color: #d9d9d9; }
+
+  /* 开关 */
+  .switch {
+    position: relative; display: inline-block; width: 40px; height: 20px; vertical-align: middle; cursor: pointer;
+  }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider {
+    position: absolute; inset: 0; background: #d9d9d9; border-radius: 20px; transition: .2s;
+  }
+  .slider::before {
+    content: ""; position: absolute; width: 16px; height: 16px; left: 2px; top: 2px;
+    background: #fff; border-radius: 50%; transition: .2s;
+  }
+  .switch input:checked + .slider { background: var(--brand); }
+  .switch input:checked + .slider::before { transform: translateX(20px); }
+
+  /* ===== 10. 四维权限选择器 ===== */
+  .scope-split { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .scope-box { border: 1px solid var(--border); border-radius: 6px; padding: 14px; background: #fff; }
+  .scope-box.exclude { border-color: #ffccc7; background: #fffcfa; }
+  .dim-pills { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+  .dim-pill {
+    height: 28px; padding: 0 10px; border: 1px solid var(--border-input); background: #fff;
+    border-radius: 4px; font-size: 12px; cursor: pointer; color: var(--text-sub);
+  }
+  .dim-pill.active { border-color: var(--brand); color: var(--brand); background: var(--brand-plain-bg); }
+  .check-list {
+    max-height: 180px; overflow-y: auto; border: 1px solid var(--border); border-radius: 4px; padding: 8px 10px;
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px 12px; background: #fff;
+  }
+  .check-item { display: flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }
+  .selected-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; min-height: 28px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; font-size: 12px;
+    background: var(--brand-plain-bg); border: 1px solid var(--brand-plain-bd); color: #ad4e00; border-radius: 3px;
+  }
+  .chip.ex { background: #fff1f0; border-color: #ffa39e; color: var(--danger); }
+  .chip button { border: none; background: none; color: inherit; cursor: pointer; font-size: 13px; line-height: 1; }
+
+  /* 简易柱状趋势图 */
+  .bar-chart { display: flex; align-items: flex-end; gap: 12px; height: 150px; padding: 12px 8px 0; border-bottom: 1px solid var(--border); }
+  .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; justify-content: flex-end; }
+  .bar-fill { width: 32px; background: var(--brand); border-radius: 3px 3px 0 0; transition: height .2s; }
+  .bar-val { font-size: 11px; color: var(--text-sub); font-variant-numeric: tabular-nums; }
+  .bar-lbl { font-size: 12px; color: var(--text-muted); padding-top: 6px; }
+
+  /* ===== 11. 角色管理 Role/Comps/Edit.vue 还原预览 ===== */
+  .role-tree-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .role-col { border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
+  .role-col-hd {
+    background: #fafafa; padding: 10px 14px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; font-weight: 600; font-size: 13px;
+  }
+  .role-col-bd { padding: 12px 14px; background: #fff; }
+  .tree-node { padding: 6px 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .tree-child { padding-left: 24px; }
+  .action-popover {
+    margin-top: 6px; margin-left: 24px; padding: 10px 12px; border: 1px solid var(--border);
+    background: #fafafa; border-radius: 4px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
+  }
+
+  /* ===== 12. i店务手机端预览视图（390px） ===== */
+  .dw-stage { display: flex; gap: 20px; align-items: flex-start; flex-wrap: wrap; }
+  .phone-frame {
+    width: 390px; flex: 0 0 390px; background: #f5f6f8; border: 1px solid #d9dfe6;
+    border-radius: 12px; overflow: hidden;
+  }
+  .phone-nav {
+    height: 46px; background: #fff; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 15px; position: relative;
+  }
+  .phone-nav .sub { position: absolute; left: 12px; font-size: 12px; color: var(--text-muted); font-weight: 400; }
+  .phone-body { padding: 12px; max-height: 660px; overflow-y: auto; }
+  .phone-card { background: #fff; border-radius: 6px; border: 1px solid var(--border); padding: 12px; margin-bottom: 12px; }
+  .phone-tabs {
+    height: 50px; background: #fff; border-top: 1px solid var(--border);
+    display: grid; grid-template-columns: repeat(5, 1fr); font-size: 11px; color: var(--text-muted);
+  }
+  .phone-tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+  .phone-tab.active { color: var(--brand); font-weight: 600; }
+  .tier-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+  .tier-card {
+    border: 1px solid var(--border-input); border-radius: 4px; padding: 10px 8px; text-align: center;
+    cursor: pointer; background: #fff;
+  }
+  .tier-card:hover { border-color: var(--brand); }
+  .tier-card.active { border-color: var(--brand); background: var(--brand-plain-bg); }
+  .tier-card .tp { font-size: 16px; font-weight: 600; color: var(--text-main); }
+  .tier-card.active .tp { color: var(--brand); }
+  .tier-card .tq { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+  /* ===== 13. CrmDialog 弹窗（标题 50px，左右 24px，主左/取消右，间距 10px） ===== */
+  .modal-mask {
+    position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 300;
+    display: none; align-items: center; justify-content: center; padding: 16px;
+  }
+  .modal-mask.show { display: flex; }
+  .crm-dialog {
+    width: 560px; max-width: 100%; background: #fff; border-radius: 6px; overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  .dialog-hd {
+    height: 50px; padding: 0 24px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 15px; font-weight: 600;
+  }
+  .dialog-close { border: none; background: none; font-size: 20px; color: var(--text-muted); cursor: pointer; }
+  .dialog-bd { padding: 20px 24px; max-height: 70vh; overflow-y: auto; }
+  .dialog-ft {
+    padding: 14px 24px; border-top: 1px solid var(--border);
+    display: flex; align-items: center; gap: 10px; background: #fff;
+  }
+  .form-row { margin-bottom: 14px; }
+  .form-row label { display: block; font-size: 13px; color: var(--text-sub); margin-bottom: 6px; font-weight: 500; }
+  .form-row .ctrl-input, .form-row .ctrl-select { width: 100%; }
+
+  /* Toast */
+  .toast {
+    position: fixed; top: 76px; left: 50%; transform: translateX(-50%); z-index: 400;
+    background: #262626; color: #fff; padding: 8px 16px; border-radius: 4px; font-size: 13px;
+    display: none;
+  }
+  .toast.show { display: block; }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<!-- ==================== 顶栏 64px ==================== -->
+<header class="crm-header">
+  <div class="header-left">
+    <div class="logo-box">
+      <div class="logo-mark">柚</div>
+      <div>
+        <span class="logo-text">晓柚 CRM</span>
+        <span class="logo-sub" id="logoScope">· AI 算力管理</span>
+      </div>
+    </div>
+    <div class="persona-bar" role="tablist" aria-label="演示视角切换">
+      <span class="persona-label">评审视角：</span>
+      <button class="persona-btn active" data-persona="hq" onclick="switchPersona('hq')">WEB · 品牌总部</button>
+      <button class="persona-btn" data-persona="manager" onclick="switchPersona('manager')">WEB · 直营店长</button>
+      <button class="persona-btn" data-persona="dw" onclick="switchPersona('dw')">i店务 · 员工自购</button>
+      <button class="persona-btn" data-persona="admin" onclick="switchPersona('admin')">平台内部 Admin</button>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="header-balance" id="headerBalanceBox">
+      <span id="headerPoolName">品牌总池余额</span>
+      <strong id="headerBalanceVal">1,284,650 点</strong>
+      <button class="link-btn warn" id="headerRechargeLink" onclick="openRechargeDialog('brand')">充值</button>
+    </div>
+    <div class="header-user">
+      <div class="avatar" id="userAvatar">总</div>
+      <span id="userNameLabel">林总（运营中心管理员）</span>
+    </div>
+  </div>
+</header>
+
+<!-- ==================== 主框架 ==================== -->
+<div class="crm-shell">
+  <!-- 左侧菜单 224px -->
+  <aside class="crm-aside" id="sideNav"></aside>
+
+  <!-- 右侧主区 -->
+  <main class="crm-main">
+    <!-- 面包屑 48px -->
+    <div class="crm-breadcrumb">
+      <div class="bc-path" id="breadcrumbPath">
+        <span>AI 算力管理</span><span>/</span><span class="cur">算力总览与消耗看板</span>
+      </div>
+      <div style="font-size:12px;color:var(--text-muted);" id="breadcrumbMeta">
+        计价口径：1 元 = 1,000 点 ｜ 永久有效 · 不支持现金退款
+      </div>
+    </div>
+
+    <!-- 正文区 .router-view-inner -->
+    <div class="router-view-inner" id="pageContainer"></div>
+  </main>
+</div>
+
+<!-- ==================== 固定档位充值弹窗（CrmDialog 规范） ==================== -->
+<div class="modal-mask" id="rechargeModal">
+  <div class="crm-dialog">
+    <div class="dialog-hd">
+      <span id="rechargeModalTitle">AI 算力充值（固定档位）</span>
+      <button class="dialog-close" onclick="closeModal('rechargeModal')">&times;</button>
+    </div>
+    <div class="dialog-bd">
+      <div class="notice-bar info" style="margin-bottom:14px;">
+        <span>当前充值目标账户：<strong id="rechargeTargetLabel">华东品牌运营中心 · 品牌总池</strong></span>
+        <span>当前余额：<strong id="rechargeCurBal">1,284,650 点</strong></span>
+      </div>
+      <div class="form-row">
+        <label>选择固定充值档位（取消自定义金额，由平台 Admin 统一配置）</label>
+        <div class="tier-grid" id="rechargeTierGrid"></div>
+      </div>
+      <div class="form-row" style="margin-top:14px;">
+        <label>支付方式</label>
+        <div style="display:flex;gap:16px;font-size:13px;">
+          <label style="display:inline-flex;align-items:center;gap:6px;font-weight:400;cursor:pointer;">
+            <input type="radio" name="payType" value="wx" checked /> 微信扫码支付
+          </label>
+          <label style="display:inline-flex;align-items:center;gap:6px;font-weight:400;cursor:pointer;">
+            <input type="radio" name="payType" value="ali" /> 支付宝扫码支付
+          </label>
+        </div>
+      </div>
+      <div class="notice-bar danger" style="margin-bottom:0;">
+        <span>重要提示：AI 点数永久有效，一经充值不支持现金退款或提现，请按需选择固定档位。若存在负余额将自动优先抵扣。</span>
+      </div>
+    </div>
+    <div class="dialog-ft">
+      <button class="btn btn-primary" onclick="confirmRecharge()">确认支付 <span id="rechargePayBtnAmt">¥1,000</span>（模拟入账）</button>
+      <button class="btn btn-default" onclick="closeModal('rechargeModal')">取消</button>
+      <span style="margin-left:auto;font-size:12px;color:var(--text-muted);" id="rechargePtsPreview">到账 1,000,000 点</span>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 定时任务开启二次确认弹窗 ==================== -->
+<div class="modal-mask" id="cronConfirmModal">
+  <div class="crm-dialog" style="width:480px;">
+    <div class="dialog-hd">
+      <span>确认开启 AI 定时任务</span>
+      <button class="dialog-close" onclick="closeModal('cronConfirmModal')">&times;</button>
+    </div>
+    <div class="dialog-bd">
+      <p style="margin-bottom:10px;">您正在开启定时任务：<strong id="cronConfirmName"></strong></p>
+      <div class="notice-bar" style="margin-bottom:0;">
+        <span>开启后系统将按周期自动调用大模型并持续消耗<strong>品牌总池</strong> AI 点数（不设预算封顶）。当品牌总池余额不足时，该 AI 定时任务将自动跳过不执行，不影响基础数据统计与日常营销活动。</span>
+      </div>
+    </div>
+    <div class="dialog-ft">
+      <button class="btn btn-primary" onclick="confirmEnableCron()">确认开启</button>
+      <button class="btn btn-default" onclick="closeModal('cronConfirmModal')">取消</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== Admin 底层模型热切换弹窗 ==================== -->
+<div class="modal-mask" id="routeEditModal">
+  <div class="crm-dialog">
+    <div class="dialog-hd">
+      <span id="routeEditTitle">编辑对外模型底层映射</span>
+      <button class="dialog-close" onclick="closeModal('routeEditModal')">&times;</button>
+    </div>
+    <div class="dialog-bd">
+      <input type="hidden" id="editLogicalCode" />
+      <div class="form-row">
+        <label>生效范围</label>
+        <select class="ctrl-select" id="editRouteScope">
+          <option value="all">全网生效（所有使用该对外模型的品牌立即切换）</option>
+          <option value="canary">测试品牌先行验证（仅限：测试运营中心 #1001）</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label>主底层物理模型（客户侧不可见）</label>
+        <select class="ctrl-select" id="editPrimaryModel">
+          <option value="qwen-flash-2026 (阿里云通道)">qwen-flash-2026 (阿里云通道)</option>
+          <option value="deepseek-v3.2 (火山引擎通道)">deepseek-v3.2 (火山引擎通道)</option>
+          <option value="qwen-max-latest (阿里云通道)">qwen-max-latest (阿里云通道)</option>
+          <option value="gemini-2.5-pro (Vertex通道)">gemini-2.5-pro (Vertex通道)</option>
+          <option value="deepseek-r1 (火山引擎通道)">deepseek-r1 (火山引擎通道)</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label>容灾备模型（主渠道异常自动降级）</label>
+        <select class="ctrl-select" id="editFallbackModel">
+          <option value="deepseek-chat (火山引擎通道)">deepseek-chat (火山引擎通道)</option>
+          <option value="qwen-max-latest (阿里云通道)">qwen-max-latest (阿里云通道)</option>
+          <option value="gemini-2.5-flash (Vertex通道)">gemini-2.5-flash (Vertex通道)</option>
+        </select>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div class="form-row">
+          <label>模型级加价倍率（客户侧严禁暴露）</label>
+          <input class="ctrl-input" type="number" step="0.1" min="1.0" max="5.0" id="editMarkup" />
+        </div>
+        <div class="form-row">
+          <label>单次最大输出 max_tokens</label>
+          <input class="ctrl-input" type="number" step="256" min="256" max="32768" id="editMaxTokens" />
+        </div>
+      </div>
+      <div class="form-row">
+        <label>变更原因（写入不可变审计日志，支持一键回滚）</label>
+        <input class="ctrl-input" type="text" id="editReason" placeholder="例如：新模型单价下降 35%，测试通过切全量" />
+      </div>
+    </div>
+    <div class="dialog-ft">
+      <button class="btn btn-primary" onclick="saveRouteEdit()">保存并热生效</button>
+      <button class="btn btn-default" onclick="closeModal('routeEditModal')">取消</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 任务详情弹窗（多步重试/停止实扣展示） ==================== -->
+<div class="modal-mask" id="taskDetailModal">
+  <div class="crm-dialog" style="width:520px;">
+    <div class="dialog-hd">
+      <span>统一账单 · 任务链路详情</span>
+      <button class="dialog-close" onclick="closeModal('taskDetailModal')">&times;</button>
+    </div>
+    <div class="dialog-bd" id="taskDetailBody"></div>
+    <div class="dialog-ft">
+      <button class="btn btn-primary" onclick="closeModal('taskDetailModal')">关闭</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toastBox"></div>
+
+<script>
+// ================= 全局模拟数据（贴合晓柚真实表结构与定案口径） =================
+const state = {
+  persona: 'hq', // hq | manager | dw | admin
+  page: 'overview',
+  wallets: {
+    brand: { id: 'W-OP-101', name: '华东品牌运营中心 · 品牌总池', balance: 1284650, totalIn: 2000000, totalOut: 715350, dailyAvg: 42800, alertThreshold: 200000, alert7d: true, alert3d: true },
+    shop:  { id: 'W-SH-301', name: '南京西路直营店 · 门店自购池', balance: 86420, totalIn: 150000, totalOut: 63580, dailyAvg: 5200, alertThreshold: 20000, alert7d: true, alert3d: true },
+    personal: { id: 'W-AC-908', name: '陈晓雪（导购）· 个人自购池', balance: 18650, totalIn: 30000, totalOut: 11350, brandQuotaDay: 2000, brandUsedDay: 1820, brandQuotaMonth: 30000, brandUsedMonth: 14200 }
+  },
+  tiers: {
+    brand: [
+      { id: 'TB1', rmb: 500, pts: 500000 },
+      { id: 'TB2', rmb: 1000, pts: 1000000 },
+      { id: 'TB3', rmb: 3000, pts: 3000000 },
+      { id: 'TB4', rmb: 5000, pts: 5000000 },
+      { id: 'TB5', rmb: 10000, pts: 10000000 }
+    ],
+    shop: [
+      { id: 'TS1', rmb: 10, pts: 10000 },
+      { id: 'TS2', rmb: 30, pts: 30000 },
+      { id: 'TS3', rmb: 50, pts: 50000 },
+      { id: 'TS4', rmb: 100, pts: 100000 },
+      { id: 'TS5', rmb: 300, pts: 300000 },
+      { id: 'TS6', rmb: 500, pts: 500000 }
+    ],
+    personal: [
+      { id: 'TP1', rmb: 10, pts: 10000 },
+      { id: 'TP2', rmb: 30, pts: 30000 },
+      { id: 'TP3', rmb: 50, pts: 50000 },
+      { id: 'TP4', rmb: 100, pts: 100000 },
+      { id: 'TP5', rmb: 300, pts: 300000 },
+      { id: 'TP6', rmb: 500, pts: 500000 }
+    ]
+  },
+  // 四维选择器数据（复用 operation_area / operation_shop / company_role / company_account）
+  dims: {
+    area: [
+      { id: 'A1', name: '华东一大区（上海/江苏）' },
+      { id: 'A2', name: '华南大区（广东/福建）' },
+      { id: 'A3', name: '华北大区（北京/天津）' },
+      { id: 'A4', name: '西南大区（成都/重庆）' }
+    ],
+    shop: [
+      { id: 'S301', name: '南京西路直营店 [直营]', area: 'A1' },
+      { id: 'S302', name: '杭州湖滨银泰店 [直营]', area: 'A1' },
+      { id: 'S303', name: '苏州中心加盟店 [加盟]', area: 'A1' },
+      { id: 'S304', name: '广州天环广场店 [直营]', area: 'A2' },
+      { id: 'S305', name: '北京三里屯店 [联营]', area: 'A3' },
+      { id: 'S306', name: '成都太古里店 [直营]', area: 'A4' }
+    ],
+    role: [
+      { id: 'R1', name: '总部运营（一般角色）' },
+      { id: 'R2', name: '区域经理（一般角色）' },
+      { id: 'R3', name: '店长（type=1）' },
+      { id: 'R4', name: '导购（type=2）' }
+    ],
+    staff: [
+      { id: 'E908', name: '陈晓雪', role: 'R4', roleName: '导购', shop: 'S301', shopName: '南京西路直营店', area: 'A1' },
+      { id: 'E909', name: '周明远', role: 'R3', roleName: '店长', shop: 'S301', shopName: '南京西路直营店', area: 'A1' },
+      { id: 'E910', name: '王思涵', role: 'R4', roleName: '导购', shop: 'S302', shopName: '杭州湖滨银泰店', area: 'A1' },
+      { id: 'E911', name: '李浩然', role: 'R4', roleName: '导购', shop: 'S303', shopName: '苏州中心加盟店', area: 'A1' },
+      { id: 'E912', name: '张文静', role: 'R1', roleName: '总部运营', shop: 'S302', shopName: '杭州湖滨银泰店', area: 'A1' },
+      { id: 'E913', name: '赵子昂', role: 'R4', roleName: '导购', shop: 'S304', shopName: '广州天环广场店', area: 'A2' }
+    ]
+  },
+  // 2 层规则：允许范围 + 排除名单（排除名单 > 允许范围）
+  allowScope: { area: ['A1', 'A2'], shop: [], role: ['R1', 'R3'], staff: [] },
+  excludeScope: { area: [], shop: ['S303'], role: [], staff: ['E913'] },
+  allowDimTab: 'area',
+  excludeDimTab: 'shop',
+  quotas: [
+    { roleId: 'R1', roleName: '总部运营', dayLimit: 0, monthLimit: 0, note: '0 表示不限' },
+    { roleId: 'R2', roleName: '区域经理', dayLimit: 10000, monthLimit: 200000, note: '' },
+    { roleId: 'R3', roleName: '店长', dayLimit: 5000, monthLimit: 100000, note: '' },
+    { roleId: 'R4', roleName: '导购', dayLimit: 2000, monthLimit: 30000, note: '超额自动顺延扣门店/个人池' }
+  ],
+  // 对外逻辑模型 <-> Admin 底层物理模型映射
+  logicalModels: [
+    {
+      code: 'model_a_fast', name: '模型 A · 晓柚极速版', tierTag: '低耗快响',
+      desc: '适合导购企微话术润色、快捷摘要等高频短文本场景',
+      allowedModules: ['导购私域工具', '基础文本辅助'],
+      primary: 'qwen-flash-2026 (阿里云通道)', fallback: 'deepseek-chat (火山引擎通道)',
+      markup: 1.5, maxTokens: 2048, scope: 'all', cacheHitRate: '68.4%', enabled: true
+    },
+    {
+      code: 'model_b_std', name: '模型 B · 晓柚主力版', tierTag: '均衡稳定',
+      desc: '适合经营分析、会员/画布解读等综合推理场景',
+      allowedModules: ['导购私域工具', '营销画布 2.0', '会员旅程 2.0'],
+      primary: 'deepseek-v3.2 (火山引擎通道)', fallback: 'qwen-max-latest (阿里云通道)',
+      markup: 1.5, maxTokens: 4096, scope: 'all', cacheHitRate: '54.2%', enabled: true
+    },
+    {
+      code: 'model_c_pro', name: '模型 C · 晓柚深度思考版', tierTag: '高质推理',
+      desc: '适合跨画布复杂营销策略与大促方案深度推演',
+      allowedModules: ['营销画布 2.0', '会员旅程 2.0'],
+      primary: 'gemini-2.5-pro (Vertex通道)', fallback: 'deepseek-r1 (火山引擎通道)',
+      markup: 1.6, maxTokens: 8192, scope: 'all', cacheHitRate: '41.0%', enabled: true
+    }
+  ],
+  routeAudits: [
+    { id: 'AUD-20261229-02', time: '2026-12-29 18:20', operator: 'admin_zhang', model: '模型 A · 晓柚极速版', before: 'qwen-turbo-2025 (1.5x)', after: 'qwen-flash-2026 (1.5x)', scope: '全网生效', reason: '新版延迟降低 30% 且底价下降' },
+    { id: 'AUD-20261225-01', time: '2026-12-25 14:05', operator: 'admin_li', model: '模型 B · 晓柚主力版', before: 'deepseek-v3.0 (1.5x)', after: 'deepseek-v3.2 (1.5x)', scope: '全网生效', reason: '升级主力版本提升分析准确度' }
+  ],
+  // 动态功能注册表（首批预置：导购话术润色；其余定时/C端模块预留动态挂载）
+  features: [
+    { code: 'guide_script_polish', module: '导购私域工具', name: '导购话术润色（首批预置）', trigger: 'B端人工', billing: '轻量 Redis 软预扣', selectedModel: 'model_a_fast', enabled: true },
+    { code: 'canvas_ai_advice', module: '营销画布 2.0', name: '画布 AI 结论生成（待挂载扩展）', trigger: 'B端人工', billing: '重任务预扣结算', selectedModel: 'model_b_std', enabled: true }
+  ],
+  cronTasks: [
+    { code: 'cron_canvas_daily', module: '营销画布 2.0', name: '画布 AI 结论定时刷新（示例占位 · 具体项按注册表挂载）', cycle: '每日 07:30', enabled: false, confirmedAt: '' },
+    { code: 'cron_lifecycle_daily', module: '会员旅程 2.0', name: '全景看板 AI 洞察定时刷新（示例占位 · 具体项按注册表挂载）', cycle: '每日 08:00', enabled: false, confirmedAt: '' }
+  ],
+  cEndGuard: {
+    enabled: true,
+    dailyPerMember: 5,
+    monthlyPerMember: 60,
+    dailyBudgetCap: 50000
+  },
+  // 统一账单任务样本
+  billRange: '12h', // 12h | today | 7d | over90d
+  billTab: 'summary', // summary | detail
+  summaryDim: 'shop', // day | shop | staff | module
+  dashDim: 'shop',
+  bills: [
+    {
+      taskId: 'TSK-20261230-0091', billNo: 'BL202612300091', time: '2026-12-30 09:52:14',
+      poolType: 'brand', poolName: '品牌总池', shopId: 'S302', shopName: '杭州湖滨银泰店',
+      staffId: 'E910', staffName: '王思涵', module: '导购私域工具', feature: '导购话术润色',
+      modelName: '模型 A · 晓柚极速版', status: '成功', points: -3, trigger: 'B端人工',
+      attempts: [{ idx: 1, time: '09:52:13', result: '成功（Redis 软预扣 10 点 → 实扣 3 点，退回 7 点）', pts: 3 }]
+    },
+    {
+      taskId: 'TSK-20261230-0088', billNo: 'BL202612300088', time: '2026-12-30 09:40:05',
+      poolType: 'shop', poolName: '南京西路直营店自购池', shopId: 'S301', shopName: '南京西路直营店',
+      staffId: 'E908', staffName: '陈晓雪', module: '导购私域工具', feature: '导购话术润色',
+      modelName: '模型 A · 晓柚极速版', status: '成功', points: -4, trigger: 'B端人工',
+      attempts: [{ idx: 1, time: '09:40:04', result: '命中门店自购池成功结算 4 点', pts: 4 }]
+    },
+    {
+      taskId: 'TSK-20261230-0076', billNo: 'BL202612300076', time: '2026-12-30 08:35:22',
+      poolType: 'brand', poolName: '品牌总池', shopId: 'S302', shopName: '杭州湖滨银泰店',
+      staffId: 'E912', staffName: '张文静', module: '营销画布 2.0', feature: '画布 AI 结论生成',
+      modelName: '模型 B · 晓柚主力版', status: '用户主动停止', points: -18, trigger: 'B端人工',
+      attempts: [{ idx: 1, time: '08:35:19', result: '流式输出首字后用户点击停止，按已生成 Input+Output 实扣 18 点（防白嫖）', pts: 18 }]
+    },
+    {
+      taskId: 'TSK-20261230-0064', billNo: 'BL202612300064', time: '2026-12-30 07:32:10',
+      poolType: 'brand', poolName: '品牌总池', shopId: 'S302', shopName: '杭州湖滨银泰店',
+      staffId: 'E912', staffName: '张文静', module: '营销画布 2.0', feature: '画布 AI 结论生成',
+      modelName: '模型 C · 晓柚深度思考版', status: '成功（含重试追收）', points: -120, trigger: 'B端人工',
+      attempts: [
+        { idx: 1, time: '07:30:11', result: '第 1 次尝试失败（当时 0 扣点，释放预扣）', pts: 40 },
+        { idx: 2, time: '07:32:08', result: '沿原 task_id 重试最终成功，合并未取整成本统一结算 120 点（原位更新同一账单）', pts: 80 }
+      ]
+    },
+    {
+      taskId: 'TSK-20261230-0052', billNo: 'BL202612300052', time: '2026-12-30 06:15:40',
+      poolType: 'brand', poolName: '品牌总池', shopId: 'S304', shopName: '广州天环广场店',
+      staffId: 'E913', staffName: '赵子昂', module: '导购私域工具', feature: '导购话术润色',
+      modelName: '模型 A · 晓柚极速版', status: '失败', points: 0, trigger: 'B端人工',
+      attempts: [{ idx: 1, time: '06:15:40', result: '上游超时无首字产出，释放预扣，正式扣点 0', pts: 0 }]
+    },
+    {
+      taskId: 'TSK-20261230-0041', billNo: 'BL202612300041', time: '2026-12-30 05:10:00',
+      poolType: 'personal', poolName: '陈晓雪个人自购池', shopId: 'S301', shopName: '南京西路直营店',
+      staffId: 'E908', staffName: '陈晓雪', module: '导购私域工具', feature: '导购话术润色',
+      modelName: '模型 A · 晓柚极速版', status: '成功', points: -3, trigger: 'B端人工',
+      attempts: [{ idx: 1, time: '05:10:00', result: '个人自购池结算 3 点', pts: 3 }]
+    }
+  ],
+  dailyOver90Archive: [
+    { date: '2026-09-25', openBal: 820000, inPts: 500000, outPts: 38420, closeBal: 1281580, calls: 6410 },
+    { date: '2026-09-24', openBal: 861200, inPts: 0, outPts: 41200, closeBal: 820000, calls: 6890 },
+    { date: '2026-09-23', openBal: 896700, inPts: 0, outPts: 35500, closeBal: 861200, calls: 5912 },
+    { date: '2026-09-22', openBal: 938900, inPts: 0, outPts: 42200, closeBal: 896700, calls: 7035 }
+  ],
+  // 角色权限预览状态（对应 SysSetting/Role/Comps/Edit.vue）
+  roleActions: {
+    hq: ['ai_brand_pool_view', 'ai_brand_pool_recharge', 'ai_shop_pool_view', 'ai_permission_quota_manage', 'ai_module_model_config', 'ai_bill_export', 'dw_ai_personal_wallet'],
+    manager: ['ai_shop_pool_view', 'ai_shop_pool_recharge', 'ai_bill_export', 'dw_ai_personal_wallet', 'dw_ai_shop_wallet'],
+    guide: ['dw_ai_personal_wallet']
+  },
+  selectedRolePreview: 'manager',
+  fxRates: [
+    { date: '2026-12-30', usd: 10, rmb: 71.80, rate: 7.180, source: '自动采集报价', status: '正常', operator: 'SYSTEM' },
+    { date: '2026-12-29', usd: 10, rmb: 71.60, rate: 7.160, source: '自动采集报价', status: '正常', operator: 'SYSTEM' },
+    { date: '2026-12-28', usd: 10, rmb: 71.60, rate: 7.160, source: '采集失败-7日内沿用', status: '告警沿用', operator: 'SYSTEM' }
+  ],
+  pendingCosts: [
+    { taskId: 'TSK-20261228-8821', op: '华东品牌运营中心', logical: '模型 C', physical: 'gemini-2.5-pro', preholdPts: 150, hours: 28, level: '超 24h 提醒' },
+    { taskId: 'TSK-20261226-4102', op: '华南品牌运营中心', logical: '模型 B', physical: 'deepseek-v3.2', preholdPts: 80, hours: 76, level: '超 72h 人工处理' }
+  ],
+  rechargeTarget: 'brand',
+  selectedTierId: 'TB2',
+  pendingCronCode: null,
+  dwSelectedTierId: 'TP2',
+  dwLastResult: null
+};
+
+function fmt(n) { return Number(n).toLocaleString('zh-CN'); }
+function showToast(msg) {
+  const el = document.getElementById('toastBox');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(window._t);
+  window._t = setTimeout(() => el.classList.remove('show'), 2600);
+}
+function openModal(id) { document.getElementById(id).classList.add('show'); }
+function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+
+// ================= 菜单与视角配置 =================
+const MENUS = {
+  hq: [
+    { group: 'AI 算力管理（品牌总池）', items: [
+      { id: 'overview', label: '算力总览与四维看板' },
+      { id: 'bills', label: '统一账单（12h / 90天）' },
+      { id: 'policy', label: '权限范围与配额管理' },
+      { id: 'features', label: '板块模型、定时与C端护栏' }
+    ]},
+    { group: '系统设置 · 现有能力对接', items: [
+      { id: 'role_perm', label: '角色管理 → 角色权限', badge: '现网' }
+    ]}
+  ],
+  manager: [
+    { group: 'AI 算力管理（门店视角）', items: [
+      { id: 'overview', label: '本店自购池与消耗排行' },
+      { id: 'bills', label: '本店账单（12h / 90天）' }
+    ]}
+  ],
+  dw: [
+    { group: 'i店务小程序（mp_dw）', items: [
+      { id: 'dw_home', label: '个人中心 · AI 额度中心', badge: '移动端' }
+    ]}
+  ],
+  admin: [
+    { group: '平台内部 Admin 治理台', items: [
+      { id: 'admin_models', label: '模型切换平台 & 倍率', badge: '核心' },
+      { id: 'admin_tiers', label: '固定充值档位 & 对公入账' },
+      { id: 'admin_fx', label: '外币折算率 & 费用待查' }
+    ]}
+  ]
+};
+
+function switchPersona(p) {
+  state.persona = p;
+  document.querySelectorAll('.persona-btn').forEach(b => b.classList.toggle('active', b.dataset.persona === p));
+  state.page = MENUS[p][0].items[0].id;
+  renderHeader();
+  renderSideNav();
+  renderPage();
+}
+
+function switchPage(pageId) {
+  state.page = pageId;
+  renderSideNav();
+  renderPage();
+}
+
+function renderHeader() {
+  const balBox = document.getElementById('headerBalanceBox');
+  const poolName = document.getElementById('headerPoolName');
+  const balVal = document.getElementById('headerBalanceVal');
+  const recLink = document.getElementById('headerRechargeLink');
+  const av = document.getElementById('userAvatar');
+  const un = document.getElementById('userNameLabel');
+  const ls = document.getElementById('logoScope');
+
+  if (state.persona === 'hq') {
+    ls.textContent = '· AI 算力管理';
+    balBox.classList.remove('hidden');
+    poolName.textContent = '品牌总池余额';
+    balVal.textContent = fmt(state.wallets.brand.balance) + ' 点';
+    recLink.classList.remove('hidden');
+    recLink.onclick = () => openRechargeDialog('brand');
+    av.textContent = '林'; un.textContent = '林总（运营中心管理员）';
+  } else if (state.persona === 'manager') {
+    ls.textContent = '· 门店视角';
+    balBox.classList.remove('hidden');
+    poolName.textContent = '南京西路直营店池';
+    balVal.textContent = fmt(state.wallets.shop.balance) + ' 点';
+    recLink.classList.remove('hidden');
+    recLink.onclick = () => openRechargeDialog('shop');
+    av.textContent = '周'; un.textContent = '周明远（直营店长 · 不可看品牌总池）';
+  } else if (state.persona === 'dw') {
+    ls.textContent = '· i店务小程序';
+    balBox.classList.remove('hidden');
+    poolName.textContent = '个人自购池余额';
+    balVal.textContent = fmt(state.wallets.personal.balance) + ' 点';
+    recLink.classList.add('hidden');
+    av.textContent = '陈'; un.textContent = '陈晓雪（导购 · 不可看公司总池）';
+  } else {
+    ls.textContent = '· 平台内部 Admin';
+    balBox.classList.add('hidden');
+    av.textContent = 'A'; un.textContent = '平台超管（可见底价与加价倍率）';
+  }
+}
+
+function renderSideNav() {
+  const nav = document.getElementById('sideNav');
+  const groups = MENUS[state.persona];
+  nav.innerHTML = groups.map(g => `
+    <div class="menu-group-title">${g.group}</div>
+    ${g.items.map(it => `
+      <div class="menu-item ${state.page === it.id ? 'active' : ''}" onclick="switchPage('${it.id}')">
+        <span>${it.label}</span>
+        ${it.badge ? `<span class="menu-badge">${it.badge}</span>` : ''}
+      </div>
+    `).join('')}
+  `).join('');
+}
+
+function setBreadcrumb(parent, cur) {
+  document.getElementById('breadcrumbPath').innerHTML = `<span>${parent}</span><span>/</span><span class="cur">${cur}</span>`;
+}
+
+// ================= 页面渲染分发 =================
+function renderPage() {
+  const c = document.getElementById('pageContainer');
+  if (state.page === 'overview') renderOverview(c);
+  else if (state.page === 'bills') renderBills(c);
+  else if (state.page === 'policy') renderPolicy(c);
+  else if (state.page === 'features') renderFeatures(c);
+  else if (state.page === 'role_perm') renderRolePerm(c);
+  else if (state.page === 'dw_home') renderDwMobile(c);
+  else if (state.page === 'admin_models') renderAdminModels(c);
+  else if (state.page === 'admin_tiers') renderAdminTiers(c);
+  else if (state.page === 'admin_fx') renderAdminFx(c);
+}
+
+// ================= 页面 1：算力总览与四维消耗看板 =================
+function renderOverview(c) {
+  const isMgr = state.persona === 'manager';
+  const w = isMgr ? state.wallets.shop : state.wallets.brand;
+  const estDays = Math.floor(w.balance / Math.max(1, w.dailyAvg));
+  setBreadcrumb('AI 算力管理', isMgr ? '本店自购池与消耗排行' : '算力总览与四维消耗看板');
+
+  const dashRows = {
+    shop: [
+      { name: '杭州湖滨银泰店 [直营]', calls: 4820, pts: 18420, share: '43.0%' },
+      { name: '南京西路直营店 [直营]', calls: 3910, pts: 14100, share: '32.9%' },
+      { name: '广州天环广场店 [直营]', calls: 1840, pts: 6820, share: '15.9%' },
+      { name: '北京三里屯店 [联营]', calls: 980, pts: 3460, share: '8.2%' }
+    ],
+    staff: [
+      { name: '王思涵（杭州湖滨银泰店 · 导购）', calls: 612, pts: 2140, share: '28.5%' },
+      { name: '陈晓雪（南京西路直营店 · 导购）', calls: 540, pts: 1820, share: '24.2%' },
+      { name: '张文静（总部运营）', calls: 18, pts: 1480, share: '19.7%' },
+      { name: '周明远（南京西路直营店 · 店长）', calls: 195, pts: 920, share: '12.3%' }
+    ],
+    module: [
+      { name: '导购私域工具（导购话术润色）', calls: 11240, pts: 34120, share: '79.7%' },
+      { name: '营销画布 2.0（AI 结论生成）', calls: 92, pts: 6480, share: '15.1%' },
+      { name: 'C 端会员 AI 场景（预留挂载）', calls: 218, pts: 2200, share: '5.2%' }
+    ],
+    trend: [
+      { name: '2026-12-24', calls: 9810, pts: 36200, share: '-' },
+      { name: '2026-12-25', calls: 12450, pts: 48600, share: '-' },
+      { name: '2026-12-26', calls: 11120, pts: 41900, share: '-' },
+      { name: '2026-12-27', calls: 10940, pts: 40500, share: '-' },
+      { name: '2026-12-28', calls: 11880, pts: 44100, share: '-' },
+      { name: '2026-12-29', calls: 12050, pts: 45200, share: '-' },
+      { name: '2026-12-30（至今）', calls: 4120, pts: 15800, share: '-' }
+    ]
+  };
+  const activeRows = isMgr
+    ? dashRows.staff.filter(r => r.name.includes('南京西路直营店'))
+    : dashRows[state.dashDim];
+
+  const maxPts = Math.max(...dashRows.trend.map(t => t.pts));
+
+  c.innerHTML = `
+    ${isMgr ? `<div class="notice-bar info"><span>当前为【直营店长】数据视角：仅展示您管辖的<strong>南京西路直营店</strong>独立自购池及本店导购消耗，已自动隔离品牌总池财务余额与他店数据。</span></div>` : ''}
+    <div class="view-block">
+      <div class="block-head">
+        <div class="block-title">${w.name} <span class="block-sub">纯总池管理 · 无席位限制 · 永久有效</span></div>
+        <div style="display:flex;gap:10px;">
+          <button class="btn btn-primary" onclick="openRechargeDialog('${isMgr ? 'shop' : 'brand'}')">立即充值（固定档位）</button>
+          <button class="btn btn-plain" onclick="switchPage('bills')">查看统一账单</button>
+        </div>
+      </div>
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label"><span>当前可用点数</span><span class="tag tag-ok">正常</span></div>
+          <div class="kpi-val brand">${fmt(w.balance)} <span style="font-size:13px;font-weight:400;color:var(--text-muted)">点</span></div>
+          <div class="kpi-meta"><span>余额耗尽仅暂停 AI，不影响营销活动与基础系统</span></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label"><span>预计可用天数（智能预警）</span><span class="tag ${estDays < 7 ? 'tag-err' : 'tag-info'}">${estDays < 7 ? '低于7天预警' : '充裕'}</span></div>
+          <div class="kpi-val">约 ${estDays} 天</div>
+          <div class="kpi-meta"><span>按近 7 日日均消耗 ${fmt(w.dailyAvg)} 点估算</span></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label"><span>累计入账点数</span></div>
+          <div class="kpi-val">${fmt(w.totalIn)}</div>
+          <div class="kpi-meta"><span>含线上固定档位充值与对公入账</span></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label"><span>累计已结算消耗</span></div>
+          <div class="kpi-val">${fmt(w.totalOut)}</div>
+          <div class="kpi-meta"><span>不含失败 0 点与纯查看缓存命中</span></div>
+        </div>
+      </div>
+      <div class="toolbar" style="margin-bottom:0;padding-top:12px;border-top:1px solid var(--border);">
+        <span class="ctrl-label">余额预警设置：</span>
+        <span style="font-size:13px;color:var(--text-sub);">固定余额低于</span>
+        <input class="ctrl-input" style="width:120px;" type="number" id="alertThresholdInput" value="${w.alertThreshold}" />
+        <span style="font-size:13px;color:var(--text-sub);">点时推送；且</span>
+        <label style="display:inline-flex;align-items:center;gap:4px;font-size:13px;"><input type="checkbox" ${w.alert7d ? 'checked' : ''} id="al7d"/> 预计可用 &lt; 7 天预警</label>
+        <label style="display:inline-flex;align-items:center;gap:4px;font-size:13px;"><input type="checkbox" ${w.alert3d ? 'checked' : ''} id="al3d"/> 预计可用 &lt; 3 天预警</label>
+        <button class="btn btn-plain" onclick="saveAlertSetting('${isMgr ? 'shop' : 'brand'}')">保存预警</button>
+        <span style="margin-left:auto;font-size:12px;color:var(--text-muted);">无透支授信，余额 ≤ 0 即拦截新调用</span>
+      </div>
+    </div>
+
+    <div class="view-block">
+      <div class="block-head">
+        <div class="block-title">四维消耗看板 <span class="block-sub">独立消耗分析 · 不接入营销画布 ROI</span></div>
+        <div style="display:flex;gap:8px;">
+          ${!isMgr ? `
+            <button class="btn ${state.dashDim === 'shop' ? 'btn-plain' : 'btn-default'}" onclick="state.dashDim='shop';renderPage()">按门店</button>
+            <button class="btn ${state.dashDim === 'staff' ? 'btn-plain' : 'btn-default'}" onclick="state.dashDim='staff';renderPage()">按导购</button>
+            <button class="btn ${state.dashDim === 'module' ? 'btn-plain' : 'btn-default'}" onclick="state.dashDim='module';renderPage()">按功能板块</button>
+            <button class="btn ${state.dashDim === 'trend' ? 'btn-plain' : 'btn-default'}" onclick="state.dashDim='trend';renderPage()">时间趋势</button>
+          ` : `<span class="tag tag-info">仅展示本店导购维度</span>`}
+        </div>
+      </div>
+
+      ${(!isMgr && state.dashDim === 'trend') ? `
+        <div class="bar-chart" style="margin-bottom:16px;">
+          ${dashRows.trend.map(t => `
+            <div class="bar-col">
+              <div class="bar-val">${fmt(t.pts)}</div>
+              <div class="bar-fill" style="height:${Math.max(12, Math.round(t.pts / maxPts * 105))}px;"></div>
+              <div class="bar-lbl">${t.name.slice(5)}</div>
+            </div>
+          `).join('')}
+        </div>
+      ` : ''}
+
+      <div class="table-wrap">
+        <table class="crm-table">
+          <thead>
+            <tr>
+              <th>维度名称</th>
+              <th class="num">成功调用次数</th>
+              <th class="num">消耗点数（点）</th>
+              <th class="num">占比</th>
+              <th style="width:120px;">操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${activeRows.map(r => `
+              <tr>
+                <td>${r.name}</td>
+                <td class="num">${fmt(r.calls)}</td>
+                <td class="num"><strong>${fmt(r.pts)}</strong></td>
+                <td class="num">${r.share}</td>
+                <td><button class="link-btn" onclick="state.billTab='detail';switchPage('bills')">下钻明细</button></td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function saveAlertSetting(pool) {
+  const val = parseInt(document.getElementById('alertThresholdInput').value, 10) || 0;
+  state.wallets[pool].alertThreshold = val;
+  state.wallets[pool].alert7d = document.getElementById('al7d').checked;
+  state.wallets[pool].alert3d = document.getElementById('al3d').checked;
+  showToast('余额预警规则已保存，将在命中阈值时自动推送管理员');
+}
+
+// ================= 页面 2：统一账单（近 12 小时默认 · 90 天冷热分层） =================
+function renderBills(c) {
+  const isMgr = state.persona === 'manager';
+  const isOver90 = state.billRange === 'over90d';
+  setBreadcrumb('AI 算力管理', isMgr ? '本店账单（12h / 90天）' : '统一账单（12h / 90天）');
+
+  const visibleBills = state.bills.filter(b => {
+    if (isMgr) return b.shopId === 'S301' && b.poolType !== 'personal';
+    return b.poolType !== 'personal'; // 总部不混入员工个人自购流水
+  });
+
+  const periodOut = visibleBills.reduce((s, b) => s + Math.abs(b.points), 0);
+  const w = isMgr ? state.wallets.shop : state.wallets.brand;
+  const openBal = w.balance + periodOut;
+
+  c.innerHTML = `
+    <div class="view-block">
+      <div class="block-head">
+        <div class="block-title">统一账单 <span class="block-sub">默认近 12 小时 · 单次 ≤ 31 天 · 90 天内查逐任务明细，超 90 天仅查每日总消耗</span></div>
+        <div style="display:flex;gap:10px;">
+          <button class="btn btn-default" onclick="showToast('已提交异步导出任务（上限 5 万条，Excel 首行自动附带本期期初/入账/消耗/期末平账汇总，零底价倍率字段）')">异步导出 Excel</button>
+        </div>
+      </div>
+
+      <!-- 时间窗口选择器 -->
+      <div class="toolbar">
+        <span class="ctrl-label">本期区间：</span>
+        <button class="btn ${state.billRange === '12h' ? 'btn-plain' : 'btn-default'}" onclick="state.billRange='12h';renderPage()">近 12 小时（默认）</button>
+        <button class="btn ${state.billRange === 'today' ? 'btn-plain' : 'btn-default'}" onclick="state.billRange='today';renderPage()">今天</button>
+        <button class="btn ${state.billRange === '7d' ? 'btn-plain' : 'btn-default'}" onclick="state.billRange='7d';renderPage()">近 7 天</button>
+        <button class="btn ${state.billRange === 'over90d' ? 'btn-plain' : 'btn-default'}" onclick="state.billRange='over90d';state.billTab='summary';renderPage()">90 天前历史（冷汇总）</button>
+        <div class="toolbar-right">
+          <input class="ctrl-input" style="width:190px;" placeholder="搜索任务编号 / 员工姓名" id="billSearchInput" />
+          <button class="btn btn-plain" onclick="showToast('已按当前条件刷新账单')">查询</button>
+        </div>
+      </div>
+
+      <!-- 顶部本期平账汇总条（单位：点，导出首行） -->
+      <div class="summary-strip">
+        <div class="summary-cell"><div class="sl">本期期初余额（点）</div><div class="sv">${fmt(isOver90 ? 938900 : openBal)}</div></div>
+        <div class="summary-cell"><div class="sl">本期入账（点）</div><div class="sv" style="color:var(--success)">+${fmt(isOver90 ? 500000 : 0)}</div></div>
+        <div class="summary-cell"><div class="sl">本期消耗（点）</div><div class="sv" style="color:var(--brand)">-${fmt(isOver90 ? 157320 : periodOut)}</div></div>
+        <div class="summary-cell"><div class="sl">本期期末余额（点）</div><div class="sv">${fmt(isOver90 ? 1281580 : w.balance)}</div></div>
+      </div>
+
+      ${isOver90 ? `
+        <div class="notice-bar">
+          <span>当前所选日期已超过 90 天热数据保留期：前台仅展示<strong>每天的总消耗汇总情况</strong>及平账数据，不再展示逐条任务明细（后台完整底账已按月冷存归档）。</span>
+        </div>
+        <div class="table-wrap">
+          <table class="crm-table">
+            <thead>
+              <tr>
+                <th>日期</th>
+                <th class="num">当日总调用次数</th>
+                <th class="num">期初余额（点）</th>
+                <th class="num">当日入账（点）</th>
+                <th class="num">当日总消耗（点）</th>
+                <th class="num">期末余额（点）</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${state.dailyOver90Archive.map(d => `
+                <tr>
+                  <td>${d.date}</td>
+                  <td class="num">${fmt(d.calls)}</td>
+                  <td class="num">${fmt(d.openBal)}</td>
+                  <td class="num" style="color:var(--success)">+${fmt(d.inPts)}</td>
+                  <td class="num" style="color:var(--brand)">-${fmt(d.outPts)}</td>
+                  <td class="num"><strong>${fmt(d.closeBal)}</strong></td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      ` : `
+        <div class="crm-tabs">
+          <div class="crm-tab ${state.billTab === 'summary' ? 'active' : ''}" onclick="state.billTab='summary';renderPage()">汇总视图（默认 · 先总后细）</div>
+          <div class="crm-tab ${state.billTab === 'detail' ? 'active' : ''}" onclick="state.billTab='detail';renderPage()">逐任务明细（90 天内 · 一任务一条原位更新）</div>
+        </div>
+
+        ${state.billTab === 'summary' ? `
+          <div class="toolbar">
+            <span class="ctrl-label">汇总维度：</span>
+            <button class="btn ${state.summaryDim === 'shop' ? 'btn-plain' : 'btn-default'}" onclick="state.summaryDim='shop';renderPage()">按门店</button>
+            <button class="btn ${state.summaryDim === 'staff' ? 'btn-plain' : 'btn-default'}" onclick="state.summaryDim='staff';renderPage()">按员工</button>
+            <button class="btn ${state.summaryDim === 'module' ? 'btn-plain' : 'btn-default'}" onclick="state.summaryDim='module';renderPage()">按板块</button>
+            <span style="font-size:12px;color:var(--text-muted);">海量调用场景下避免首屏被数万条话术刷屏，点击行可直接下钻明细</span>
+          </div>
+          <div class="table-wrap">
+            <table class="crm-table">
+              <thead>
+                <tr>
+                  <th>汇总对象</th>
+                  <th>扣款资金池</th>
+                  <th class="num">任务数</th>
+                  <th class="num">已结算消耗（点）</th>
+                  <th style="width:120px;">操作</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${buildBillSummary(visibleBills, state.summaryDim).map(row => `
+                  <tr>
+                    <td>${row.label}</td>
+                    <td>${row.pool}</td>
+                    <td class="num">${row.count}</td>
+                    <td class="num"><strong style="color:var(--brand)">-${fmt(row.pts)}</strong></td>
+                    <td><button class="link-btn" onclick="state.billTab='detail';renderPage()">查看逐任务明细</button></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        ` : `
+          <div class="table-wrap">
+            <table class="crm-table">
+              <thead>
+                <tr>
+                  <th>时间</th>
+                  <th>任务编号</th>
+                  <th>功能 / 对外模型</th>
+                  <th>门店 / 操作人</th>
+                  <th>扣款资金池</th>
+                  <th>状态</th>
+                  <th class="num">点数变动</th>
+                  <th style="width:90px;">详情</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${visibleBills.map(b => `
+                  <tr>
+                    <td style="white-space:nowrap;">${b.time}</td>
+                    <td style="font-family:monospace;font-size:12px;">${b.taskId}</td>
+                    <td><div>${b.feature}</div><div style="font-size:12px;color:var(--text-muted)">${b.module} · ${b.modelName}</div></td>
+                    <td><div>${b.staffName}</div><div style="font-size:12px;color:var(--text-muted)">${b.shopName}</div></td>
+                    <td><span class="tag ${b.poolType === 'brand' ? 'tag-info' : 'tag-warn'}">${b.poolName}</span></td>
+                    <td>${renderBillStatusTag(b.status)}</td>
+                    <td class="num"><strong style="color:${b.points === 0 ? 'var(--text-muted)' : 'var(--brand)'}">${b.points === 0 ? '0 点' : fmt(b.points) + ' 点'}</strong></td>
+                    <td><button class="link-btn" onclick="openTaskDetail('${b.taskId}')">任务链</button></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+            <div class="table-pager">
+              <span>共 ${visibleBills.length} 条记录（游标分页 · 每页 20 条 · 不展示预扣/释放中间流水）</span>
+              <div class="pager-btns"><button class="pager-btn active">1</button></div>
+            </div>
+          </div>
+        `}
+      `}
+    </div>
+  `;
+}
+
+function buildBillSummary(list, dim) {
+  const map = {};
+  list.forEach(b => {
+    const k = dim === 'shop' ? b.shopName : (dim === 'staff' ? `${b.staffName}（${b.shopName}）` : `${b.module} / ${b.feature}`);
+    if (!map[k]) map[k] = { label: k, pool: b.poolName, count: 0, pts: 0 };
+    map[k].count += 1;
+    map[k].pts += Math.abs(b.points);
+  });
+  return Object.values(map);
+}
+
+function renderBillStatusTag(st) {
+  if (st.includes('成功')) return `<span class="tag tag-ok">${st}</span>`;
+  if (st.includes('停止')) return `<span class="tag tag-warn">${st}</span>`;
+  return `<span class="tag tag-gray">${st}</span>`;
+}
+
+function openTaskDetail(taskId) {
+  const b = state.bills.find(x => x.taskId === taskId);
+  if (!b) return;
+  document.getElementById('taskDetailBody').innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;font-size:13px;margin-bottom:14px;padding:10px 12px;background:#fafafa;border:1px solid var(--border);border-radius:4px;">
+      <div><span style="color:var(--text-muted)">任务编号：</span>${b.taskId}</div>
+      <div><span style="color:var(--text-muted)">账单编号：</span>${b.billNo}</div>
+      <div><span style="color:var(--text-muted)">扣款资金池：</span>${b.poolName}</div>
+      <div><span style="color:var(--text-muted)">最终扣点：</span><strong>${b.points} 点</strong></div>
+      <div><span style="color:var(--text-muted)">对外展示模型：</span>${b.modelName}</div>
+      <div><span style="color:var(--text-muted)">状态：</span>${b.status}</div>
+    </div>
+    <div style="font-size:13px;font-weight:600;margin-bottom:8px;">尝试与结算轨迹（严格隐藏供应商底价与加价倍率）</div>
+    <table class="crm-table">
+      <thead><tr><th>次序</th><th>时间</th><th>结果说明</th><th class="num">纳入点数</th></tr></thead>
+      <tbody>
+        ${b.attempts.map(a => `<tr><td>第 ${a.idx} 次</td><td>${a.time}</td><td>${a.result}</td><td class="num">${a.pts} 点</td></tr>`).join('')}
+      </tbody>
+    </table>
+  `;
+  openModal('taskDetailModal');
+}
+
+// ================= 页面 3：权限范围与配额（2 层四维选择器 + 权限自检） =================
+function renderPolicy(c) {
+  setBreadcrumb('AI 算力管理', '品牌总池可用范围与配额');
+
+  c.innerHTML = `
+    <!-- 单人权限一键自检 -->
+    <div class="view-block">
+      <div class="block-head">
+        <div class="block-title">单人权限一键自检 <span class="block-sub">输入/选择员工，1 秒核对是否可用品牌总池及三池扣减顺序</span></div>
+      </div>
+      <div class="toolbar" style="margin-bottom:10px;">
+        <span class="ctrl-label">选择员工：</span>
+        <select class="ctrl-select" id="checkStaffSelect" style="width:280px;" onchange="runStaffCheck()">
+          ${state.dims.staff.map(s => `<option value="${s.id}">${s.name}（${s.roleName} · ${s.shopName}）</option>`).join('')}
+        </select>
+        <button class="btn btn-plain" onclick="runStaffCheck()">立即检测</button>
+      </div>
+      <div id="staffCheckResult"></div>
+    </div>
+
+    <!-- 2 层规则：允许范围 + 排除名单（直接复用大区/门店/角色/员工四维选择器） -->
+    <div class="view-block">
+      <div class="block-head">
+        <div class="block-title">品牌总池使用范围（2 层极简规则：排除名单 &gt; 允许范围） <span class="block-sub">复用系统现有大区 / 店铺列表 / 角色管理 / 员工列表，不拦截员工使用门店/个人自购池</span></div>
+        <button class="btn btn-primary" onclick="showToast('品牌总池可用范围配置已保存并实时生效')">保存范围配置</button>
+      </div>
+      <div class="scope-split">
+        ${renderScopeBox('allow', '1. 允许范围（正选并集 · 可用品牌总池）', state.allowDimTab, state.allowScope)}
+        ${renderScopeBox('exclude', '2. 排除名单（黑名单 · 一票否决，改走自购池）', state.excludeDimTab, state.excludeScope)}
+      </div>
+    </div>
+
+    <!-- 单人日/月配额（仅作用于品牌总池） -->
+    <div class="view-block">
+      <div class="block-head">
+        <div class="block-title">品牌总池单人配额（Quota） <span class="block-sub">不做点数划拨转账，离职自动失效零沉淀；超额后若门店/个人池有余额自动顺延</span></div>
+        <button class="btn btn-primary" onclick="saveQuotas()">保存配额规则</button>
+      </div>
+      <div class="table-wrap">
+        <table class="crm-table">
+          <thead>
+            <tr>
+              <th>角色名称（来源 company_role）</th>
+              <th style="width:180px;">单人日上限（点，0=不限）</th>
+              <th style="width:180px;">单人月上限（点，0=不限）</th>
+              <th>说明</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${state.quotas.map((q, idx) => `
+              <tr>
+                <td><strong>${q.roleName}</strong></td>
+                <td><input class="ctrl-input" style="width:140px;" type="number" min="0" value="${q.dayLimit}" id="qd_${idx}" /></td>
+                <td><input class="ctrl-input" style="width:140px;" type="number" min="0" value="${q.monthLimit}" id="qm_${idx}" /></td>
+                <td style="color:var(--text-muted);font-size:12px;">${q.note || '达 80% 软提醒，达 100% 暂停消耗品牌总池'}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+  runStaffCheck();
+}
+
+function renderScopeBox(kind, title, activeDim, scopeObj) {
+  const isEx = kind === 'exclude';
+  const dimMeta = [
+    { k: 'area', lbl: '按多级大区' },
+    { k: 'shop', lbl: '按店铺列表' },
+    { k: 'role', lbl: '按角色管理' },
+    { k: 'staff', lbl: '按员工列表' }
+  ];
+  const items = state.dims[activeDim];
+  const checkedSet = new Set(scopeObj[activeDim]);
+  const allChips = [];
+  dimMeta.forEach(dm => {
+    scopeObj[dm.k].forEach(id => {
+      const found = state.dims[dm.k].find(x => x.id === id);
+      if (found) allChips.push({ dim: dm.k, dimLbl: dm.lbl.replace('按',''), id, name: found.name });
+    });
+  });
+
+  return `
+    <div class="scope-box ${isEx ? 'exclude' : ''}">
+      <div style="font-weight:600;margin-bottom:10px;color:${isEx ? 'var(--danger)' : 'var(--text-main)'}">${title}</div>
+      <div class="dim-pills">
+        ${dimMeta.map(d => `
+          <button class="dim-pill ${activeDim === d.k ? 'active' : ''}" onclick="switchScopeDim('${kind}','${d.k}')">${d.lbl} (${scopeObj[d.k].length})</button>
+        `).join('')}
+      </div>
+      <div class="check-list">
+        ${items.map(it => `
+          <label class="check-item">
+            <input type="checkbox" ${checkedSet.has(it.id) ? 'checked' : ''} onchange="toggleScopeItem('${kind}','${activeDim}','${it.id}',this.checked)" />
+            <span>${it.name}</span>
+          </label>
+        `).join('')}
+      </div>
+      <div class="selected-chips">
+        ${allChips.length ? allChips.map(ch => `
+          <span class="chip ${isEx ? 'ex' : ''}">[${ch.dimLbl}] ${ch.name} <button onclick="toggleScopeItem('${kind}','${ch.dim}','${ch.id}',false)">&times;</button></span>
+        `).join('') : `<span style="font-size:12px;color:var(--text-muted)">暂未勾选任何项</span>`}
+      </div>
+    </div>
+  `;
+}
+
+function switchScopeDim(kind, dim) {
+  if (kind === 'allow') state.allowDimTab = dim;
+  else state.excludeDimTab = dim;
+  renderPage();
+}
+
+function toggleScopeItem(kind, dim, id, checked) {
+  const target = kind === 'allow' ? state.allowScope : state.excludeScope;
+  if (checked && !target[dim].includes(id)) target[dim].push(id);
+  if (!checked) target[dim] = target[dim].filter(x => x !== id);
+  renderPage();
+}
+
+function evaluateStaffBrandAccess(staffId) {
+  const s = state.dims.staff.find(x => x.id === staffId);
+  if (!s) return { allowed: false, reason: '未找到员工' };
+  // 排除名单优先（一票否决）
+  if (state.excludeScope.staff.includes(s.id)) return { allowed: false, reason: `命中【排除名单 · 员工】${s.name}` };
+  if (state.excludeScope.shop.includes(s.shop)) return { allowed: false, reason: `命中【排除名单 · 门店】${s.shopName}` };
+  if (state.excludeScope.role.includes(s.role)) return { allowed: false, reason: `命中【排除名单 · 角色】${s.roleName}` };
+  if (state.excludeScope.area.includes(s.area)) return { allowed: false, reason: `命中【排除名单 · 大区】` };
+  // 允许范围并集
+  if (state.allowScope.staff.includes(s.id)) return { allowed: true, reason: `命中【允许范围 · 员工】${s.name}` };
+  if (state.allowScope.shop.includes(s.shop)) return { allowed: true, reason: `命中【允许范围 · 门店】${s.shopName}` };
+  if (state.allowScope.role.includes(s.role)) return { allowed: true, reason: `命中【允许范围 · 角色】${s.roleName}` };
+  if (state.allowScope.area.includes(s.area)) return { allowed: true, reason: `命中【允许范围 · 大区】` };
+  return { allowed: false, reason: '未命中任何允许范围' };
+}
+
+function runStaffCheck() {
+  const sel = document.getElementById('checkStaffSelect');
+  if (!sel) return;
+  const s = state.dims.staff.find(x => x.id === sel.value);
+  const res = evaluateStaffBrandAccess(sel.value);
+  const q = state.quotas.find(x => x.roleId === s.role);
+  const chain = res.allowed
+    ? `① 品牌总池（日限 ${q.dayLimit ? fmt(q.dayLimit)+' 点' : '不限'}） → ② ${s.shopName}自购池 → ③ 个人自购池（i店务）`
+    : `① ${s.shopName}自购池 → ② 个人自购池（i店务）`;
+  document.getElementById('staffCheckResult').innerHTML = `
+    <div class="notice-bar ${res.allowed ? 'info' : 'danger'}" style="margin-bottom:0;">
+      <span>
+        <strong>${s.name}</strong>（${s.roleName} · ${s.shopName}）：
+        品牌总池准入 <strong>${res.allowed ? '允许使用' : '不可使用'}</strong>（${res.reason}）
+        ｜ 实际扣款顺延链：<strong>${chain}</strong>
+      </span>
+    </div>
+  `;
+}
+
+function saveQuotas() {
+  state.quotas.forEach((q, idx) => {
+    q.dayLimit = parseInt(document.getElementById('qd_' + idx).value, 10) || 0;
+    q.monthLimit = parseInt(document.getElementById('qm_' + idx).value, 10) || 0;
+  });
+  showToast('品牌总池单人日/月配额规则已保存');
+  runStaffCheck();
+}
+
+// ================= 页面 4：板块模型、AI 定时任务与 C 端护栏 =================
+function renderFeatures(c) {
+  setBreadcrumb('AI 算力管理', '板块模型、定时任务与 C 端护栏');
+  c.innerHTML = `
+    <!-- 动态功能注册表与板块模型选择 -->
+    <div class="view-block">
+      <div class="block-head">
+        <div class="block-title">功能板块开关与对外模型选择 <span class="block-sub">动态注册表架构（首批预置导购话术润色）· 自购池直接沿用品牌所选模型</span></div>
+        <button class="btn btn-primary" onclick="showToast('板块功能开关与模型选择已保存，新调用立即生效')">保存模型配置</button>
+      </div>
+      <div class="table-wrap">
+        <table class="crm-table">
+          <thead>
+            <tr>
+              <th>业务板块</th>
+              <th>AI 功能点</th>
+              <th>触发与计费方式</th>
+              <th style="width:260px;">选用模型（平台发布逻辑模型）</th>
+              <th style="width:90px;">板块开关</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${state.features.map((f, i) => `
+              <tr>
+                <td><strong>${f.module}</strong></td>
+                <td>${f.name}</td>
+                <td><span class="tag tag-info">${f.trigger}</span> <span style="font-size:12px;color:var(--text-muted);margin-left:4px;">${f.billing}</span></td>
+                <td>
+                  <select class="ctrl-select" style="width:230px;" onchange="state.features[${i}].selectedModel=this.value;showToast('已切换【'+state.features[${i}].name+'】对外模型')">
+                    ${state.logicalModels.filter(m => m.enabled).map(m => `
+                      <option value="${m.code}" ${f.selectedModel === m.code ? 'selected' : ''}>${m.name}（${m.tierTag}）</option>
+                    `).join('')}
+                  </select>
+                </td>
+                <td>
+                  <label class="switch">
+                    <input type="checkbox" ${f.enabled ? 'checked' : ''} onchange="state.features[${i}].enabled=this.checked" />
+                    <span class="slider"></span>
+                  </label>
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- AI 定时任务管理板块 -->
+    <div class="view-block">
+      <div class="block-head">
+        <div class="block-title">AI 定时任务管理 <span class="block-sub">具体项后续按功能注册表动态挂载 · 开启必须二次确认 · 无算力自动不执行</span></div>
+      </div>
+      <div class="notice-bar info">
+        <span>说明：晓柚现有基础数据统计与规则跑批（会员旅程阶段流转、画布 T+1 统计事实表等）不消耗 Token，永远正常执行；此处仅管控会调用大模型的 AI 定时任务。</span>
+      </div>
+      <div class="table-wrap">
+        <table class="crm-table">
+          <thead>
+            <tr>
+              <th>业务板块</th>
+              <th>AI 定时任务项</th>
+              <th>执行周期</th>
+              <th>二次确认状态</th>
+              <th style="width:100px;">启停开关</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${state.cronTasks.map(ct => `
+              <tr>
+                <td>${ct.module}</td>
+                <td>${ct.name}</td>
+                <td>${ct.cycle}</td>
+                <td>${ct.enabled ? `<span class="tag tag-ok">已确认开启（${ct.confirmedAt}）</span>` : `<span class="tag tag-gray">未开启</span>`}</td>
+                <td>
+                  <label class="switch">
+                    <input type="checkbox" ${ct.enabled ? 'checked' : ''} onchange="handleCronToggle('${ct.code}', this)" />
+                    <span class="slider"></span>
+                  </label>
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- C 端会员护栏配置区 -->
+    <div class="view-block">
+      <div class="block-head">
+        <div class="block-title">C 端会员 AI 防刷护栏 <span class="block-sub">面向后续挂载的 C 端会员 AI 场景（统一走品牌总池）</span></div>
+        <button class="btn btn-primary" onclick="saveCEndGuard()">保存 C 端护栏</button>
+      </div>
+      <div class="toolbar" style="margin-bottom:0;">
+        <span class="ctrl-label">单会员每日上限：</span>
+        <input class="ctrl-input" style="width:90px;" type="number" id="cDayMax" value="${state.cEndGuard.dailyPerMember}" /> <span style="font-size:13px;">次/天</span>
+        <span class="ctrl-label" style="margin-left:16px;">单会员每月上限：</span>
+        <input class="ctrl-input" style="width:90px;" type="number" id="cMonMax" value="${state.cEndGuard.monthlyPerMember}" /> <span style="font-size:13px;">次/月</span>
+        <span class="ctrl-label" style="margin-left:16px;">C 端板块日总预算封顶：</span>
+        <input class="ctrl-input" style="width:120px;" type="number" id="cBudgetCap" value="${state.cEndGuard.dailyBudgetCap}" /> <span style="font-size:13px;">点/天（超限暂停当日 C 端入口）</span>
+      </div>
+    </div>
+  `;
+}
+
+function handleCronToggle(code, checkbox) {
+  const ct = state.cronTasks.find(x => x.code === code);
+  if (checkbox.checked) {
+    checkbox.checked = false; // 等待二次确认弹窗
+    state.pendingCronCode = code;
+    document.getElementById('cronConfirmName').textContent = `${ct.module} - ${ct.name}`;
+    openModal('cronConfirmModal');
+  } else {
+    ct.enabled = false;
+    ct.confirmedAt = '';
+    renderPage();
+    showToast('已关闭该 AI 定时任务');
+  }
+}
+
+function confirmEnableCron() {
+  const ct = state.cronTasks.find(x => x.code === state.pendingCronCode);
+  if (ct) {
+    ct.enabled = true;
+    ct.confirmedAt = '2026-12-30 10:05';
+  }
+  closeModal('cronConfirmModal');
+  renderPage();
+  showToast('已完成二次确认，AI 定时任务已开启（无算力时自动跳过）');
+}
+
+function saveCEndGuard() {
+  state.cEndGuard.dailyPerMember = parseInt(document.getElementById('cDayMax').value, 10) || 0;
+  state.cEndGuard.monthlyPerMember = parseInt(document.getElementById('cMonMax').value, 10) || 0;
+  state.cEndGuard.dailyBudgetCap = parseInt(document.getElementById('cBudgetCap').value, 10) || 0;
+  showToast('C 端会员频控与板块日总预算封顶已保存');
+}
+
+// ================= 页面 5：现有「角色管理 → 角色权限」接入预览 =================
+function renderRolePerm(c) {
+  setBreadcrumb('系统设置', '角色管理 → 角色权限（原生接入预览）');
+  const curActs = state.roleActions[state.selectedRolePreview];
+  const webActions = [
+    { id: 'ai_brand_pool_view', name: '查看品牌总池' },
+    { id: 'ai_brand_pool_recharge', name: '品牌总池充值' },
+    { id: 'ai_shop_pool_view', name: '查看门店自购池' },
+    { id: 'ai_shop_pool_recharge', name: '门店自购池充值' },
+    { id: 'ai_permission_quota_manage', name: '权限与配额管理' },
+    { id: 'ai_module_model_config', name: '板块模型与定时配置' },
+    { id: 'ai_bill_export', name: '账单异步导出' }
+  ];
+  const dwActions = [
+    { id: 'dw_ai_personal_wallet', name: '个人自购充值与明细' },
+    { id: 'dw_ai_shop_wallet', name: '门店自购充值与明细' }
+  ];
+
+  c.innerHTML = `
+    <div class="view-block">
+      <div class="block-head">
+        <div class="block-title">复刻现网角色权限结构（SysSetting/Role/Comps/Edit.vue） <span class="block-sub">数据落库至 company_role_menu &amp; menu_action，零新增孤岛权限体系</span></div>
+        <button class="btn btn-primary" onclick="showToast('角色菜单与操作权限已保存至 company_role_menu')">保存角色权限</button>
+      </div>
+      <div class="toolbar">
+        <span class="ctrl-label">切换预览角色：</span>
+        <button class="btn ${state.selectedRolePreview === 'hq' ? 'btn-plain' : 'btn-default'}" onclick="state.selectedRolePreview='hq';renderPage()">运营中心管理员</button>
+        <button class="btn ${state.selectedRolePreview === 'manager' ? 'btn-plain' : 'btn-default'}" onclick="state.selectedRolePreview='manager';renderPage()">直营店长（type=1）</button>
+        <button class="btn ${state.selectedRolePreview === 'guide' ? 'btn-plain' : 'btn-default'}" onclick="state.selectedRolePreview='guide';renderPage()">普通导购（type=2）</button>
+      </div>
+
+      <div class="role-tree-grid">
+        <div class="role-col">
+          <div class="role-col-hd"><span>WEB 后台（menu_type = 1）</span><span style="color:var(--text-muted);font-weight:400;">挂入操作权限弹窗</span></div>
+          <div class="role-col-bd">
+            <div class="tree-node"><input type="checkbox" checked disabled /> <strong>AI 算力管理</strong> <span style="color:var(--link);font-size:12px;">操作权限（menu_action）</span></div>
+            <div class="action-popover">
+              ${webActions.map(a => `
+                <label class="check-item">
+                  <input type="checkbox" ${curActs.includes(a.id) ? 'checked' : ''} onchange="toggleRoleAct('${a.id}',this.checked)" />
+                  <span>${a.name}</span>
+                </label>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+        <div class="role-col">
+          <div class="role-col-hd"><span>店务 / i店务（menu_type = 2）</span><span style="color:var(--text-muted);font-weight:400;">支持员工个人自购充值</span></div>
+          <div class="role-col-bd">
+            <div class="tree-node"><input type="checkbox" checked disabled /> <strong>个人中心 → AI 额度中心</strong> <span style="color:var(--link);font-size:12px;">操作权限</span></div>
+            <div class="action-popover">
+              ${dwActions.map(a => `
+                <label class="check-item">
+                  <input type="checkbox" ${curActs.includes(a.id) ? 'checked' : ''} onchange="toggleRoleAct('${a.id}',this.checked)" />
+                  <span>${a.name}</span>
+                </label>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function toggleRoleAct(actId, checked) {
+  const arr = state.roleActions[state.selectedRolePreview];
+  if (checked && !arr.includes(actId)) arr.push(actId);
+  if (!checked) state.roleActions[state.selectedRolePreview] = arr.filter(x => x !== actId);
+}
+
+// ================= 页面 6：i店务小程序 · 员工个人自购池 =================
+function renderDwMobile(c) {
+  setBreadcrumb('i店务小程序（mp_dw）', '个人中心 · AI 额度中心');
+  const p = state.wallets.personal;
+  const pct = Math.min(100, Math.round(p.brandUsedDay / p.brandQuotaDay * 100));
+  const selTier = state.tiers.personal.find(t => t.id === state.dwSelectedTierId) || state.tiers.personal[1];
+
+  c.innerHTML = `
+    <div class="dw-stage">
+      <!-- 手机端 390px 预览 -->
+      <div class="phone-frame">
+        <div class="phone-nav">
+          <span class="sub">&lt; 个人中心</span>
+          <span>我的 AI 额度</span>
+        </div>
+        <div class="phone-body">
+          <!-- 个人自购池卡片 -->
+          <div class="phone-card" style="background:linear-gradient(135deg,#fff8f0,#ffffff);border-color:var(--brand-plain-bd);">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span style="font-size:12px;color:var(--text-sub);">个人自购池余额（仅本人使用 · 永久有效）</span>
+              <span class="tag tag-ok">直充直用</span>
+            </div>
+            <div style="font-size:26px;font-weight:700;color:var(--brand);margin:6px 0;font-variant-numeric:tabular-nums;">${fmt(p.balance)} <span style="font-size:13px;font-weight:400;color:var(--text-sub);">点</span></div>
+            <div style="font-size:12px;color:var(--text-muted);">当品牌额度用尽或未分配时，自动使用门店/个人自购池</div>
+          </div>
+
+          <!-- 今日品牌配额进度（严禁展示公司总池余额！） -->
+          <div class="phone-card">
+            <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px;">
+              <strong>今日品牌可用配额</strong>
+              <span style="color:var(--text-sub);">${fmt(p.brandUsedDay)} / ${fmt(p.brandQuotaDay)} 点</span>
+            </div>
+            <div style="height:8px;background:#f0f2f5;border-radius:4px;overflow:hidden;">
+              <div style="height:100%;width:${pct}%;background:${pct >= 100 ? 'var(--danger)' : 'var(--brand)'};"></div>
+            </div>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:6px;">隐私保护：导购端仅看个人配额进度，不展示公司总池余额</div>
+          </div>
+
+          <!-- 固定金额档位充值（无自定义金额、无换算小字、无退款声明） -->
+          <div class="phone-card">
+            <div style="font-weight:600;font-size:14px;">个人自购额度充值（固定档位）</div>
+            <div class="tier-grid">
+              ${state.tiers.personal.map(t => `
+                <div class="tier-card ${t.id === selTier.id ? 'active' : ''}" onclick="state.dwSelectedTierId='${t.id}';renderPage()">
+                  <div class="tp">¥${t.rmb}</div>
+                  <div class="tq">${fmt(t.pts)} 点</div>
+                </div>
+              `).join('')}
+            </div>
+            <div style="font-size:11px;color:var(--danger);margin:10px 0;">提示：AI 点数永久有效，一经充值不支持现金退款或提现。</div>
+            <button class="btn btn-primary" style="width:100%;height:38px;" onclick="dwRechargeNow()">微信支付 ¥${selTier.rmb}（入账 ${fmt(selTier.pts)} 点）</button>
+          </div>
+
+          <!-- 个人消费明细（默认近 12 小时） -->
+          <div class="phone-card" style="margin-bottom:0;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <strong style="font-size:13px;">本人近 12 小时消耗记录</strong>
+              <span style="font-size:11px;color:var(--text-muted);">90 天内明细</span>
+            </div>
+            ${state.bills.filter(b => b.staffId === 'E908').slice(0, 4).map(b => `
+              <div style="display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid var(--border);font-size:12px;">
+                <div>
+                  <div style="font-weight:500;">${b.feature} <span class="tag ${b.poolType==='personal'?'tag-warn':'tag-info'}" style="font-size:10px;">${b.poolName}</span></div>
+                  <div style="color:var(--text-muted);margin-top:2px;">${b.time}</div>
+                </div>
+                <div style="font-weight:600;color:var(--brand);">${b.points} 点</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+        <div class="phone-tabs">
+          <div class="phone-tab"><span>首页</span></div>
+          <div class="phone-tab"><span>业绩</span></div>
+          <div class="phone-tab"><span>工具栏</span></div>
+          <div class="phone-tab"><span>消息</span></div>
+          <div class="phone-tab active"><span>个人中心</span></div>
+        </div>
+      </div>
+
+      <!-- 右侧：实时体验「导购话术润色」三池顺延扣减模拟器 -->
+      <div class="view-block" style="flex:1;min-width:320px;">
+        <div class="block-head">
+          <div class="block-title">实时模拟器 · 导购话术润色（验证三池扣减顺延）</div>
+        </div>
+        <div class="notice-bar info">
+          <span>模拟导购 <strong>陈晓雪</strong>（南京西路直营店）点击「导购话术润色」，系统自动按 <strong>品牌总池（若未超日配额且允许）→ 门店自购池 → 个人自购池</strong> 顺延整笔扣减（不拆单），走 Redis 原子软预扣，模型统一沿用品牌配置的「模型 A · 晓柚极速版」。</span>
+        </div>
+        <div class="form-row">
+          <label>导购原始话术</label>
+          <input class="ctrl-input" id="dwDraftInput" value="亲，新到一批早春羊绒开衫，颜色很好看，周末有空来试穿呀" />
+        </div>
+        <div style="display:flex;gap:10px;margin-bottom:14px;">
+          <button class="btn btn-primary" onclick="simulatePolish(3)">执行润色（模拟消耗 3 点）</button>
+          <button class="btn btn-plain" onclick="simulatePolish(200)">模拟高频连用（消耗 200 点 · 触发日配额顺延）</button>
+        </div>
+        ${state.dwLastResult ? `
+          <div style="padding:12px;background:#fafafa;border:1px solid var(--border);border-radius:4px;font-size:13px;">
+            <div style="margin-bottom:6px;"><strong>AI 润色结果：</strong>${state.dwLastResult.text}</div>
+            <div style="color:var(--text-sub);font-size:12px;">本次命中扣款账户：<span class="tag tag-warn">${state.dwLastResult.poolName}</span> ｜ 实扣：<strong>${state.dwLastResult.pts} 点</strong> ｜ 理由：${state.dwLastResult.reason}</div>
+          </div>
+        ` : `<div style="font-size:13px;color:var(--text-muted);">点击上方按钮，实时观察三池余额与扣款顺延效果。</div>`}
+      </div>
+    </div>
+  `;
+}
+
+function dwRechargeNow() {
+  const t = state.tiers.personal.find(x => x.id === state.dwSelectedTierId) || state.tiers.personal[1];
+  state.wallets.personal.balance += t.pts;
+  state.wallets.personal.totalIn += t.pts;
+  renderHeader();
+  renderPage();
+  showToast(`i店务个人自购池充值成功：+¥${t.rmb}（+${fmt(t.pts)} 点）`);
+}
+
+function simulatePolish(pts) {
+  const p = state.wallets.personal;
+  const brandAllowed = evaluateStaffBrandAccess('E908').allowed;
+  let hitPool = '', poolName = '', reason = '';
+
+  if (brandAllowed && (p.brandUsedDay + pts <= p.brandQuotaDay) && state.wallets.brand.balance >= pts) {
+    hitPool = 'brand'; poolName = '品牌总池';
+    state.wallets.brand.balance -= pts;
+    state.wallets.brand.totalOut += pts;
+    p.brandUsedDay += pts;
+    reason = '在品牌允许范围内且未超日配额，优先扣品牌总池';
+  } else if (state.wallets.shop.balance >= pts) {
+    hitPool = 'shop'; poolName = '南京西路直营店自购池';
+    state.wallets.shop.balance -= pts;
+    state.wallets.shop.totalOut += pts;
+    reason = brandAllowed ? '品牌个人日配额不足，自动顺延整笔扣减门店自购池' : '未在品牌总池范围内，自动命中门店自购池';
+  } else if (p.balance >= pts) {
+    hitPool = 'personal'; poolName = '陈晓雪个人自购池';
+    p.balance -= pts;
+    p.totalOut += pts;
+    reason = '品牌与门店池均不可用，自动顺延整笔扣减个人自购池';
+  } else {
+    showToast('品牌、门店与个人自购池余额均不足，已拦截调用并引导充值');
+    return;
+  }
+
+  state.bills.unshift({
+    taskId: 'TSK-' + Date.now().toString().slice(-8),
+    billNo: 'BL' + Date.now().toString().slice(-10),
+    time: '2026-12-30 10:08:12',
+    poolType: hitPool, poolName, shopId: 'S301', shopName: '南京西路直营店',
+    staffId: 'E908', staffName: '陈晓雪', module: '导购私域工具', feature: '导购话术润色',
+    modelName: '模型 A · 晓柚极速版', status: '成功', points: -pts, trigger: 'B端人工',
+    attempts: [{ idx: 1, time: '10:08:11', result: reason, pts }]
+  });
+  state.dwLastResult = {
+    text: '姐姐您好呀～早春新款轻奢羊绒开衫刚到店，版型显瘦又温柔，特意留了您的尺码，周末过来逛街顺便试穿看看呀！',
+    poolName, pts, reason
+  };
+  renderHeader();
+  renderPage();
+}
+
+// ================= 页面 7：平台内部 Admin · 模型切换平台 =================
+function renderAdminModels(c) {
+  setBreadcrumb('平台内部 Admin', '模型切换平台 & 模型级加价倍率');
+  c.innerHTML = `
+    <div class="view-block">
+      <div class="block-head">
+        <div class="block-title">对外逻辑模型 ↔ 底层物理模型热切换平台 <span class="block-sub">仅内部 Admin 可见 · 切换全网秒生效且不倒算历史账单</span></div>
+      </div>
+      <div class="notice-bar">
+        <span>隔离原则：晓柚品牌侧只看到左列「对外展示模型名称」，绝不暴露「主/备底层物理模型」与「加价倍率」。系统全局默认倍率 1.5x，支持按模型独立微调。</span>
+      </div>
+      <div class="table-wrap">
+        <table class="crm-table">
+          <thead>
+            <tr>
+              <th>对外展示模型（品牌可见）</th>
+              <th>适用板块白名单</th>
+              <th>当前主物理模型（内部）</th>
+              <th>容灾备模型</th>
+              <th class="num">加价倍率</th>
+              <th class="num">max_tokens</th>
+              <th class="num">缓存命中率(二期)</th>
+              <th style="width:110px;">操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${state.logicalModels.map(m => `
+              <tr>
+                <td>
+                  <div><strong>${m.name}</strong> <span class="tag tag-info">${m.tierTag}</span></div>
+                  <div style="font-size:12px;color:var(--text-muted)">${m.code} · ${m.scope === 'canary' ? '<span style="color:var(--brand)">测试品牌灰度中</span>' : '全网生效'}</div>
+                </td>
+                <td>${m.allowedModules.map(x => `<span class="tag tag-gray" style="margin:2px;">${x}</span>`).join('')}</td>
+                <td><strong>${m.primary}</strong></td>
+                <td style="color:var(--text-sub);">${m.fallback}</td>
+                <td class="num"><strong style="color:var(--danger);">${m.markup.toFixed(1)}x</strong></td>
+                <td class="num">${fmt(m.maxTokens)}</td>
+                <td class="num" style="color:var(--success);">${m.cacheHitRate}</td>
+                <td><button class="btn btn-plain" style="height:28px;padding:0 10px;" onclick="openRouteEdit('${m.code}')">热切换</button></td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="view-block">
+      <div class="block-head">
+        <div class="block-title">模型路由与倍率变更审计日志 <span class="block-sub">不可篡改快照 · 支持一键回滚</span></div>
+      </div>
+      <div class="table-wrap">
+        <table class="crm-table">
+          <thead>
+            <tr>
+              <th>审计编号</th>
+              <th>时间 / 操作人</th>
+              <th>对外模型</th>
+              <th>变更前</th>
+              <th>变更后</th>
+              <th>生效范围</th>
+              <th>原因</th>
+              <th style="width:90px;">操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${state.routeAudits.map(a => `
+              <tr>
+                <td style="font-family:monospace;font-size:12px;">${a.id}</td>
+                <td><div>${a.time}</div><div style="font-size:12px;color:var(--text-muted)">${a.operator}</div></td>
+                <td>${a.model}</td>
+                <td style="color:var(--text-muted)">${a.before}</td>
+                <td><strong>${a.after}</strong></td>
+                <td><span class="tag tag-info">${a.scope}</span></td>
+                <td>${a.reason}</td>
+                <td><button class="link-btn danger" onclick="showToast('已按快照 ${a.id} 回滚底层模型路由')">一键回滚</button></td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function openRouteEdit(code) {
+  const m = state.logicalModels.find(x => x.code === code);
+  document.getElementById('editLogicalCode').value = code;
+  document.getElementById('routeEditTitle').textContent = `热切换底层映射 · ${m.name}`;
+  document.getElementById('editRouteScope').value = m.scope;
+  document.getElementById('editPrimaryModel').value = m.primary;
+  document.getElementById('editFallbackModel').value = m.fallback;
+  document.getElementById('editMarkup').value = m.markup;
+  document.getElementById('editMaxTokens').value = m.maxTokens;
+  document.getElementById('editReason').value = '';
+  openModal('routeEditModal');
+}
+
+function saveRouteEdit() {
+  const code = document.getElementById('editLogicalCode').value;
+  const m = state.logicalModels.find(x => x.code === code);
+  const reason = document.getElementById('editReason').value.trim();
+  if (!reason) { showToast('请填写变更原因以写入审计日志'); return; }
+  const before = `${m.primary.split(' ')[0]} (${m.markup.toFixed(1)}x)`;
+  m.scope = document.getElementById('editRouteScope').value;
+  m.primary = document.getElementById('editPrimaryModel').value;
+  m.fallback = document.getElementById('editFallbackModel').value;
+  m.markup = parseFloat(document.getElementById('editMarkup').value) || 1.5;
+  m.maxTokens = parseInt(document.getElementById('editMaxTokens').value, 10) || 4096;
+  const after = `${m.primary.split(' ')[0]} (${m.markup.toFixed(1)}x)`;
+  state.routeAudits.unshift({
+    id: 'AUD-' + Date.now().toString().slice(-8),
+    time: '2026-12-30 10:12', operator: 'admin_current', model: m.name,
+    before, after, scope: m.scope === 'canary' ? '测试品牌灰度' : '全网生效', reason
+  });
+  closeModal('routeEditModal');
+  renderPage();
+  showToast('底层模型映射与倍率已热生效，并写入审计日志');
+}
+
+// ================= 页面 8：Admin · 固定充值档位 & 线下对公入账 =================
+function renderAdminTiers(c) {
+  setBreadcrumb('平台内部 Admin', '固定充值档位配置 & 线下对公人工入账');
+  c.innerHTML = `
+    <div class="view-block">
+      <div class="block-head">
+        <div class="block-title">固定金额充值档位配置（1 元 = 1,000 点） <span class="block-sub">全端取消自定义任意金额，按池类型分别配置</span></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+        <div class="scope-box">
+          <div style="font-weight:600;margin-bottom:8px;">品牌总池固定档位（WEB 后台展示）</div>
+          <div class="tier-grid">
+            ${state.tiers.brand.map(t => `<div class="tier-card"><div class="tp">¥${fmt(t.rmb)}</div><div class="tq">${fmt(t.pts)} 点</div></div>`).join('')}
+          </div>
+        </div>
+        <div class="scope-box">
+          <div style="font-weight:600;margin-bottom:8px;">门店 / 个人自购池固定档位（WEB &amp; i店务展示）</div>
+          <div class="tier-grid">
+            ${state.tiers.personal.map(t => `<div class="tier-card"><div class="tp">¥${fmt(t.rmb)}</div><div class="tq">${fmt(t.pts)} 点</div></div>`).join('')}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="view-block">
+      <div class="block-head">
+        <div class="block-title">线下对公大额入账 / 赠送 / 异常冲正登记 <span class="block-sub">无现金退款流程 · 仅保留强审计人工入账与纠错冲正</span></div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:12px;">
+        <div class="form-row" style="margin-bottom:0;">
+          <label>目标账户池</label>
+          <select class="ctrl-select" id="manualPool">
+            <option value="brand">华东品牌运营中心 · 品牌总池</option>
+            <option value="shop">南京西路直营店 · 门店自购池</option>
+          </select>
+        </div>
+        <div class="form-row" style="margin-bottom:0;">
+          <label>入账类型</label>
+          <select class="ctrl-select" id="manualType">
+            <option value="对公纯点数采购">对公纯点数采购</option>
+            <option value="官方活动赠送">官方活动赠送</option>
+            <option value="系统故障冲正退点">系统故障冲正退点</option>
+          </select>
+        </div>
+        <div class="form-row" style="margin-bottom:0;">
+          <label>入账点数（整数）</label>
+          <input class="ctrl-input" type="number" id="manualPts" value="2000000" />
+        </div>
+        <div class="form-row" style="margin-bottom:0;">
+          <label>收款单号 / 审计依据（必填）</label>
+          <input class="ctrl-input" type="text" id="manualRef" placeholder="如：银行回单 20261230-001" />
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="submitManualCredit()">确认入账并生成审计快照</button>
+    </div>
+  `;
+}
+
+function submitManualCredit() {
+  const pool = document.getElementById('manualPool').value;
+  const pts = parseInt(document.getElementById('manualPts').value, 10) || 0;
+  const ref = document.getElementById('manualRef').value.trim();
+  if (!pts || !ref) { showToast('请填写有效入账点数与收款/审计依据'); return; }
+  state.wallets[pool].balance += pts;
+  state.wallets[pool].totalIn += pts;
+  showToast(`人工登记入账成功：+${fmt(pts)} 点（依据：${ref}）`);
+}
+
+// ================= 页面 9：Admin · 外币折算率与 24h/72h 费用待查 =================
+function renderAdminFx(c) {
+  setBreadcrumb('平台内部 Admin', '外币折算率采集 & 上游费用待查清单');
+  c.innerHTML = `
+    <div class="view-block">
+      <div class="block-head">
+        <div class="block-title">每日美元成本折算率台账 <span class="block-sub">任务级锁定不跨天换价 · 采集失败 7 天内沿用并告警，超 7 天暂停新调用</span></div>
+        <button class="btn btn-plain" onclick="showToast('已触发当日外币报价手动采集并留痕')">手动重新采集</button>
+      </div>
+      <div class="table-wrap">
+        <table class="crm-table">
+          <thead><tr><th>上海日期</th><th class="num">基准美元</th><th class="num">应付人民币</th><th class="num">当日折算率</th><th>来源</th><th>状态</th></tr></thead>
+          <tbody>
+            ${state.fxRates.map(r => `
+              <tr>
+                <td>${r.date}</td><td class="num">$${r.usd}</td><td class="num">¥${r.rmb.toFixed(2)}</td>
+                <td class="num"><strong>${r.rate.toFixed(3)}</strong></td><td>${r.source}</td>
+                <td><span class="tag ${r.status==='正常'?'tag-ok':'tag-warn'}">${r.status}</span></td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="view-block">
+      <div class="block-head">
+        <div class="block-title">上游费用延迟待查清单（24h 提醒 / 72h 人工处理） <span class="block-sub">前台不报技术错、不编固定兜底价，取回后自动退补</span></div>
+      </div>
+      <div class="table-wrap">
+        <table class="crm-table">
+          <thead><tr><th>任务编号</th><th>运营中心</th><th>逻辑 / 物理模型</th><th class="num">前台暂显预扣</th><th class="num">已延迟时长</th><th>预警级别</th><th>操作</th></tr></thead>
+          <tbody>
+            ${state.pendingCosts.map(p => `
+              <tr>
+                <td style="font-family:monospace;font-size:12px;">${p.taskId}</td>
+                <td>${p.op}</td>
+                <td>${p.logical} / <span style="color:var(--text-muted)">${p.physical}</span></td>
+                <td class="num">${p.preholdPts} 点</td>
+                <td class="num">${p.hours} 小时</td>
+                <td><span class="tag ${p.hours >= 72 ? 'tag-err' : 'tag-warn'}">${p.level}</span></td>
+                <td><button class="link-btn" onclick="showToast('已向供应商渠道重查 ${p.taskId} 真实账单')">重查费用</button></td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+// ================= 固定档位充值弹窗交互 =================
+function openRechargeDialog(pool) {
+  state.rechargeTarget = pool;
+  const tiers = state.tiers[pool];
+  state.selectedTierId = tiers[1].id;
+  const w = state.wallets[pool];
+  document.getElementById('rechargeTargetLabel').textContent = w.name;
+  document.getElementById('rechargeCurBal').textContent = fmt(w.balance) + ' 点';
+  renderRechargeTiers();
+  openModal('rechargeModal');
+}
+
+function renderRechargeTiers() {
+  const tiers = state.tiers[state.rechargeTarget];
+  const sel = tiers.find(t => t.id === state.selectedTierId) || tiers[0];
+  document.getElementById('rechargeTierGrid').innerHTML = tiers.map(t => `
+    <div class="tier-card ${t.id === sel.id ? 'active' : ''}" onclick="state.selectedTierId='${t.id}';renderRechargeTiers()">
+      <div class="tp">¥${fmt(t.rmb)}</div>
+      <div class="tq">${fmt(t.pts)} 点</div>
+    </div>
+  `).join('');
+  document.getElementById('rechargePayBtnAmt').textContent = '¥' + fmt(sel.rmb);
+  document.getElementById('rechargePtsPreview').textContent = `到账 ${fmt(sel.pts)} 点`;
+}
+
+function confirmRecharge() {
+  const tiers = state.tiers[state.rechargeTarget];
+  const sel = tiers.find(t => t.id === state.selectedTierId) || tiers[0];
+  const w = state.wallets[state.rechargeTarget];
+  w.balance += sel.pts;
+  w.totalIn += sel.pts;
+  closeModal('rechargeModal');
+  renderHeader();
+  renderPage();
+  showToast(`充值成功：${w.name} 已入账 +${fmt(sel.pts)} 点（实付 ¥${fmt(sel.rmb)}）`);
+}
+
+// 初始化
+renderHeader();
+renderSideNav();
+renderPage();
+</script>
+</body>
+</html>
