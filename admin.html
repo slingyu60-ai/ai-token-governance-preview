@@ -341,15 +341,15 @@
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
         <div class="form-row">
           <label>入账类型</label>
-          <select class="ctrl-select" id="mcType">
+          <select class="ctrl-select" id="mcType" onchange="onMcTypeChange()">
             <option value="对公纯点数采购">对公纯点数采购</option>
             <option value="官方活动赠送">官方活动赠送</option>
             <option value="系统故障冲正退点">系统故障冲正退点</option>
           </select>
         </div>
         <div class="form-row">
-          <label>实付人民币金额（元 · 赠送/冲正填 0）</label>
-          <input class="ctrl-input" type="number" id="mcRmb" value="5000" oninput="document.getElementById('mcPts').value=(this.value*1000)||0" />
+          <label>实付人民币金额（元 · 赠送/冲正自动置 0 锁定）</label>
+          <input class="ctrl-input" type="number" id="mcRmb" value="5000" oninput="onMcRmbInput()" />
         </div>
       </div>
       <div class="form-row">
@@ -387,7 +387,7 @@
         </select>
       </div>
       <div class="form-row">
-        <label>固定人民币金额（元 · 正整数）</label>
+        <label>固定人民币金额（元 · 正整数，禁止重复）</label>
         <input class="ctrl-input" type="number" min="1" id="newTierRmb" value="200" oninput="document.getElementById('newTierPtsPreview').textContent=fmt((this.value||0)*1000)+' 点'" />
       </div>
       <div style="font-size:13px;color:var(--text-sub);">自动折算到账点数（1 元 = 1,000 点）：<strong style="color:var(--brand)" id="newTierPtsPreview">200,000 点</strong></div>
@@ -418,12 +418,189 @@
   </div>
 </div>
 
+<!-- ==================== 新建对外逻辑模型弹窗 ==================== -->
+<div class="modal-mask" id="addModelModal">
+  <div class="crm-dialog">
+    <div class="dialog-hd">
+      <span>新建对外逻辑模型</span>
+      <button class="dialog-close" onclick="closeModal('addModelModal')">&times;</button>
+    </div>
+    <div class="dialog-bd">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div class="form-row"><label>对外展示名称（客户可见）</label><input class="ctrl-input" id="nmName" placeholder="例如：模型 D · 晓柚多模态版" /></div>
+        <div class="form-row"><label>逻辑模型编码（英文唯一）</label><input class="ctrl-input" id="nmCode" placeholder="例如：model_d_vision" /></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div class="form-row"><label>档位标签</label><input class="ctrl-input" id="nmTag" placeholder="例如：图文理解" /></div>
+        <div class="form-row"><label>适用板块白名单（逗号分隔）</label><input class="ctrl-input" id="nmModules" value="导购私域工具, 会员端 AI 服务" /></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div class="form-row">
+          <label>主底层物理模型（内部）</label>
+          <select class="ctrl-select" id="nmPrimary">
+            <option value="qwen-vl-max (阿里云通道)">qwen-vl-max (阿里云通道)</option>
+            <option value="qwen-flash-2026 (阿里云通道)">qwen-flash-2026 (阿里云通道)</option>
+            <option value="deepseek-v3.2 (火山引擎通道)">deepseek-v3.2 (火山引擎通道)</option>
+            <option value="gemini-2.5-pro (Vertex通道)">gemini-2.5-pro (Vertex通道)</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label>容灾备模型</label>
+          <select class="ctrl-select" id="nmFallback">
+            <option value="gemini-2.5-flash (Vertex通道)">gemini-2.5-flash (Vertex通道)</option>
+            <option value="deepseek-chat (火山引擎通道)">deepseek-chat (火山引擎通道)</option>
+            <option value="qwen-max-latest (阿里云通道)">qwen-max-latest (阿里云通道)</option>
+          </select>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div class="form-row" style="margin-bottom:0;"><label>模型级加价倍率（默认 1.5x）</label><input class="ctrl-input" type="number" step="0.1" min="1.0" max="5.0" id="nmMarkup" value="1.5" /></div>
+        <div class="form-row" style="margin-bottom:0;"><label>单次最大输出 max_tokens</label><input class="ctrl-input" type="number" step="256" min="256" id="nmMaxTokens" value="4096" /></div>
+      </div>
+    </div>
+    <div class="dialog-ft">
+      <button class="btn btn-primary" onclick="confirmAddModel()">发布对外模型</button>
+      <button class="btn btn-default" onclick="closeModal('addModelModal')">取消</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 一键回滚高危二次确认弹窗 ==================== -->
+<div class="modal-mask" id="rollbackConfirmModal">
+  <div class="crm-dialog" style="width:520px;">
+    <div class="dialog-hd" style="color:var(--danger);">
+      <span>高危操作确认 · 一键回滚模型路由</span>
+      <button class="dialog-close" onclick="closeModal('rollbackConfirmModal')">&times;</button>
+    </div>
+    <div class="dialog-bd">
+      <input type="hidden" id="rbAuditId" />
+      <div class="notice-bar" style="background:#fff2f0;border-color:#ffccc7;color:#cf1322;">
+        <span>回滚将立即覆盖全网当前生效的底层映射配置，请仔细核对回滚前后差异！</span>
+      </div>
+      <div id="rbDiffBox" style="padding:10px 12px;background:#fafafa;border:1px solid var(--border);border-radius:4px;font-size:13px;line-height:1.8;margin-bottom:14px;"></div>
+      <div class="form-row" style="margin-bottom:0;">
+        <label>回滚原因（必填 · 追加写入不可篡改审计日志）</label>
+        <input class="ctrl-input" id="rbReason" placeholder="例如：新通道偶发超时，先回滚至上一稳定版本" />
+      </div>
+    </div>
+    <div class="dialog-ft">
+      <button class="btn" style="background:var(--danger);border-color:var(--danger);color:#fff;font-weight:500;" onclick="confirmRollbackAudit()">确认立即回滚</button>
+      <button class="btn btn-default" onclick="closeModal('rollbackConfirmModal')">取消</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 新增动态注册功能弹窗 ==================== -->
+<div class="modal-mask" id="addFeatureModal">
+  <div class="crm-dialog">
+    <div class="dialog-hd">
+      <span>新增动态注册 AI 功能</span>
+      <button class="dialog-close" onclick="closeModal('addFeatureModal')">&times;</button>
+    </div>
+    <div class="dialog-bd">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div class="form-row"><label>功能编码（英文唯一）</label><input class="ctrl-input" id="nfCode" placeholder="例如：guide_moments_copy" /></div>
+        <div class="form-row">
+          <label>所属业务板块</label>
+          <select class="ctrl-select" id="nfModule">
+            <option value="导购私域工具">导购私域工具</option>
+            <option value="营销画布 2.0">营销画布 2.0</option>
+            <option value="会员旅程 2.0">会员旅程 2.0</option>
+            <option value="AI 定时任务">AI 定时任务</option>
+            <option value="C 端会员 AI">C 端会员 AI</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row"><label>具体 AI 功能名称</label><input class="ctrl-input" id="nfName" placeholder="例如：朋友圈种草文案生成" /></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div class="form-row">
+          <label>触发端类型</label>
+          <select class="ctrl-select" id="nfTrigger">
+            <option value="B端人工">B端人工</option>
+            <option value="B端定时任务">B端定时任务</option>
+            <option value="C端会员">C端会员</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label>计费方式</label>
+          <select class="ctrl-select" id="nfBilling">
+            <option value="轻量 Redis 软预扣">轻量 Redis 软预扣</option>
+            <option value="重任务预扣结算">重任务预扣结算</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row" style="margin-bottom:0;"><label>开放模型白名单</label><input class="ctrl-input" id="nfModels" value="模型 A / 模型 B" /></div>
+    </div>
+    <div class="dialog-ft">
+      <button class="btn btn-primary" onclick="confirmAddFeature()">确认注册</button>
+      <button class="btn btn-default" onclick="closeModal('addFeatureModal')">取消</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 延迟账单人工核结弹窗 ==================== -->
+<div class="modal-mask" id="resolvePendingModal">
+  <div class="crm-dialog" style="width:500px;">
+    <div class="dialog-hd">
+      <span>延迟账单 · 人工核结与退补</span>
+      <button class="dialog-close" onclick="closeModal('resolvePendingModal')">&times;</button>
+    </div>
+    <div class="dialog-bd">
+      <input type="hidden" id="rpTaskId" />
+      <div id="rpInfoBox" class="notice-bar info" style="margin-bottom:14px;"></div>
+      <div class="form-row">
+        <label>核结方式</label>
+        <select class="ctrl-select" id="rpMode" onchange="onRpModeChange()">
+          <option value="actual">按核定真实点数结算（自动计算多退少补）</option>
+          <option value="free">按 0 点免单处理（全额退还前台暂显预扣）</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label>最终核定应扣点数（点）</label>
+        <input class="ctrl-input" type="number" min="0" id="rpFinalPts" oninput="updateRpPreview()" />
+      </div>
+      <div id="rpDeltaPreview" style="font-size:13px;color:var(--text-sub);margin-bottom:14px;"></div>
+      <div class="form-row" style="margin-bottom:0;">
+        <label>核结说明 / 财务依据（必填）</label>
+        <input class="ctrl-input" id="rpNote" placeholder="例如：已对接渠道商拉取真实账单并完成对账核销" />
+      </div>
+    </div>
+    <div class="dialog-ft">
+      <button class="btn btn-primary" onclick="confirmResolvePending()">确认核结并触发退补</button>
+      <button class="btn btn-default" onclick="closeModal('resolvePendingModal')">取消</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 通用高危操作二次确认弹窗 ==================== -->
+<div class="modal-mask" id="dangerConfirmModal">
+  <div class="crm-dialog" style="width:460px;">
+    <div class="dialog-hd" style="color:var(--danger);">
+      <span id="dcTitle">高危操作确认</span>
+      <button class="dialog-close" onclick="closeModal('dangerConfirmModal')">&times;</button>
+    </div>
+    <div class="dialog-bd">
+      <div id="dcBody" class="notice-bar" style="background:#fff2f0;border-color:#ffccc7;color:#cf1322;margin-bottom:0;"></div>
+    </div>
+    <div class="dialog-ft">
+      <button class="btn" style="background:var(--danger);border-color:var(--danger);color:#fff;font-weight:500;" id="dcConfirmBtn" onclick="runDangerConfirm()">确认执行</button>
+      <button class="btn btn-default" onclick="closeModal('dangerConfirmModal')">取消</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toastBox"></div>
 
 <script>
 const state = {
   page: 'models', // models | accounts | tiers | cost | companies
   accountTab: 'wallets', // wallets | features | credits
+  tenantSearch: '',
+  tenantPage: 1,
+  tenantPageSize: 5,
+  fxPage: 1,
+  fxPageSize: 5,
+  pendingDangerAction: null,
   logicalModels: [
     {
       code: 'model_a_fast', name: '模型 A · 晓柚极速版', tierTag: '低耗快响',
@@ -445,18 +622,23 @@ const state = {
     }
   ],
   routeAudits: [
-    { id: 'AUD-20261229-02', time: '2026-12-29 18:20', operator: 'admin', model: '模型 A · 晓柚极速版', before: 'qwen-turbo-2025 (1.5x)', after: 'qwen-flash-2026 (1.5x)', scope: '全网生效', reason: '新版延迟降低 30% 且通道底价下降' },
-    { id: 'AUD-20261225-01', time: '2026-12-25 14:05', operator: 'admin', model: '模型 B · 晓柚主力版', before: 'deepseek-v3.0 (1.5x)', after: 'deepseek-v3.2 (1.5x)', scope: '全网生效', reason: '主力模型常规版本升级' }
+    { id: 'AUD-20261229-02', time: '2026-12-29 18:20', operator: 'admin', modelCode: 'model_a_fast', model: '模型 A · 晓柚极速版', beforePrimary: 'qwen-turbo-2025 (阿里云通道)', beforeMarkup: 1.5, before: 'qwen-turbo-2025 (1.5x)', after: 'qwen-flash-2026 (1.5x)', scope: '全网生效', reason: '新版延迟降低 30% 且通道底价下降' },
+    { id: 'AUD-20261225-01', time: '2026-12-25 14:05', operator: 'admin', modelCode: 'model_b_std', model: '模型 B · 晓柚主力版', beforePrimary: 'deepseek-v3.0 (火山引擎通道)', beforeMarkup: 1.5, before: 'deepseek-v3.0 (1.5x)', after: 'deepseek-v3.2 (1.5x)', scope: '全网生效', reason: '主力模型常规版本升级' }
   ],
   // 虚构演示运营中心/公司数据（不含真实客户隐私）
   tenants: [
     { id: 'OP-101', company: '示范服饰集团 A', shortName: '星澜服饰', code: 'DEMO_A', shops: 250, version: '标准版', expire: '2027-12-31', brandBal: 1284650, shopBalSum: 142800, personalBalSum: 36400, aiOpen: true },
     { id: 'OP-102', company: '示范轻奢女装 B', shortName: '青禾女装', code: 'DEMO_B', shops: 68, version: '标准版', expire: '2027-06-30', brandBal: 420900, shopBalSum: 28000, personalBalSum: 12500, aiOpen: true },
     { id: 'OP-103', company: '示范童装连锁 C', shortName: '云朵童装', code: 'DEMO_C', shops: 120, version: '标准版', expire: '2027-03-15', brandBal: 0, shopBalSum: 64000, personalBalSum: 19200, aiOpen: true },
+    { id: 'OP-104', company: '示范运动鞋服 D', shortName: '跃动体育', code: 'DEMO_D', shops: 310, version: '标准版', expire: '2027-09-20', brandBal: 2150000, shopBalSum: 210000, personalBalSum: 54000, aiOpen: true },
+    { id: 'OP-105', company: '示范家居生活 E', shortName: '素白家居', code: 'DEMO_E', shops: 45, version: '轻量化版', expire: '2027-05-01', brandBal: 185000, shopBalSum: 15000, personalBalSum: 8200, aiOpen: true },
+    { id: 'OP-106', company: '示范商务男装 F', shortName: '朗境男装', code: 'DEMO_F', shops: 180, version: '标准版', expire: '2027-11-11', brandBal: 760400, shopBalSum: 92000, personalBalSum: 21800, aiOpen: true },
+    { id: 'OP-107', company: '示范户外装备 G', shortName: '山野行者', code: 'DEMO_G', shops: 95, version: '标准版', expire: '2027-08-15', brandBal: 342000, shopBalSum: 31500, personalBalSum: 9600, aiOpen: false },
     { id: 'OP-1001', company: '内部灰度测试运营中心', shortName: '测试品牌', code: 'TEST_01', shops: 10, version: '标准版', expire: '2028-01-01', brandBal: 880000, shopBalSum: 50000, personalBalSum: 20000, aiOpen: true }
   ],
   featureRegistry: [
     { code: 'guide_script_polish', module: '导购私域工具', name: '导购话术润色（首批预置）', trigger: 'B端人工', billing: '轻量 Redis 软预扣', models: '模型 A / 模型 B', status: true },
+    { code: 'guide_moments_copy', module: '导购私域工具', name: '朋友圈种草文案生成', trigger: 'B端人工', billing: '轻量 Redis 软预扣', models: '模型 A / 模型 B', status: true },
     { code: 'canvas_ai_advice', module: '营销画布 2.0', name: '画布 AI 结论生成（动态挂载占位）', trigger: 'B端人工', billing: '重任务预扣结算', models: '模型 B / 模型 C', status: true },
     { code: 'cron_ai_refresh', module: 'AI 定时任务', name: 'AI 定时刷新框架（具体项待挂载）', trigger: 'B端定时任务', billing: '重任务预扣结算', models: '模型 B', status: true },
     { code: 'c_end_ai_slot', module: 'C 端会员 AI', name: 'C 端会员 AI 场景框架（具体项待挂载）', trigger: 'C端会员', billing: '重任务预扣结算', models: '待挂载多模态模型', status: false }
@@ -485,7 +667,14 @@ const state = {
   fxRates: [
     { date: '2026-12-30', usd: 10, rmb: 71.80, rate: 7.180, source: '自动采集报价', status: '正常', operator: 'SYSTEM' },
     { date: '2026-12-29', usd: 10, rmb: 71.60, rate: 7.160, source: '自动采集报价', status: '正常', operator: 'SYSTEM' },
-    { date: '2026-12-28', usd: 10, rmb: 71.60, rate: 7.160, source: '采集失败-7日内沿用', status: '告警沿用', operator: 'SYSTEM' }
+    { date: '2026-12-28', usd: 10, rmb: 71.60, rate: 7.160, source: '采集失败-7日内沿用', status: '告警沿用', operator: 'SYSTEM' },
+    { date: '2026-12-27', usd: 10, rmb: 71.55, rate: 7.155, source: '自动采集报价', status: '正常', operator: 'SYSTEM' },
+    { date: '2026-12-26', usd: 10, rmb: 71.50, rate: 7.150, source: '自动采集报价', status: '正常', operator: 'SYSTEM' },
+    { date: '2026-12-25', usd: 10, rmb: 71.48, rate: 7.148, source: '自动采集报价', status: '正常', operator: 'SYSTEM' },
+    { date: '2026-12-24', usd: 10, rmb: 71.62, rate: 7.162, source: '自动采集报价', status: '正常', operator: 'SYSTEM' },
+    { date: '2026-12-23', usd: 10, rmb: 71.70, rate: 7.170, source: '自动采集报价', status: '正常', operator: 'SYSTEM' },
+    { date: '2026-12-22', usd: 10, rmb: 71.65, rate: 7.165, source: '自动采集报价', status: '正常', operator: 'SYSTEM' },
+    { date: '2026-12-21', usd: 10, rmb: 71.58, rate: 7.158, source: '自动采集报价', status: '正常', operator: 'SYSTEM' }
   ],
   pendingCosts: [
     { taskId: 'TSK-20261228-8821', op: '示范服饰集团 A', logical: '模型 C', physical: 'gemini-2.5-pro', preholdPts: 150, hours: 28, level: '超 24h 提醒', status: '待查' },
@@ -594,14 +783,29 @@ function renderPage() {
   else if (state.page === 'companies') renderCompanies(c);
 }
 
+// ================= 通用高危二次确认 =================
+function openDangerConfirm(title, bodyHtml, btnText, onConfirm) {
+  document.getElementById('dcTitle').textContent = title;
+  document.getElementById('dcBody').innerHTML = bodyHtml;
+  document.getElementById('dcConfirmBtn').textContent = btnText || '确认执行';
+  state.pendingDangerAction = onConfirm;
+  openModal('dangerConfirmModal');
+}
+function runDangerConfirm() {
+  const fn = state.pendingDangerAction;
+  state.pendingDangerAction = null;
+  closeModal('dangerConfirmModal');
+  if (typeof fn === 'function') fn();
+}
+
 // ================= 页面 1：模型切换平台 =================
 function renderModels(c) {
-  setBreadcrumb('模型切换', '操作中心 / AI 管理 / 模型切换', '维护晓柚对外展示的逻辑模型目录与底层主/备物理模型映射；支持按模型独立配加价倍率（默认 1.5x）、测试品牌先行验证与一键回滚。');
+  setBreadcrumb('模型切换', '操作中心 / AI 管理 / 模型切换', '维护晓柚对外展示的逻辑模型目录与底层主/备物理模型映射；支持按模型独立配加价倍率（默认 1.5x）、测试品牌先行验证与高危回滚确认。');
   c.innerHTML = `
     <div class="view-block">
       <div class="block-head">
         <div class="block-title">对外逻辑模型 ↔ 底层物理模型热切换 <span class="block-sub">全网秒级生效，不倒算历史账单；客户侧仅见左列对外展示名</span></div>
-        <button class="btn btn-primary" onclick="showToast('新建对外逻辑模型：填写展示名、板块白名单与主备物理模型即可发布')">新建对外模型</button>
+        <button class="btn btn-primary" onclick="openAddModelModal()">新建对外模型</button>
       </div>
       <div class="notice-bar">
         <span>隔离红线：品牌侧（包括运营中心管理员）只能看到「对外展示模型」并按板块自选，绝不暴露「主/备物理模型」「真实通道单价」与「模型级加价倍率」。</span>
@@ -634,7 +838,7 @@ function renderModels(c) {
                 <td class="num"><strong style="color:var(--danger);">${m.markup.toFixed(1)}x</strong></td>
                 <td class="num">${fmt(m.maxTokens)}</td>
                 <td class="num" style="color:var(--success);">${m.cacheHitRate}</td>
-                <td><label class="switch"><input type="checkbox" ${m.enabled?'checked':''} onchange="state.logicalModels[${idx}].enabled=this.checked" /><span class="slider"></span></label></td>
+                <td><label class="switch"><input type="checkbox" ${m.enabled?'checked':''} onchange="handleModelSwitch(${idx}, this)" /><span class="slider"></span></label></td>
                 <td><button class="link-btn" onclick="openRouteEdit('${m.code}')">热切换</button></td>
               </tr>
             `).join('')}
@@ -644,7 +848,7 @@ function renderModels(c) {
     </div>
 
     <div class="view-block">
-      <div class="block-head"><div class="block-title">模型路由与倍率变更审计日志 <span class="block-sub">不可篡改快照 · 支持按历史快照一键回滚</span></div></div>
+      <div class="block-head"><div class="block-title">模型路由与倍率变更审计日志 <span class="block-sub">不可篡改快照 · 支持按历史快照二次确认回滚</span></div></div>
       <div class="table-wrap">
         <table class="crm-table">
           <thead><tr><th>审计编号</th><th>时间 / 操作人</th><th>对外模型</th><th>变更前</th><th>变更后</th><th>生效范围</th><th>变更原因</th><th style="width:90px;">操作</th></tr></thead>
@@ -655,7 +859,7 @@ function renderModels(c) {
                 <td><div>${a.time}</div><div style="font-size:12px;color:var(--text-muted)">${a.operator}</div></td>
                 <td>${a.model}</td><td style="color:var(--text-muted)">${a.before}</td><td><strong>${a.after}</strong></td>
                 <td><span class="tag tag-info">${a.scope}</span></td><td>${a.reason}</td>
-                <td><button class="link-btn danger" onclick="rollbackAudit('${a.id}')">一键回滚</button></td>
+                <td><button class="link-btn danger" onclick="openRollbackModal('${a.id}')">一键回滚</button></td>
               </tr>
             `).join('')}
           </tbody>
@@ -663,6 +867,58 @@ function renderModels(c) {
       </div>
     </div>
   `;
+}
+
+function handleModelSwitch(idx, checkbox) {
+  const m = state.logicalModels[idx];
+  if (!checkbox.checked) {
+    checkbox.checked = true; // 先还原，确认后再关
+    openDangerConfirm(
+      `确认停用对外模型 · ${m.name}`,
+      `<span>停用后，适用板块（<strong>${m.allowedModules.join('、')}</strong>）将无法新建或继续选用该模型。已绑定该模型的板块将自动降级至默认主力模型，请确认是否停用？</span>`,
+      '确认停用模型',
+      () => { m.enabled = false; renderPage(); showToast(`已停用对外模型【${m.name}】`); }
+    );
+  } else {
+    m.enabled = true;
+    renderPage();
+    showToast(`已重新启用对外模型【${m.name}】`);
+  }
+}
+
+function openAddModelModal() {
+  document.getElementById('nmName').value = '';
+  document.getElementById('nmCode').value = '';
+  document.getElementById('nmTag').value = '';
+  document.getElementById('nmModules').value = '导购私域工具, 会员端 AI 服务';
+  document.getElementById('nmMarkup').value = '1.5';
+  document.getElementById('nmMaxTokens').value = '4096';
+  openModal('addModelModal');
+}
+
+function confirmAddModel() {
+  const name = document.getElementById('nmName').value.trim();
+  const code = document.getElementById('nmCode').value.trim();
+  const tag = document.getElementById('nmTag').value.trim() || '通用版';
+  const mods = document.getElementById('nmModules').value.split(/[,，]/).map(s => s.trim()).filter(Boolean);
+  const primary = document.getElementById('nmPrimary').value;
+  const fallback = document.getElementById('nmFallback').value;
+  const markup = parseFloat(document.getElementById('nmMarkup').value) || 1.5;
+  const maxTokens = parseInt(document.getElementById('nmMaxTokens').value, 10) || 4096;
+  if (!name || !code) { showToast('请填写对外展示名称与唯一逻辑编码'); return; }
+  if (state.logicalModels.some(x => x.code === code)) { showToast(`编码 ${code} 已存在，请更换`); return; }
+  state.logicalModels.push({
+    code, name, tierTag: tag, allowedModules: mods.length ? mods : ['导购私域工具'],
+    primary, fallback, markup, maxTokens, scope: 'all', cacheHitRate: '0.0%', enabled: true
+  });
+  state.routeAudits.unshift({
+    id: 'AUD-' + Date.now().toString().slice(-8), time: '2026-12-31 08:38', operator: 'admin',
+    modelCode: code, model: name, beforePrimary: primary, beforeMarkup: markup,
+    before: '新建发布', after: `${primary.split(' ')[0]} (${markup.toFixed(1)}x)`, scope: '全网生效', reason: '新建对外逻辑模型目录项'
+  });
+  closeModal('addModelModal');
+  renderPage();
+  showToast(`已发布对外逻辑模型【${name}】`);
 }
 
 function openRouteEdit(code) {
@@ -682,6 +938,8 @@ function saveRouteEdit() {
   const m = state.logicalModels.find(x => x.code === code);
   const reason = document.getElementById('editReason').value.trim();
   if (!reason) { showToast('请填写变更原因以写入不可篡改审计日志'); return; }
+  const beforePrimary = m.primary;
+  const beforeMarkup = m.markup;
   const before = `${m.primary.split(' ')[0]} (${m.markup.toFixed(1)}x)`;
   m.scope = document.getElementById('editRouteScope').value;
   m.primary = document.getElementById('editPrimaryModel').value;
@@ -689,33 +947,81 @@ function saveRouteEdit() {
   m.markup = parseFloat(document.getElementById('editMarkup').value) || 1.5;
   m.maxTokens = parseInt(document.getElementById('editMaxTokens').value, 10) || 4096;
   state.routeAudits.unshift({
-    id: 'AUD-' + Date.now().toString().slice(-8), time: '2026-12-31 04:28', operator: 'admin', model: m.name,
+    id: 'AUD-' + Date.now().toString().slice(-8), time: '2026-12-31 08:40', operator: 'admin',
+    modelCode: code, model: m.name, beforePrimary, beforeMarkup,
     before, after: `${m.primary.split(' ')[0]} (${m.markup.toFixed(1)}x)`,
     scope: m.scope === 'canary' ? '测试品牌灰度' : '全网生效', reason
   });
   closeModal('routeEditModal'); renderPage(); showToast('底层模型映射与倍率已热生效并记录审计日志');
 }
-function rollbackAudit(id) {
-  showToast(`已按审计快照 ${id} 触发底层模型路由一键回滚`);
+function openRollbackModal(auditId) {
+  const a = state.routeAudits.find(x => x.id === auditId);
+  if (!a) return;
+  const m = state.logicalModels.find(x => x.code === a.modelCode) || state.logicalModels.find(x => x.name === a.model);
+  document.getElementById('rbAuditId').value = auditId;
+  document.getElementById('rbReason').value = '';
+  document.getElementById('rbDiffBox').innerHTML = `
+    <div>目标对外模型：<strong>${a.model}</strong></div>
+    <div>当前生效路由：<span style="color:var(--text-muted)">${m ? `${m.primary} (${m.markup.toFixed(1)}x)` : a.after}</span></div>
+    <div>回滚恢复为：<strong style="color:var(--danger)">${a.beforePrimary || a.before} (${(a.beforeMarkup || 1.5).toFixed(1)}x)</strong></div>
+    <div>关联快照编号：<code>${a.id}</code></div>
+  `;
+  openModal('rollbackConfirmModal');
+}
+function confirmRollbackAudit() {
+  const auditId = document.getElementById('rbAuditId').value;
+  const reason = document.getElementById('rbReason').value.trim();
+  if (!reason) { showToast('请填写回滚原因以留存不可篡改审计记录'); return; }
+  const a = state.routeAudits.find(x => x.id === auditId);
+  const m = state.logicalModels.find(x => x.code === a.modelCode) || state.logicalModels.find(x => x.name === a.model);
+  const curBefore = m ? `${m.primary.split(' ')[0]} (${m.markup.toFixed(1)}x)` : a.after;
+  const curPrimary = m ? m.primary : '';
+  const curMarkup = m ? m.markup : 1.5;
+  if (m && a.beforePrimary) {
+    m.primary = a.beforePrimary;
+    m.markup = a.beforeMarkup || 1.5;
+    m.scope = 'all';
+  }
+  state.routeAudits.unshift({
+    id: 'RB-' + Date.now().toString().slice(-8), time: '2026-12-31 08:42', operator: 'admin',
+    modelCode: m ? m.code : a.modelCode, model: a.model,
+    beforePrimary: curPrimary, beforeMarkup: curMarkup,
+    before: curBefore, after: `${(a.beforePrimary || a.before).split(' ')[0]} (${(a.beforeMarkup || 1.5).toFixed(1)}x)`,
+    scope: '全网回滚', reason: `[回滚至 ${auditId}] ${reason}`
+  });
+  closeModal('rollbackConfirmModal');
+  renderPage();
+  showToast(`已按快照 ${auditId} 完成回滚，底层映射已实时恢复`);
 }
 
 // ================= 页面 2：算力账户（三池查询 / 线下对公入账 / 动态功能注册表） =================
 function renderAccounts(c) {
   setBreadcrumb('算力账户', '操作中心 / AI 管理 / 算力账户', '跨公司查询品牌总池、门店自购池与个人自购池余额；支持线下对公大额入账、活动赠送、系统故障冲正，以及维护动态 AI 功能注册表。');
+
+  const kw = state.tenantSearch.trim().toLowerCase();
+  const filteredTenants = state.tenants.filter(t =>
+    !kw || t.company.toLowerCase().includes(kw) || t.code.toLowerCase().includes(kw) || t.id.toLowerCase().includes(kw)
+  );
+  const tTotal = filteredTenants.length;
+  const tTotalPages = Math.max(1, Math.ceil(tTotal / state.tenantPageSize));
+  if (state.tenantPage > tTotalPages) state.tenantPage = tTotalPages;
+  const tPageRows = filteredTenants.slice((state.tenantPage - 1) * state.tenantPageSize, state.tenantPage * state.tenantPageSize);
+  const tPageNums = []; for (let p = 1; p <= tTotalPages; p++) tPageNums.push(p);
+
   c.innerHTML = `
     <div class="view-block">
       <div class="crm-tabs">
         <div class="crm-tab ${state.accountTab==='wallets'?'active':''}" onclick="state.accountTab='wallets';renderPage()">运营中心三池总览与入账</div>
-        <div class="crm-tab ${state.accountTab==='credits'?'active':''}" onclick="state.accountTab='credits';renderPage()">线下对公 / 赠送 / 冲正快照记录</div>
+        <div class="crm-tab ${state.accountTab==='credits'?'active':''}" onclick="state.accountTab='credits';renderPage()">线下对公 / 赠送 / 冲正快照记录 (${state.manualCredits.length})</div>
         <div class="crm-tab ${state.accountTab==='features'?'active':''}" onclick="state.accountTab='features';renderPage()">动态 AI 功能注册表（商业化门控）</div>
       </div>
 
       ${state.accountTab === 'wallets' ? `
         <div class="toolbar">
           <span class="ctrl-label">公司名称：</span>
-          <input class="ctrl-input" style="width:200px;" placeholder="请输入公司名称或代码" />
-          <button class="btn btn-plain" onclick="showToast('已按筛选条件刷新运营中心算力列表')">搜索</button>
-          <button class="btn btn-default" onclick="renderPage()">重置</button>
+          <input class="ctrl-input" style="width:220px;" id="tenantSearchInput" value="${state.tenantSearch}" placeholder="输入公司名称 / 代码 / 运营中心 ID" onkeydown="if(event.key==='Enter'){state.tenantSearch=this.value;state.tenantPage=1;renderPage();}" />
+          <button class="btn btn-plain" onclick="state.tenantSearch=document.getElementById('tenantSearchInput').value;state.tenantPage=1;renderPage()">搜索</button>
+          <button class="btn btn-default" onclick="state.tenantSearch='';state.tenantPage=1;renderPage()">重置</button>
         </div>
         <div class="table-wrap">
           <table class="crm-table">
@@ -727,7 +1033,7 @@ function renderAccounts(c) {
               </tr>
             </thead>
             <tbody>
-              ${state.tenants.map((t, idx) => `
+              ${tPageRows.length ? tPageRows.map(t => `
                 <tr>
                   <td style="font-family:monospace;font-size:12px;">${t.id}</td>
                   <td><strong>${t.company}</strong> <span style="font-size:12px;color:var(--text-muted)">(${t.code})</span></td>
@@ -735,18 +1041,23 @@ function renderAccounts(c) {
                   <td class="num"><strong style="color:${t.brandBal===0?'var(--danger)':'var(--brand)'}">${fmt(t.brandBal)}</strong></td>
                   <td class="num">${fmt(t.shopBalSum)}</td>
                   <td class="num">${fmt(t.personalBalSum)}</td>
-                  <td><label class="switch"><input type="checkbox" ${t.aiOpen?'checked':''} onchange="state.tenants[${idx}].aiOpen=this.checked" /><span class="slider"></span></label></td>
+                  <td><label class="switch"><input type="checkbox" ${t.aiOpen?'checked':''} onchange="handleTenantGateSwitch('${t.id}', this)" /><span class="slider"></span></label></td>
                   <td>
                     <button class="link-btn" onclick="openManualCredit('${t.id}')">对公/赠送入账</button>
                   </td>
                 </tr>
-              `).join('')}
+              `).join('') : `<tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:24px;">未找到匹配的运营中心</td></tr>`}
             </tbody>
           </table>
           <div class="table-pager">
-            <span>共 ${state.tenants.length} 条</span>
-            <select class="ctrl-select" style="height:28px;font-size:12px;"><option>10条/页</option></select>
-            <button class="pager-btn active">1</button>
+            <span>共 ${tTotal} 条</span>
+            <button class="pager-btn" ${state.tenantPage <= 1 ? 'disabled' : ''} onclick="state.tenantPage--;renderPage()">&lt;</button>
+            ${tPageNums.map(p => `<button class="pager-btn ${p === state.tenantPage ? 'active' : ''}" onclick="state.tenantPage=${p};renderPage()">${p}</button>`).join('')}
+            <button class="pager-btn" ${state.tenantPage >= tTotalPages ? 'disabled' : ''} onclick="state.tenantPage++;renderPage()">&gt;</button>
+            <select class="ctrl-select" style="height:28px;font-size:12px;" onchange="state.tenantPageSize=parseInt(this.value,10);state.tenantPage=1;renderPage()">
+              <option value="5" ${state.tenantPageSize === 5 ? 'selected' : ''}>5条/页</option>
+              <option value="10" ${state.tenantPageSize === 10 ? 'selected' : ''}>10条/页</option>
+            </select>
           </div>
         </div>
       ` : state.accountTab === 'credits' ? `
@@ -770,19 +1081,19 @@ function renderAccounts(c) {
         </div>
       ` : `
         <div class="toolbar">
-          <span style="font-size:13px;color:var(--text-sub);">动态功能注册表：新增任意 B 端人工 / B 端定时任务 / C 端会员 AI 能力直接录入此表，商户后台自动渲染，零改计费主干。</span>
-          <div class="toolbar-right"><button class="btn btn-primary" onclick="showToast('支持动态新增板块与具体 AI 功能点并绑定模型白名单')">新增注册功能</button></div>
+          <span style="font-size:13px;color:var(--text-sub);">动态功能注册表：区分「所属业务板块」与「具体 AI 功能」，新增录入后商户后台自动渲染，零改计费主干。</span>
+          <div class="toolbar-right"><button class="btn btn-primary" onclick="openAddFeatureModal()">新增注册功能</button></div>
         </div>
         <div class="table-wrap">
           <table class="crm-table">
-            <thead><tr><th>功能编码</th><th>业务板块</th><th>AI 功能名称</th><th>触发端类型</th><th>计费方式</th><th>开放模型白名单</th><th>全局启用</th></tr></thead>
+            <thead><tr><th>功能编码</th><th>所属业务板块</th><th>具体 AI 功能名称</th><th>触发端类型</th><th>计费方式</th><th>开放模型白名单</th><th>全局启用</th></tr></thead>
             <tbody>
               ${state.featureRegistry.map((f, idx) => `
                 <tr>
                   <td style="font-family:monospace;font-size:12px;">${f.code}</td>
-                  <td><strong>${f.module}</strong></td><td>${f.name}</td>
-                  <td><span class="tag tag-info">${f.trigger}</span></td><td>${f.billing}</td><td>${f.models}</td>
-                  <td><label class="switch"><input type="checkbox" ${f.status?'checked':''} onchange="state.featureRegistry[${idx}].status=this.checked" /><span class="slider"></span></label></td>
+                  <td><span class="tag tag-info">${f.module}</span></td><td><strong>${f.name}</strong></td>
+                  <td><span class="tag tag-gray">${f.trigger}</span></td><td>${f.billing}</td><td>${f.models}</td>
+                  <td><label class="switch"><input type="checkbox" ${f.status?'checked':''} onchange="state.featureRegistry[${idx}].status=this.checked;showToast('已更新该功能的全局启用状态')" /><span class="slider"></span></label></td>
                 </tr>
               `).join('')}
             </tbody>
@@ -793,25 +1104,69 @@ function renderAccounts(c) {
   `;
 }
 
+function handleTenantGateSwitch(opId, checkbox) {
+  const t = state.tenants.find(x => x.id === opId);
+  if (!checkbox.checked) {
+    checkbox.checked = true;
+    openDangerConfirm(
+      `确认关闭 AI 商业化门控 · ${t.company}`,
+      `<span>关闭后，<strong>${t.company}（${t.shops} 家门店）</strong>的品牌总池、门店自购池及员工个人自购池将<strong>立即暂停全部 AI 调用</strong>（既有余额保留不清空）。请确认是否关闭？</span>`,
+      '确认关闭门控',
+      () => { t.aiOpen = false; renderPage(); showToast(`已关闭【${t.company}】的 AI 商业化门控`); }
+    );
+  } else {
+    t.aiOpen = true;
+    renderPage();
+    showToast(`已开启【${t.company}】的 AI 商业化门控`);
+  }
+}
+
 function openManualCredit(opId) {
   const t = state.tenants.find(x => x.id === opId);
   document.getElementById('mcOpId').value = opId;
   document.getElementById('mcOpName').textContent = `${t.company} (${t.id})`;
   document.getElementById('mcCurBal').textContent = fmt(t.brandBal) + ' 点';
+  document.getElementById('mcType').value = '对公纯点数采购';
+  document.getElementById('mcRmb').value = 5000;
+  document.getElementById('mcPts').value = 5000000;
   document.getElementById('mcRef').value = '';
+  onMcTypeChange();
   openModal('manualCreditModal');
+}
+function onMcTypeChange() {
+  const type = document.getElementById('mcType').value;
+  const rmbEl = document.getElementById('mcRmb');
+  const isPaid = type === '对公纯点数采购';
+  if (!isPaid) {
+    rmbEl.value = 0;
+    rmbEl.disabled = true;
+    rmbEl.style.background = '#f5f5f5';
+    document.getElementById('mcPts').value = 100000;
+  } else {
+    rmbEl.disabled = false;
+    rmbEl.style.background = '#fff';
+    if (!parseFloat(rmbEl.value)) rmbEl.value = 5000;
+    document.getElementById('mcPts').value = Math.round((parseFloat(rmbEl.value) || 0) * 1000);
+  }
+}
+function onMcRmbInput() {
+  if (document.getElementById('mcType').value === '对公纯点数采购') {
+    const v = parseFloat(document.getElementById('mcRmb').value) || 0;
+    document.getElementById('mcPts').value = Math.round(v * 1000);
+  }
 }
 function confirmManualCredit() {
   const opId = document.getElementById('mcOpId').value;
   const type = document.getElementById('mcType').value;
-  const rmb = parseFloat(document.getElementById('mcRmb').value) || 0;
+  const rmb = type === '对公纯点数采购' ? (parseFloat(document.getElementById('mcRmb').value) || 0) : 0;
   const pts = parseInt(document.getElementById('mcPts').value, 10) || 0;
   const ref = document.getElementById('mcRef').value.trim();
-  if (!pts || !ref) { showToast('请填写有效入账点数与收款/审计依据'); return; }
+  if (pts <= 0 || !ref) { showToast('请填写有效正整数点数与收款/审计依据'); return; }
+  if (type === '对公纯点数采购' && rmb <= 0) { showToast('对公采购需填写实付人民币金额'); return; }
   const t = state.tenants.find(x => x.id === opId);
   t.brandBal += pts;
   state.manualCredits.unshift({
-    no: 'MC-' + Date.now().toString().slice(-8), time: '2026-12-31 04:30',
+    no: 'MC-' + Date.now().toString().slice(-8), time: '2026-12-31 08:43',
     op: t.company, type, rmb, pts, ref, operator: 'admin'
   });
   closeModal('manualCreditModal');
@@ -819,9 +1174,30 @@ function confirmManualCredit() {
   showToast(`已为【${t.company}】入账 +${fmt(pts)} 点并生成不可篡改快照`);
 }
 
+function openAddFeatureModal() {
+  document.getElementById('nfCode').value = '';
+  document.getElementById('nfName').value = '';
+  document.getElementById('nfModels').value = '模型 A / 模型 B';
+  openModal('addFeatureModal');
+}
+function confirmAddFeature() {
+  const code = document.getElementById('nfCode').value.trim();
+  const module = document.getElementById('nfModule').value;
+  const name = document.getElementById('nfName').value.trim();
+  const trigger = document.getElementById('nfTrigger').value;
+  const billing = document.getElementById('nfBilling').value;
+  const models = document.getElementById('nfModels').value.trim() || '模型 A';
+  if (!code || !name) { showToast('请填写功能编码与具体 AI 功能名称'); return; }
+  if (state.featureRegistry.some(f => f.code === code)) { showToast(`功能编码 ${code} 已存在`); return; }
+  state.featureRegistry.push({ code, module, name, trigger, billing, models, status: true });
+  closeModal('addFeatureModal');
+  renderPage();
+  showToast(`已注册新功能【${module} · ${name}】`);
+}
+
 // ================= 页面 3：充值档位（固定金额配置） =================
 function renderTiers(c) {
-  setBreadcrumb('充值档位', '操作中心 / AI 管理 / 充值档位', '全端取消任意自定义金额输入，由 Admin 按「品牌总池」与「门店/个人自购池」分别维护固定档位（1 元 = 1,000 点）。');
+  setBreadcrumb('充值档位', '操作中心 / AI 管理 / 充值档位', '全端取消任意自定义金额输入，由 Admin 按「品牌总池」与「门店/个人自购池」分别维护固定档位（1 元 = 1,000 点），支持防重校验与删除。');
   c.innerHTML = `
     <div class="view-block">
       <div class="block-head">
@@ -832,7 +1208,10 @@ function renderTiers(c) {
         ${state.tiers.brand.map((t, i) => `
           <div class="tier-card ${t.enabled?'':'disabled'}">
             <div><div style="font-size:18px;font-weight:600;color:var(--brand)">¥${fmt(t.rmb)}</div><div style="font-size:12px;color:var(--text-muted)">到账 ${fmt(t.pts)} 点</div></div>
-            <label class="switch"><input type="checkbox" ${t.enabled?'checked':''} onchange="state.tiers.brand[${i}].enabled=this.checked;renderPage()" /><span class="slider"></span></label>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <label class="switch"><input type="checkbox" ${t.enabled?'checked':''} onchange="toggleTier('brand',${i},this)" /><span class="slider"></span></label>
+              <button class="link-btn danger" style="font-size:12px;" onclick="confirmDeleteTier('brand','${t.id}')">删除</button>
+            </div>
           </div>
         `).join('')}
       </div>
@@ -847,12 +1226,40 @@ function renderTiers(c) {
         ${state.tiers.self.map((t, i) => `
           <div class="tier-card ${t.enabled?'':'disabled'}">
             <div><div style="font-size:18px;font-weight:600;color:var(--brand)">¥${fmt(t.rmb)}</div><div style="font-size:12px;color:var(--text-muted)">到账 ${fmt(t.pts)} 点</div></div>
-            <label class="switch"><input type="checkbox" ${t.enabled?'checked':''} onchange="state.tiers.self[${i}].enabled=this.checked;renderPage()" /><span class="slider"></span></label>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <label class="switch"><input type="checkbox" ${t.enabled?'checked':''} onchange="toggleTier('self',${i},this)" /><span class="slider"></span></label>
+              <button class="link-btn danger" style="font-size:12px;" onclick="confirmDeleteTier('self','${t.id}')">删除</button>
+            </div>
           </div>
         `).join('')}
       </div>
     </div>
   `;
+}
+function toggleTier(pool, idx, checkbox) {
+  const list = state.tiers[pool];
+  if (!checkbox.checked && list.filter(x => x.enabled).length <= 1) {
+    checkbox.checked = true;
+    showToast('至少需保留 1 个启用中的固定充值档位');
+    return;
+  }
+  list[idx].enabled = checkbox.checked;
+  renderPage();
+}
+function confirmDeleteTier(pool, id) {
+  const list = state.tiers[pool];
+  const t = list.find(x => x.id === id);
+  if (!t) return;
+  if (t.enabled && list.filter(x => x.enabled).length <= 1) {
+    showToast('不能删除最后一个启用中的充值档位');
+    return;
+  }
+  openDangerConfirm(
+    `确认删除充值档位 · ¥${fmt(t.rmb)}`,
+    `<span>删除后客户端将不再展示 <strong>¥${fmt(t.rmb)}（${fmt(t.pts)} 点）</strong> 档位，历史已支付订单不受影响。是否确认删除？</span>`,
+    '确认删除',
+    () => { state.tiers[pool] = state.tiers[pool].filter(x => x.id !== id); renderPage(); showToast(`已删除档位 ¥${fmt(t.rmb)}`); }
+  );
 }
 function openAddTier(pool) {
   document.getElementById('newTierPool').value = pool;
@@ -864,6 +1271,7 @@ function confirmAddTier() {
   const pool = document.getElementById('newTierPool').value;
   const rmb = parseInt(document.getElementById('newTierRmb').value, 10) || 0;
   if (rmb <= 0) { showToast('请输入正整数金额'); return; }
+  if (state.tiers[pool].some(x => x.rmb === rmb)) { showToast(`该池已存在 ¥${fmt(rmb)} 档位，请勿重复添加`); return; }
   state.tiers[pool].push({ id: 'T' + Date.now(), rmb, pts: rmb * 1000, enabled: true });
   state.tiers[pool].sort((a, b) => a.rmb - b.rmb);
   closeModal('addTierModal'); renderPage(); showToast(`已新增固定档位 ¥${fmt(rmb)}（${fmt(rmb*1000)} 点）`);
@@ -872,12 +1280,18 @@ function confirmAddTier() {
 // ================= 页面 4：成本与待查（真实毛利 / 外币折算率 / 24h-72h 待查） =================
 function renderCost(c) {
   setBreadcrumb('成本与待查', '操作中心 / AI 管理 / 成本与待查', '仅内部财务与超管可见：监控平台真实上游成本毛利、外币每日折算率（7 天沿用兜底）及 24h/72h 费用延迟待查清单。');
+  const fxTotal = state.fxRates.length;
+  const fxTotalPages = Math.max(1, Math.ceil(fxTotal / state.fxPageSize));
+  if (state.fxPage > fxTotalPages) state.fxPage = fxTotalPages;
+  const fxRows = state.fxRates.slice((state.fxPage - 1) * state.fxPageSize, state.fxPage * state.fxPageSize);
+  const fxNums = []; for (let p = 1; p <= fxTotalPages; p++) fxNums.push(p);
+
   c.innerHTML = `
     <div class="kpi-grid">
       <div class="kpi-card"><div class="kpi-label"><span>本月客户总扣点折算营收</span><span class="tag tag-info">内部核算</span></div><div class="kpi-val brand">¥18,642.50</div><div class="kpi-meta">对应已结算 18,642,500 点</div></div>
       <div class="kpi-card"><div class="kpi-label"><span>本月上游供应商实扣成本</span></div><div class="kpi-val">¥11,480.20</div><div class="kpi-meta">已扣减 Prompt 缓存折扣与供应商退款</div></div>
       <div class="kpi-card"><div class="kpi-label"><span>平台综合毛利率</span><span class="tag tag-ok">健康</span></div><div class="kpi-val ok">38.4%</div><div class="kpi-meta">基准倍率 1.5x + Prompt 缓存优化增厚</div></div>
-      <div class="kpi-card"><div class="kpi-label"><span>费用延迟待查任务</span><span class="tag tag-err">需关注</span></div><div class="kpi-val" style="color:var(--danger)">${state.pendingCosts.length} 笔</div><div class="kpi-meta">含 1 笔超 72h 进入人工处理清单</div></div>
+      <div class="kpi-card"><div class="kpi-label"><span>费用延迟待查任务</span><span class="tag ${state.pendingCosts.length?'tag-err':'tag-ok'}">${state.pendingCosts.length?'需关注':'已清零'}</span></div><div class="kpi-val" style="color:${state.pendingCosts.length?'var(--danger)':'var(--success)'}">${state.pendingCosts.length} 笔</div><div class="kpi-meta">超 24h 提醒 / 超 72h 进入人工核结清单</div></div>
     </div>
 
     <div class="view-block">
@@ -892,7 +1306,7 @@ function renderCost(c) {
         <table class="crm-table">
           <thead><tr><th>上海日期</th><th class="num">基准美元</th><th class="num">应付人民币</th><th class="num">当日折算率</th><th>来源</th><th>状态</th><th>操作人</th></tr></thead>
           <tbody>
-            ${state.fxRates.map(r => `
+            ${fxRows.map(r => `
               <tr>
                 <td>${r.date}</td><td class="num">$${r.usd}</td><td class="num">¥${r.rmb.toFixed(2)}</td>
                 <td class="num"><strong>${r.rate.toFixed(3)}</strong></td><td>${r.source}</td>
@@ -901,18 +1315,28 @@ function renderCost(c) {
             `).join('')}
           </tbody>
         </table>
+        <div class="table-pager">
+          <span>共 ${fxTotal} 条</span>
+          <button class="pager-btn" ${state.fxPage <= 1 ? 'disabled' : ''} onclick="state.fxPage--;renderPage()">&lt;</button>
+          ${fxNums.map(p => `<button class="pager-btn ${p === state.fxPage ? 'active' : ''}" onclick="state.fxPage=${p};renderPage()">${p}</button>`).join('')}
+          <button class="pager-btn" ${state.fxPage >= fxTotalPages ? 'disabled' : ''} onclick="state.fxPage++;renderPage()">&gt;</button>
+          <select class="ctrl-select" style="height:28px;font-size:12px;" onchange="state.fxPageSize=parseInt(this.value,10);state.fxPage=1;renderPage()">
+            <option value="5" ${state.fxPageSize === 5 ? 'selected' : ''}>5条/页</option>
+            <option value="10" ${state.fxPageSize === 10 ? 'selected' : ''}>10条/页</option>
+          </select>
+        </div>
       </div>
     </div>
 
     <div class="view-block">
       <div class="block-head">
-        <div class="block-title">上游费用延迟待查清单（24h 提醒 / 72h 人工处理） <span class="block-sub">前台暂显预扣不报技术错、不编兜底价，取回后自动退补</span></div>
+        <div class="block-title">上游费用延迟待查清单（24h 提醒 / 72h 人工处理） <span class="block-sub">前台暂显预扣不报技术错、不编兜底价，核结后自动退补</span></div>
       </div>
       <div class="table-wrap">
         <table class="crm-table">
           <thead><tr><th>任务编号</th><th>运营中心</th><th>逻辑 / 物理模型</th><th class="num">前台暂显预扣</th><th class="num">延迟时长</th><th>预警级别</th><th style="width:140px;">操作</th></tr></thead>
           <tbody>
-            ${state.pendingCosts.map(p => `
+            ${state.pendingCosts.length ? state.pendingCosts.map(p => `
               <tr>
                 <td style="font-family:monospace;font-size:12px;">${p.taskId}</td><td>${p.op}</td>
                 <td>${p.logical} / <span style="color:var(--text-muted)">${p.physical}</span></td>
@@ -920,10 +1344,10 @@ function renderCost(c) {
                 <td><span class="tag ${p.hours>=72?'tag-err':'tag-warn'}">${p.level}</span></td>
                 <td>
                   <button class="link-btn" onclick="showToast('已向渠道商重新拉取 ${p.taskId} 真实成本')">重查</button>
-                  <button class="link-btn warn" onclick="resolvePending('${p.taskId}')">人工核结</button>
+                  <button class="link-btn warn" onclick="openResolvePending('${p.taskId}')">人工核结</button>
                 </td>
               </tr>
-            `).join('')}
+            `).join('') : `<tr><td colspan="7" style="text-align:center;color:var(--success);padding:20px;">当前所有延迟待查账单均已核结清零</td></tr>`}
           </tbody>
         </table>
       </div>
@@ -936,11 +1360,52 @@ function confirmAddFx() {
   const src = document.getElementById('fxSource').value.trim();
   if (!d || !rmb || !src) { showToast('请填写完整日期、人民币报价与来源说明'); return; }
   state.fxRates.unshift({ date: d, usd: 10, rmb, rate: rmb / 10, source: '人工补录：' + src, status: '正常', operator: 'admin' });
+  state.fxPage = 1;
   closeModal('fxAddModal'); renderPage(); showToast('美元成本折算率人工补录成功');
 }
-function resolvePending(taskId) {
+function openResolvePending(taskId) {
+  const p = state.pendingCosts.find(x => x.taskId === taskId);
+  if (!p) return;
+  document.getElementById('rpTaskId').value = taskId;
+  document.getElementById('rpInfoBox').innerHTML = `<span>任务：<strong>${p.taskId}</strong>（${p.op}）</span><span>前台暂显预扣：<strong>${p.preholdPts} 点</strong></span>`;
+  document.getElementById('rpMode').value = 'actual';
+  document.getElementById('rpFinalPts').disabled = false;
+  document.getElementById('rpFinalPts').style.background = '#fff';
+  document.getElementById('rpFinalPts').value = Math.max(0, p.preholdPts - 20);
+  document.getElementById('rpNote').value = '';
+  updateRpPreview();
+  openModal('resolvePendingModal');
+}
+function onRpModeChange() {
+  const mode = document.getElementById('rpMode').value;
+  const inp = document.getElementById('rpFinalPts');
+  if (mode === 'free') {
+    inp.value = 0; inp.disabled = true; inp.style.background = '#f5f5f5';
+  } else {
+    inp.disabled = false; inp.style.background = '#fff';
+  }
+  updateRpPreview();
+}
+function updateRpPreview() {
+  const taskId = document.getElementById('rpTaskId').value;
+  const p = state.pendingCosts.find(x => x.taskId === taskId);
+  if (!p) return;
+  const finalPts = Math.max(0, parseInt(document.getElementById('rpFinalPts').value, 10) || 0);
+  const diff = p.preholdPts - finalPts;
+  const el = document.getElementById('rpDeltaPreview');
+  if (diff > 0) el.innerHTML = `差额处理预览：<strong style="color:var(--success)">自动退还客户 ${fmt(diff)} 点</strong>（原位更新统一账单）`;
+  else if (diff < 0) el.innerHTML = `差额处理预览：<strong style="color:var(--danger)">自动补扣客户 ${fmt(-diff)} 点</strong>（余额不足时记待抵扣）`;
+  else el.innerHTML = `差额处理预览：<strong>与预扣一致，无需退补</strong>`;
+}
+function confirmResolvePending() {
+  const taskId = document.getElementById('rpTaskId').value;
+  const note = document.getElementById('rpNote').value.trim();
+  if (!note) { showToast('请填写核结说明与财务依据'); return; }
+  const finalPts = Math.max(0, parseInt(document.getElementById('rpFinalPts').value, 10) || 0);
   state.pendingCosts = state.pendingCosts.filter(x => x.taskId !== taskId);
-  renderPage(); showToast(`任务 ${taskId} 已完成人工核结并触发差额退补`);
+  closeModal('resolvePendingModal');
+  renderPage();
+  showToast(`任务 ${taskId} 已按 ${fmt(finalPts)} 点完成人工核结并触发差额退补`);
 }
 
 // ================= 现网联动参考：公司列表（带「AI 算力入账」快捷跳转） =================
@@ -979,6 +1444,16 @@ function renderCompanies(c) {
     </div>
   `;
 }
+
+// ================= 通用：点击遮罩层 / 按 ESC 键关闭弹窗 =================
+document.querySelectorAll('.modal-mask').forEach(mask => {
+  mask.addEventListener('click', e => { if (e.target === mask) mask.classList.remove('show'); });
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    document.querySelectorAll('.modal-mask.show').forEach(m => m.classList.remove('show'));
+  }
+});
 
 renderSideNav();
 renderPage();
