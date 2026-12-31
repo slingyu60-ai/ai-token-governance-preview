@@ -575,6 +575,61 @@
   </div>
 </div>
 
+<!-- ==================== 余额提醒设置弹窗 ==================== -->
+<div class="modal-mask" id="alertSettingModal">
+  <div class="crm-dialog" style="width:500px;">
+    <div class="dialog-hd">
+      <span>余额提醒设置</span>
+      <button class="dialog-close" onclick="closeModal('alertSettingModal')">&times;</button>
+    </div>
+    <div class="dialog-bd">
+      <input type="hidden" id="alertPoolKey" />
+      <div class="notice-bar info" style="margin-bottom:14px;">
+        <span>设置账户：<strong id="alertTargetName">华东品牌运营中心 · 品牌共享账户</strong></span>
+      </div>
+      <div class="form-row" style="display:flex;align-items:center;justify-content:space-between;">
+        <label style="margin-bottom:0;">开启余额不足提醒</label>
+        <label class="switch"><input type="checkbox" id="alEnabled" checked onchange="toggleAlertFormFields()" /><span class="slider"></span></label>
+      </div>
+      <div id="alertFormFields">
+        <div class="form-row">
+          <label>固定余额提醒（点数低于该值时立即提醒）</label>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <input class="ctrl-input" type="number" min="0" step="10000" id="alertThresholdInput" style="flex:1;" />
+            <span style="font-size:13px;color:var(--text-sub);white-space:nowrap;">点</span>
+          </div>
+        </div>
+        <div class="form-row">
+          <label>按消耗速度智能提醒（依据近 7 天日均消耗自动估算）</label>
+          <div style="display:flex;flex-direction:column;gap:8px;padding:10px 12px;background:#fafafa;border:1px solid var(--border);border-radius:4px;">
+            <label style="display:inline-flex;align-items:center;gap:8px;font-weight:400;cursor:pointer;">
+              <input type="checkbox" id="al7d" /> 预计可用不足 7 天时提醒
+            </label>
+            <label style="display:inline-flex;align-items:center;gap:8px;font-weight:400;cursor:pointer;">
+              <input type="checkbox" id="al3d" /> 预计可用不足 3 天时提醒
+            </label>
+          </div>
+        </div>
+        <div class="form-row" style="margin-bottom:0;">
+          <label>提醒通知方式</label>
+          <div style="display:flex;gap:16px;font-size:13px;">
+            <label style="display:inline-flex;align-items:center;gap:6px;font-weight:400;cursor:pointer;">
+              <input type="checkbox" id="alChInbox" checked /> 顶部消息中心提醒
+            </label>
+            <label style="display:inline-flex;align-items:center;gap:6px;font-weight:400;cursor:pointer;">
+              <input type="checkbox" id="alChWecom" checked /> 企微 / 短信通知管理员
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="dialog-ft">
+      <button class="btn btn-primary" onclick="saveAlertSetting()">保存设置</button>
+      <button class="btn btn-default" onclick="closeModal('alertSettingModal')">取消</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toastBox"></div>
 
 <script>
@@ -582,8 +637,8 @@ const state = {
   persona: 'hq', // hq | manager | dw
   page: 'overview',
   wallets: {
-    brand: { id: 'W-OP-101', name: '华东品牌运营中心 · 品牌共享账户', balance: 1284650, totalIn: 2000000, totalOut: 715350, dailyAvg: 42800, alertThreshold: 200000, alert7d: true, alert3d: true },
-    shop:  { id: 'W-SH-301', name: '南京西路直营店 · 门店自购账户', balance: 86420, totalIn: 150000, totalOut: 63580, dailyAvg: 5200, alertThreshold: 20000, alert7d: true, alert3d: true },
+    brand: { id: 'W-OP-101', name: '华东品牌运营中心 · 品牌共享账户', balance: 1284650, totalIn: 2000000, totalOut: 715350, dailyAvg: 42800, alertEnabled: true, alertThreshold: 200000, alert7d: true, alert3d: true, alertInbox: true, alertWecom: true },
+    shop:  { id: 'W-SH-301', name: '南京西路直营店 · 门店自购账户', balance: 86420, totalIn: 150000, totalOut: 63580, dailyAvg: 5200, alertEnabled: true, alertThreshold: 20000, alert7d: true, alert3d: true, alertInbox: true, alertWecom: false },
     personal: { id: 'W-AC-908', name: '陈晓雪（导购）· 个人自购账户', balance: 18650, totalIn: 30000, totalOut: 11350, brandQuotaDay: 2000, brandUsedDay: 1820, brandQuotaMonth: 30000, brandUsedMonth: 14200 }
   },
   tiers: {
@@ -1065,17 +1120,29 @@ function renderOverview(c) {
   const pageNums = [];
   for (let p = 1; p <= totalPages; p++) pageNums.push(p);
 
+  const poolKey = isMgr ? 'shop' : 'brand';
+  const alertSummaryParts = [];
+  if (w.alertEnabled) {
+    if (w.alertThreshold > 0) alertSummaryParts.push(`低于 ${fmt(w.alertThreshold)} 点`);
+    if (w.alert7d) alertSummaryParts.push('不足 7 天');
+    if (w.alert3d) alertSummaryParts.push('不足 3 天');
+  }
+  const alertSummaryText = w.alertEnabled
+    ? (alertSummaryParts.length ? `已开启（${alertSummaryParts.join(' / ')}）` : '已开启')
+    : '未开启';
+
   c.innerHTML = `
     ${isMgr ? `<div class="notice-bar info"><span>当前为「直营店长」视角：仅展示<strong>南京西路直营店</strong>自购账户余额及本店导购的消耗情况，不展示品牌共享账户余额及其他门店数据。</span></div>` : ''}
     <div class="view-block">
       <div class="block-head">
         <div class="block-title">${w.name} <span class="block-sub">全员共享额度 · 不限人数 · 1 元 = 1,000 点</span></div>
         <div style="display:flex;gap:10px;">
+          <button class="btn btn-default" onclick="openAlertModal('${poolKey}')">余额提醒设置</button>
           <button class="btn btn-plain" onclick="switchPage('bills')">查看账单</button>
-          <button class="btn btn-primary" onclick="openRechargeDialog('${isMgr ? 'shop' : 'brand'}')">立即充值</button>
+          <button class="btn btn-primary" onclick="openRechargeDialog('${poolKey}')">立即充值</button>
         </div>
       </div>
-      <div class="kpi-grid">
+      <div class="kpi-grid" style="margin-bottom:12px;">
         <div class="kpi-card">
           <div class="kpi-label"><span>当前可用点数</span><span class="dot-on" style="color:var(--success);font-size:12px;">正常</span></div>
           <div class="kpi-val brand">${fmt(w.balance)} <span style="font-size:13px;font-weight:400;color:var(--text-muted)">点</span></div>
@@ -1097,15 +1164,9 @@ function renderOverview(c) {
           <div class="kpi-meta">AI 生成失败不扣点</div>
         </div>
       </div>
-      <div class="toolbar" style="margin-bottom:0;padding-top:12px;border-top:1px solid var(--border);">
-        <span class="ctrl-label">余额提醒设置：</span>
-        <span style="font-size:13px;color:var(--text-sub);">余额低于</span>
-        <input class="ctrl-input" style="width:120px;" type="number" id="alertThresholdInput" value="${w.alertThreshold}" />
-        <span style="font-size:13px;color:var(--text-sub);">点时提醒；同时</span>
-        <label style="display:inline-flex;align-items:center;gap:4px;font-size:13px;"><input type="checkbox" ${w.alert7d ? 'checked' : ''} id="al7d"/> 预计可用不足 7 天提醒</label>
-        <label style="display:inline-flex;align-items:center;gap:4px;font-size:13px;"><input type="checkbox" ${w.alert3d ? 'checked' : ''} id="al3d"/> 预计可用不足 3 天提醒</label>
-        <button class="btn btn-plain" onclick="saveAlertSetting('${isMgr ? 'shop' : 'brand'}')">保存提醒</button>
-        <span style="margin-left:auto;font-size:12px;color:var(--text-muted);">余额用完后自动暂停 AI 功能，不会产生透支欠费</span>
+      <div style="display:flex;align-items:center;justify-content:space-between;padding-top:10px;border-top:1px solid var(--border);font-size:12px;color:var(--text-muted);">
+        <span>余额提醒：${alertSummaryText} <button class="link-btn" style="font-size:12px;margin-left:4px;" onclick="openAlertModal('${poolKey}')">去设置</button></span>
+        <span>余额用完后自动暂停 AI 功能，不会产生透支欠费</span>
       </div>
     </div>
 
@@ -1186,11 +1247,37 @@ function renderOverview(c) {
   `;
 }
 
-function saveAlertSetting(pool) {
-  state.wallets[pool].alertThreshold = parseInt(document.getElementById('alertThresholdInput').value, 10) || 0;
-  state.wallets[pool].alert7d = document.getElementById('al7d').checked;
-  state.wallets[pool].alert3d = document.getElementById('al3d').checked;
-  showToast('余额提醒已保存，达到条件时将通过右上角「消息中心」通知您');
+function openAlertModal(pool) {
+  const w = state.wallets[pool];
+  document.getElementById('alertPoolKey').value = pool;
+  document.getElementById('alertTargetName').textContent = w.name;
+  document.getElementById('alEnabled').checked = !!w.alertEnabled;
+  document.getElementById('alertThresholdInput').value = w.alertThreshold;
+  document.getElementById('al7d').checked = !!w.alert7d;
+  document.getElementById('al3d').checked = !!w.alert3d;
+  document.getElementById('alChInbox').checked = !!w.alertInbox;
+  document.getElementById('alChWecom').checked = !!w.alertWecom;
+  toggleAlertFormFields();
+  openModal('alertSettingModal');
+}
+function toggleAlertFormFields() {
+  const on = document.getElementById('alEnabled').checked;
+  const box = document.getElementById('alertFormFields');
+  box.style.opacity = on ? '1' : '.45';
+  box.style.pointerEvents = on ? 'auto' : 'none';
+}
+function saveAlertSetting() {
+  const pool = document.getElementById('alertPoolKey').value || 'brand';
+  const w = state.wallets[pool];
+  w.alertEnabled = document.getElementById('alEnabled').checked;
+  w.alertThreshold = Math.max(0, parseInt(document.getElementById('alertThresholdInput').value, 10) || 0);
+  w.alert7d = document.getElementById('al7d').checked;
+  w.alert3d = document.getElementById('al3d').checked;
+  w.alertInbox = document.getElementById('alChInbox').checked;
+  w.alertWecom = document.getElementById('alChWecom').checked;
+  closeModal('alertSettingModal');
+  renderPage();
+  showToast(w.alertEnabled ? '余额提醒设置已保存，达到条件时将自动通知您' : '已关闭该账户的余额提醒');
 }
 
 // ================= 页面 2：消耗账单 =================
