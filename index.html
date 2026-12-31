@@ -284,7 +284,21 @@
     background: transparent; border-radius: 4px; cursor: pointer; font-size: 13px; color: var(--text-sub);
   }
   .pager-btn.active { background: var(--brand); color: #fff; font-weight: 600; }
-  .pager-btn:hover:not(.active) { color: var(--brand); }
+  .pager-btn:hover:not(.active):not(:disabled) { color: var(--brand); }
+  .pager-btn:disabled { opacity: .38; cursor: not-allowed; }
+  th.th-sort { cursor: pointer; user-select: none; }
+  th.th-sort:hover { color: var(--brand); }
+  .sort-inner { display: inline-flex; align-items: center; gap: 5px; }
+  th.num .sort-inner { justify-content: flex-end; }
+  .sort-arrows { display: inline-flex; flex-direction: column; gap: 1px; line-height: 1; }
+  .sort-arrows i {
+    display: block; width: 0; height: 0; border-left: 4px solid transparent; border-right: 4px solid transparent;
+  }
+  .sort-arrows i.up { border-bottom: 5px solid #c0c4cc; }
+  .sort-arrows i.down { border-top: 5px solid #c0c4cc; }
+  .sort-arrows i.up.active { border-bottom-color: var(--brand); }
+  .sort-arrows i.down.active { border-top-color: var(--brand); }
+  .head-divider { width: 1px; height: 18px; background: var(--border); margin: 0 2px; }
 
   .tag { display: inline-block; padding: 1px 8px; border-radius: 3px; font-size: 12px; border: 1px solid transparent; white-space: nowrap; }
   .tag-ok { color: var(--success); background: #f6ffed; border-color: #b7eb8f; }
@@ -655,6 +669,10 @@ const state = {
   billTab: 'summary',
   summaryDim: 'shop',
   dashDim: 'shop',
+  dashSortKey: 'pts',
+  dashSortDir: 'desc',
+  dashPage: 1,
+  dashPageSize: 5,
   bills: [
     {
       taskId: 'AI202612300091', billNo: 'BL202612300091', time: '2026-12-30 09:52:14',
@@ -756,6 +774,7 @@ const ICONS = {
 
 function switchPersona(p) {
   state.persona = p;
+  state.dashPage = 1;
   document.querySelectorAll('.persona-btn').forEach(b => b.classList.toggle('active', b.dataset.persona === p));
   state.page = (p === 'dw') ? 'dw_home' : 'overview';
   renderHeader();
@@ -875,6 +894,153 @@ function renderPage() {
 }
 
 // ================= 页面 1：额度总览与消耗统计 =================
+const DASH_DATA = {
+  shop: [
+    { name: '杭州湖滨银泰店 [直营]', calls: 4820, pts: 18420 },
+    { name: '南京西路直营店 [直营]', calls: 3910, pts: 14100 },
+    { name: '广州天环广场店 [直营]', calls: 2640, pts: 9820 },
+    { name: '成都太古里店 [直营]', calls: 2310, pts: 8650 },
+    { name: '深圳万象天地店 [直营]', calls: 1980, pts: 7420 },
+    { name: '北京三里屯店 [联营]', calls: 1620, pts: 5840 },
+    { name: '武汉武商梦时代店 [直营]', calls: 1410, pts: 4920 },
+    { name: '苏州中心店 [直营]', calls: 1280, pts: 4360 },
+    { name: '南京德基广场店 [直营]', calls: 1050, pts: 3780 },
+    { name: '西安赛格国际店 [联营]', calls: 860, pts: 2940 },
+    { name: '重庆观音桥店 [直营]', calls: 740, pts: 2480 },
+    { name: '长沙国金中心店 [加盟]', calls: 520, pts: 1690 }
+  ],
+  staff: [
+    { name: '王思涵（杭州湖滨银泰店 · 导购）', calls: 612, pts: 2140 },
+    { name: '陈晓雪（南京西路直营店 · 导购）', calls: 540, pts: 1820 },
+    { name: '张文静（总部运营）', calls: 18, pts: 1480 },
+    { name: '周明远（南京西路直营店 · 店长）', calls: 295, pts: 1120 },
+    { name: '林嘉怡（杭州湖滨银泰店 · 导购）', calls: 342, pts: 1090 },
+    { name: '赵子昂（广州天环广场店 · 导购）', calls: 288, pts: 960 },
+    { name: '许诺（南京西路直营店 · 导购）', calls: 260, pts: 880 },
+    { name: '沈佳妮（成都太古里店 · 导购）', calls: 235, pts: 810 },
+    { name: '陆子墨（南京西路直营店 · 导购）', calls: 210, pts: 720 },
+    { name: '顾盼（南京西路直营店 · 导购）', calls: 175, pts: 610 },
+    { name: '何婉清（深圳万象天地店 · 店长）', calls: 148, pts: 540 },
+    { name: '唐宇航（南京西路直营店 · 导购）', calls: 120, pts: 430 }
+  ],
+  module: [
+    { name: '导购私域工具（导购话术润色）', calls: 11240, pts: 34120 },
+    { name: '营销画布 2.0（画布 AI 结论生成）', calls: 92, pts: 6480 },
+    { name: '会员旅程 2.0（会员看板 AI 洞察）', calls: 48, pts: 3120 },
+    { name: '会员端 AI 服务', calls: 218, pts: 2200 }
+  ],
+  trend: [
+    { name: '2026-12-30（今天）', calls: 4120, pts: 15800 },
+    { name: '2026-12-29', calls: 12050, pts: 45200 },
+    { name: '2026-12-28', calls: 11880, pts: 44100 },
+    { name: '2026-12-27', calls: 10940, pts: 40500 },
+    { name: '2026-12-26', calls: 11120, pts: 41900 },
+    { name: '2026-12-25', calls: 12450, pts: 48600 },
+    { name: '2026-12-24', calls: 9810, pts: 36200 },
+    { name: '2026-12-23', calls: 9540, pts: 35100 },
+    { name: '2026-12-22', calls: 8920, pts: 32600 },
+    { name: '2026-12-21', calls: 9380, pts: 34400 },
+    { name: '2026-12-20', calls: 10240, pts: 38200 },
+    { name: '2026-12-19', calls: 8650, pts: 31800 }
+  ]
+};
+
+function getDashSortedRows(isMgr) {
+  const dim = isMgr ? 'staff' : state.dashDim;
+  const raw = isMgr
+    ? DASH_DATA.staff.filter(r => r.name.includes('南京西路直营店'))
+    : DASH_DATA[dim];
+  const totalPts = raw.reduce((sum, r) => sum + r.pts, 0) || 1;
+  const rows = raw.map(r => ({
+    ...r,
+    shareNum: dim === 'trend' ? 0 : (r.pts / totalPts * 100),
+    share: dim === 'trend' ? '-' : (r.pts / totalPts * 100).toFixed(1) + '%'
+  }));
+  const k = state.dashSortKey;
+  const dir = state.dashSortDir === 'asc' ? 1 : -1;
+  rows.sort((a, b) => {
+    if (k === 'name') return a.name.localeCompare(b.name, 'zh-CN') * dir;
+    if (k === 'calls') return (a.calls - b.calls) * dir;
+    if (k === 'share') return (a.shareNum - b.shareNum) * dir;
+    return (a.pts - b.pts) * dir;
+  });
+  return rows;
+}
+
+function renderSortArrows(key) {
+  const isAct = state.dashSortKey === key;
+  return `<span class="sort-arrows"><i class="up ${isAct && state.dashSortDir === 'asc' ? 'active' : ''}"></i><i class="down ${isAct && state.dashSortDir === 'desc' ? 'active' : ''}"></i></span>`;
+}
+
+function setDashDim(dim) {
+  state.dashDim = dim;
+  state.dashPage = 1;
+  state.dashSortKey = dim === 'trend' ? 'name' : 'pts';
+  state.dashSortDir = 'desc';
+  renderPage();
+}
+
+function toggleDashSort(key) {
+  if (state.dashSortKey === key) {
+    state.dashSortDir = state.dashSortDir === 'desc' ? 'asc' : 'desc';
+  } else {
+    state.dashSortKey = key;
+    state.dashSortDir = 'desc';
+  }
+  state.dashPage = 1;
+  renderPage();
+}
+
+function setDashPage(p) {
+  const isMgr = state.persona === 'manager';
+  const total = getDashSortedRows(isMgr).length;
+  const totalPages = Math.max(1, Math.ceil(total / state.dashPageSize));
+  state.dashPage = Math.min(totalPages, Math.max(1, p));
+  renderPage();
+}
+
+function setDashPageSize(sz) {
+  state.dashPageSize = parseInt(sz, 10) || 5;
+  state.dashPage = 1;
+  renderPage();
+}
+
+function jumpDashPage(val) {
+  const n = parseInt(val, 10);
+  if (!isNaN(n)) setDashPage(n);
+}
+
+function exportDashCsv() {
+  const isMgr = state.persona === 'manager';
+  const dim = isMgr ? 'staff' : state.dashDim;
+  const dimLabels = { shop: '按门店', staff: isMgr ? '本店导购' : '按导购', module: '按功能', trend: '按日期趋势' };
+  const sortLabels = { name: dim === 'trend' ? '日期' : '名称', calls: '使用次数', pts: '消耗点数', share: '占比' };
+  const rows = getDashSortedRows(isMgr);
+  const totalCalls = rows.reduce((s, r) => s + r.calls, 0);
+  const totalPts = rows.reduce((s, r) => s + r.pts, 0);
+
+  const header = ['序号', dim === 'trend' ? '日期' : '名称', '使用次数', '消耗点数（点）', '占比'];
+  const csvLines = [header.join(',')];
+  rows.forEach((r, idx) => {
+    const safeName = '"' + String(r.name).replace(/"/g, '""') + '"';
+    csvLines.push([idx + 1, safeName, r.calls, r.pts, r.share].join(','));
+  });
+  csvLines.push(['合计', `"共 ${rows.length} 条"`, totalCalls, totalPts, dim === 'trend' ? '-' : '100.0%'].join(','));
+
+  const blob = new Blob(['\uFEFF' + csvLines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `AI消耗统计_${dimLabels[dim]}_2026-12-31.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+
+  const dirText = state.dashSortDir === 'asc' ? '升序' : '降序';
+  showToast(`已导出「${dimLabels[dim]}」消耗统计（共 ${rows.length} 条，按${sortLabels[state.dashSortKey]}${dirText}）`);
+}
+
 function renderOverview(c) {
   const isMgr = state.persona === 'manager';
   const w = isMgr ? state.wallets.shop : state.wallets.brand;
@@ -885,36 +1051,19 @@ function renderOverview(c) {
     '1 元 = 1,000 点，点数永久有效，充值后不支持退款。余额用完后仅暂停 AI 功能，不影响日常营销活动与系统正常使用。'
   );
 
-  const dashRows = {
-    shop: [
-      { name: '杭州湖滨银泰店 [直营]', calls: 4820, pts: 18420, share: '43.0%' },
-      { name: '南京西路直营店 [直营]', calls: 3910, pts: 14100, share: '32.9%' },
-      { name: '广州天环广场店 [直营]', calls: 1840, pts: 6820, share: '15.9%' },
-      { name: '北京三里屯店 [联营]', calls: 980, pts: 3460, share: '8.2%' }
-    ],
-    staff: [
-      { name: '王思涵（杭州湖滨银泰店 · 导购）', calls: 612, pts: 2140, share: '28.5%' },
-      { name: '陈晓雪（南京西路直营店 · 导购）', calls: 540, pts: 1820, share: '24.2%' },
-      { name: '张文静（总部运营）', calls: 18, pts: 1480, share: '19.7%' },
-      { name: '周明远（南京西路直营店 · 店长）', calls: 195, pts: 920, share: '12.3%' }
-    ],
-    module: [
-      { name: '导购私域工具（导购话术润色）', calls: 11240, pts: 34120, share: '79.7%' },
-      { name: '营销画布 2.0（画布 AI 结论生成）', calls: 92, pts: 6480, share: '15.1%' },
-      { name: '会员端 AI 服务', calls: 218, pts: 2200, share: '5.2%' }
-    ],
-    trend: [
-      { name: '2026-12-24', calls: 9810, pts: 36200, share: '-' },
-      { name: '2026-12-25', calls: 12450, pts: 48600, share: '-' },
-      { name: '2026-12-26', calls: 11120, pts: 41900, share: '-' },
-      { name: '2026-12-27', calls: 10940, pts: 40500, share: '-' },
-      { name: '2026-12-28', calls: 11880, pts: 44100, share: '-' },
-      { name: '2026-12-29', calls: 12050, pts: 45200, share: '-' },
-      { name: '2026-12-30（今天）', calls: 4120, pts: 15800, share: '-' }
-    ]
-  };
-  const activeRows = isMgr ? dashRows.staff.filter(r => r.name.includes('南京西路直营店')) : dashRows[state.dashDim];
-  const maxPts = Math.max(...dashRows.trend.map(t => t.pts));
+  const sortedRows = getDashSortedRows(isMgr);
+  const totalCount = sortedRows.length;
+  const totalPages = Math.max(1, Math.ceil(totalCount / state.dashPageSize));
+  if (state.dashPage > totalPages) state.dashPage = totalPages;
+  const startIdx = (state.dashPage - 1) * state.dashPageSize;
+  const pageRows = sortedRows.slice(startIdx, startIdx + state.dashPageSize);
+
+  const chartTrend = DASH_DATA.trend.slice(0, 7).reverse();
+  const maxPts = Math.max(...chartTrend.map(t => t.pts));
+  const isTrend = !isMgr && state.dashDim === 'trend';
+
+  const pageNums = [];
+  for (let p = 1; p <= totalPages; p++) pageNums.push(p);
 
   c.innerHTML = `
     ${isMgr ? `<div class="notice-bar info"><span>当前为「直营店长」视角：仅展示<strong>南京西路直营店</strong>自购账户余额及本店导购的消耗情况，不展示品牌共享账户余额及其他门店数据。</span></div>` : ''}
@@ -962,20 +1111,22 @@ function renderOverview(c) {
 
     <div class="view-block">
       <div class="block-head">
-        <div class="block-title">消耗统计 <span class="block-sub">按门店、导购、功能或日期查看 AI 点数使用情况</span></div>
-        <div style="display:flex;gap:8px;">
+        <div class="block-title">消耗统计 <span class="block-sub">按门店、导购、功能或日期查看 AI 点数使用情况，支持排序与导出</span></div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
           ${!isMgr ? `
-            <button class="btn ${state.dashDim === 'shop' ? 'btn-plain' : 'btn-default'}" onclick="state.dashDim='shop';renderPage()">按门店</button>
-            <button class="btn ${state.dashDim === 'staff' ? 'btn-plain' : 'btn-default'}" onclick="state.dashDim='staff';renderPage()">按导购</button>
-            <button class="btn ${state.dashDim === 'module' ? 'btn-plain' : 'btn-default'}" onclick="state.dashDim='module';renderPage()">按功能</button>
-            <button class="btn ${state.dashDim === 'trend' ? 'btn-plain' : 'btn-default'}" onclick="state.dashDim='trend';renderPage()">按日期趋势</button>
+            <button class="btn ${state.dashDim === 'shop' ? 'btn-plain' : 'btn-default'}" onclick="setDashDim('shop')">按门店</button>
+            <button class="btn ${state.dashDim === 'staff' ? 'btn-plain' : 'btn-default'}" onclick="setDashDim('staff')">按导购</button>
+            <button class="btn ${state.dashDim === 'module' ? 'btn-plain' : 'btn-default'}" onclick="setDashDim('module')">按功能</button>
+            <button class="btn ${state.dashDim === 'trend' ? 'btn-plain' : 'btn-default'}" onclick="setDashDim('trend')">按日期趋势</button>
+            <span class="head-divider"></span>
           ` : `<span class="tag tag-info">仅展示本店导购消耗</span>`}
+          <button class="btn btn-plain" onclick="exportDashCsv()">导出</button>
         </div>
       </div>
 
-      ${(!isMgr && state.dashDim === 'trend') ? `
+      ${isTrend ? `
         <div class="bar-chart" style="margin-bottom:16px;">
-          ${dashRows.trend.map(t => `
+          ${chartTrend.map(t => `
             <div class="bar-col">
               <div class="bar-val">${fmt(t.pts)}</div>
               <div class="bar-fill" style="height:${Math.max(12, Math.round(t.pts / maxPts * 105))}px;"></div>
@@ -989,15 +1140,23 @@ function renderOverview(c) {
         <table class="crm-table">
           <thead>
             <tr>
-              <th>名称</th>
-              <th class="num">使用次数</th>
-              <th class="num">消耗点数（点）</th>
-              <th class="num">占比</th>
+              <th class="${isTrend ? 'th-sort' : ''}" ${isTrend ? 'onclick="toggleDashSort(\'name\')"' : ''}>
+                <span class="sort-inner">${isTrend ? '日期' : '名称'}${isTrend ? renderSortArrows('name') : ''}</span>
+              </th>
+              <th class="num th-sort" onclick="toggleDashSort('calls')">
+                <span class="sort-inner">使用次数${renderSortArrows('calls')}</span>
+              </th>
+              <th class="num th-sort" onclick="toggleDashSort('pts')">
+                <span class="sort-inner">消耗点数（点）${renderSortArrows('pts')}</span>
+              </th>
+              <th class="num ${!isTrend ? 'th-sort' : ''}" ${!isTrend ? 'onclick="toggleDashSort(\'share\')"' : ''}>
+                <span class="sort-inner">占比${!isTrend ? renderSortArrows('share') : ''}</span>
+              </th>
               <th style="width:120px;">操作</th>
             </tr>
           </thead>
           <tbody>
-            ${activeRows.map(r => `
+            ${pageRows.map(r => `
               <tr>
                 <td>${r.name}</td>
                 <td class="num">${fmt(r.calls)}</td>
@@ -1008,6 +1167,20 @@ function renderOverview(c) {
             `).join('')}
           </tbody>
         </table>
+        <div class="table-pager">
+          <span>共 ${totalCount} 条</span>
+          <button class="pager-btn" ${state.dashPage <= 1 ? 'disabled' : ''} onclick="setDashPage(${state.dashPage - 1})">&lt;</button>
+          ${pageNums.map(p => `<button class="pager-btn ${p === state.dashPage ? 'active' : ''}" onclick="setDashPage(${p})">${p}</button>`).join('')}
+          <button class="pager-btn" ${state.dashPage >= totalPages ? 'disabled' : ''} onclick="setDashPage(${state.dashPage + 1})">&gt;</button>
+          <select class="ctrl-select" style="height:28px;font-size:12px;" onchange="setDashPageSize(this.value)">
+            <option value="5" ${state.dashPageSize === 5 ? 'selected' : ''}>5条/页</option>
+            <option value="10" ${state.dashPageSize === 10 ? 'selected' : ''}>10条/页</option>
+            <option value="20" ${state.dashPageSize === 20 ? 'selected' : ''}>20条/页</option>
+          </select>
+          <span>前往</span>
+          <input class="ctrl-input" style="width:42px;height:28px;text-align:center;" value="${state.dashPage}" onchange="jumpDashPage(this.value)" onkeydown="if(event.key==='Enter')jumpDashPage(this.value)" />
+          <span>页</span>
+        </div>
       </div>
     </div>
   `;
