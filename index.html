@@ -480,7 +480,6 @@
         <button class="persona-btn active" data-persona="hq" onclick="switchPersona('hq')">WEB·品牌总部</button>
         <button class="persona-btn" data-persona="manager" onclick="switchPersona('manager')">WEB·直营店长</button>
         <button class="persona-btn" data-persona="dw" onclick="switchPersona('dw')">i店务·员工自购</button>
-        <button class="persona-btn" data-persona="admin" onclick="switchPersona('admin')">平台内部Admin</button>
       </div>
     </div>
 
@@ -544,62 +543,6 @@
     <div class="dialog-ft">
       <button class="btn btn-primary" onclick="confirmEnableCron()">确认开启</button>
       <button class="btn btn-default" onclick="closeModal('cronConfirmModal')">取消</button>
-    </div>
-  </div>
-</div>
-
-<!-- ==================== Admin 底层模型热切换弹窗 ==================== -->
-<div class="modal-mask" id="routeEditModal">
-  <div class="crm-dialog">
-    <div class="dialog-hd">
-      <span id="routeEditTitle">编辑对外模型底层映射</span>
-      <button class="dialog-close" onclick="closeModal('routeEditModal')">&times;</button>
-    </div>
-    <div class="dialog-bd">
-      <input type="hidden" id="editLogicalCode" />
-      <div class="form-row">
-        <label>生效范围</label>
-        <select class="ctrl-select" id="editRouteScope">
-          <option value="all">全网生效（所有使用该对外模型的品牌立即切换）</option>
-          <option value="canary">测试品牌先行验证（仅限：测试运营中心 #1001）</option>
-        </select>
-      </div>
-      <div class="form-row">
-        <label>主底层物理模型（客户侧不可见）</label>
-        <select class="ctrl-select" id="editPrimaryModel">
-          <option value="qwen-flash-2026 (阿里云通道)">qwen-flash-2026 (阿里云通道)</option>
-          <option value="deepseek-v3.2 (火山引擎通道)">deepseek-v3.2 (火山引擎通道)</option>
-          <option value="qwen-max-latest (阿里云通道)">qwen-max-latest (阿里云通道)</option>
-          <option value="gemini-2.5-pro (Vertex通道)">gemini-2.5-pro (Vertex通道)</option>
-          <option value="deepseek-r1 (火山引擎通道)">deepseek-r1 (火山引擎通道)</option>
-        </select>
-      </div>
-      <div class="form-row">
-        <label>容灾备模型（主渠道异常自动降级）</label>
-        <select class="ctrl-select" id="editFallbackModel">
-          <option value="deepseek-chat (火山引擎通道)">deepseek-chat (火山引擎通道)</option>
-          <option value="qwen-max-latest (阿里云通道)">qwen-max-latest (阿里云通道)</option>
-          <option value="gemini-2.5-flash (Vertex通道)">gemini-2.5-flash (Vertex通道)</option>
-        </select>
-      </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
-        <div class="form-row">
-          <label>模型级加价倍率（客户侧严禁暴露）</label>
-          <input class="ctrl-input" type="number" step="0.1" min="1.0" max="5.0" id="editMarkup" />
-        </div>
-        <div class="form-row">
-          <label>单次最大输出 max_tokens</label>
-          <input class="ctrl-input" type="number" step="256" min="256" max="32768" id="editMaxTokens" />
-        </div>
-      </div>
-      <div class="form-row">
-        <label>变更原因（写入不可变审计日志，支持一键回滚）</label>
-        <input class="ctrl-input" type="text" id="editReason" placeholder="例如：新模型单价下降 35%，测试通过切全量" />
-      </div>
-    </div>
-    <div class="dialog-ft">
-      <button class="btn btn-primary" onclick="saveRouteEdit()">保存并热生效</button>
-      <button class="btn btn-default" onclick="closeModal('routeEditModal')">取消</button>
     </div>
   </div>
 </div>
@@ -695,28 +638,9 @@ const state = {
     { roleId: 'R4', roleName: '导购', dayLimit: 2000, monthLimit: 30000, note: '超额自动顺延扣门店/个人池' }
   ],
   logicalModels: [
-    {
-      code: 'model_a_fast', name: '模型 A · 晓柚极速版', tierTag: '低耗快响',
-      allowedModules: ['导购私域工具', '基础文本辅助'],
-      primary: 'qwen-flash-2026 (阿里云通道)', fallback: 'deepseek-chat (火山引擎通道)',
-      markup: 1.5, maxTokens: 2048, scope: 'all', cacheHitRate: '68.4%', enabled: true
-    },
-    {
-      code: 'model_b_std', name: '模型 B · 晓柚主力版', tierTag: '均衡稳定',
-      allowedModules: ['导购私域工具', '营销画布 2.0', '会员旅程 2.0'],
-      primary: 'deepseek-v3.2 (火山引擎通道)', fallback: 'qwen-max-latest (阿里云通道)',
-      markup: 1.5, maxTokens: 4096, scope: 'all', cacheHitRate: '54.2%', enabled: true
-    },
-    {
-      code: 'model_c_pro', name: '模型 C · 晓柚深度思考版', tierTag: '高质推理',
-      allowedModules: ['营销画布 2.0', '会员旅程 2.0'],
-      primary: 'gemini-2.5-pro (Vertex通道)', fallback: 'deepseek-r1 (火山引擎通道)',
-      markup: 1.6, maxTokens: 8192, scope: 'all', cacheHitRate: '41.0%', enabled: true
-    }
-  ],
-  routeAudits: [
-    { id: 'AUD-20261229-02', time: '2026-12-29 18:20', operator: 'admin_zhang', model: '模型 A · 晓柚极速版', before: 'qwen-turbo-2025 (1.5x)', after: 'qwen-flash-2026 (1.5x)', scope: '全网生效', reason: '新版延迟降低 30% 且底价下降' },
-    { id: 'AUD-20261225-01', time: '2026-12-25 14:05', operator: 'admin_li', model: '模型 B · 晓柚主力版', before: 'deepseek-v3.0 (1.5x)', after: 'deepseek-v3.2 (1.5x)', scope: '全网生效', reason: '升级主力版本提升分析准确度' }
+    { code: 'model_a_fast', name: '模型 A · 晓柚极速版', tierTag: '低耗快响', enabled: true },
+    { code: 'model_b_std', name: '模型 B · 晓柚主力版', tierTag: '均衡稳定', enabled: true },
+    { code: 'model_c_pro', name: '模型 C · 晓柚深度思考版', tierTag: '高质推理', enabled: true }
   ],
   features: [
     { code: 'guide_script_polish', module: '导购私域工具', name: '导购话术润色（首批预置）', trigger: 'B端人工', billing: '轻量 Redis 软预扣', selectedModel: 'model_a_fast', enabled: true },
@@ -790,15 +714,6 @@ const state = {
     guide: ['dw_ai_personal_wallet']
   },
   selectedRolePreview: 'manager',
-  fxRates: [
-    { date: '2026-12-30', usd: 10, rmb: 71.80, rate: 7.180, source: '自动采集报价', status: '正常' },
-    { date: '2026-12-29', usd: 10, rmb: 71.60, rate: 7.160, source: '自动采集报价', status: '正常' },
-    { date: '2026-12-28', usd: 10, rmb: 71.60, rate: 7.160, source: '采集失败-7日内沿用', status: '告警沿用' }
-  ],
-  pendingCosts: [
-    { taskId: 'TSK-20261228-8821', op: '华东品牌运营中心', logical: '模型 C', physical: 'gemini-2.5-pro', preholdPts: 150, hours: 28, level: '超 24h 提醒' },
-    { taskId: 'TSK-20261226-4102', op: '华南品牌运营中心', logical: '模型 B', physical: 'deepseek-v3.2', preholdPts: 80, hours: 76, level: '超 72h 人工处理' }
-  ],
   rechargeTarget: 'brand',
   selectedTierId: 'TB2',
   pendingCronCode: null,
@@ -842,9 +757,7 @@ const ICONS = {
 function switchPersona(p) {
   state.persona = p;
   document.querySelectorAll('.persona-btn').forEach(b => b.classList.toggle('active', b.dataset.persona === p));
-  if (p === 'hq' || p === 'manager') state.page = 'overview';
-  else if (p === 'dw') state.page = 'dw_home';
-  else state.page = 'admin_models';
+  state.page = (p === 'dw') ? 'dw_home' : 'overview';
   renderHeader();
   renderSideNav();
   renderPage();
@@ -857,51 +770,14 @@ function switchPage(pageId) {
 }
 
 function renderHeader() {
-  const brandTitle = document.getElementById('rosBrandTitle');
-  const topNav = document.getElementById('rosTopNav');
   const userLbl = document.getElementById('userNameLabel');
-  const msgBtn = document.getElementById('msgCenterBtn');
-
-  if (state.persona === 'admin') {
-    brandTitle.textContent = '晓柚 Admin';
-    topNav.innerHTML = `<div class="ros-top-item active">平台 AI 治理台</div>`;
-    userLbl.textContent = '平台超管（可见底价与倍率） ▾';
-    msgBtn.classList.add('hidden');
-  } else {
-    brandTitle.textContent = '晓柚ROS';
-    topNav.innerHTML = `
-      <div class="ros-top-item" onclick="showToast('当前原型聚焦【设置 → AI 管理】')">首页</div>
-      <div class="ros-top-item" onclick="showToast('当前原型聚焦【设置 → AI 管理】')">营销</div>
-      <div class="ros-top-item" onclick="showToast('当前原型聚焦【设置 → AI 管理】')">商城</div>
-      <div class="ros-top-item" onclick="showToast('当前原型聚焦【设置 → AI 管理】')">订单</div>
-      <div class="ros-top-item" onclick="showToast('当前原型聚焦【设置 → AI 管理】')">会员</div>
-      <div class="ros-top-item" onclick="showToast('当前原型聚焦【设置 → AI 管理】')">导购</div>
-      <div class="ros-top-item" onclick="showToast('当前原型聚焦【设置 → AI 管理】')">数据</div>
-      <div class="ros-top-item" onclick="showToast('当前原型聚焦【设置 → AI 管理】')">分账</div>
-      <div class="ros-top-item" onclick="showToast('当前原型聚焦【设置 → AI 管理】')">财务</div>
-      <div class="ros-top-item active">设置</div>
-    `;
-    msgBtn.classList.remove('hidden');
-    if (state.persona === 'hq') userLbl.textContent = '超级管理员, 捷柚信息 ▾';
-    else if (state.persona === 'manager') userLbl.textContent = '周明远（直营店长） ▾';
-    else userLbl.textContent = '陈晓雪（导购 · i店务） ▾';
-  }
+  if (state.persona === 'hq') userLbl.textContent = '超级管理员, 捷柚信息 ▾';
+  else if (state.persona === 'manager') userLbl.textContent = '周明远（直营店长） ▾';
+  else userLbl.textContent = '陈晓雪（导购 · i店务） ▾';
 }
 
 function renderSideNav() {
   const nav = document.getElementById('sideNav');
-  if (state.persona === 'admin') {
-    const items = [
-      { id: 'admin_models', label: '模型切换平台 & 倍率' },
-      { id: 'admin_tiers', label: '固定充值档位 & 对公入账' },
-      { id: 'admin_fx', label: '外币折算率 & 费用待查' }
-    ];
-    nav.innerHTML = `
-      <div style="padding:10px 20px 6px;font-size:12px;color:var(--text-muted);">内部 Admin 治理菜单</div>
-      ${items.map(it => `<div class="admin-nav-item ${state.page===it.id?'active':''}" onclick="switchPage('${it.id}')">${it.label}</div>`).join('')}
-    `;
-    return;
-  }
 
   if (state.persona === 'dw') {
     nav.innerHTML = `
@@ -997,9 +873,6 @@ function renderPage() {
   else if (state.page === 'features') renderFeatures(c);
   else if (state.page === 'role_perm') renderRolePerm(c);
   else if (state.page === 'dw_home') renderDwMobile(c);
-  else if (state.page === 'admin_models') renderAdminModels(c);
-  else if (state.page === 'admin_tiers') renderAdminTiers(c);
-  else if (state.page === 'admin_fx') renderAdminFx(c);
 }
 
 // ================= 页面 1：算力总览与四维看板 =================
@@ -1293,10 +1166,10 @@ function openTaskDetail(taskId) {
       <div><span style="color:var(--text-muted)">账单编号：</span>${b.billNo}</div>
       <div><span style="color:var(--text-muted)">扣款资金池：</span>${b.poolName}</div>
       <div><span style="color:var(--text-muted)">最终扣点：</span><strong>${b.points} 点</strong></div>
-      <div><span style="color:var(--text-muted)">对外展示模型：</span>${b.modelName}</div>
+      <div><span style="color:var(--text-muted)">使用模型：</span>${b.modelName}</div>
       <div><span style="color:var(--text-muted)">状态：</span>${b.status}</div>
     </div>
-    <div style="font-size:13px;font-weight:600;margin-bottom:8px;">尝试与结算轨迹（严格隐藏供应商底价与加价倍率）</div>
+    <div style="font-size:13px;font-weight:600;margin-bottom:8px;">任务尝试与结算轨迹</div>
     <table class="crm-table">
       <thead><tr><th>次序</th><th>时间</th><th>结果说明</th><th class="num">纳入点数</th></tr></thead>
       <tbody>${b.attempts.map(a => `<tr><td>第 ${a.idx} 次</td><td>${a.time}</td><td>${a.result}</td><td class="num">${a.pts} 点</td></tr>`).join('')}</tbody>
@@ -1720,132 +1593,6 @@ function simulatePolish(pts) {
   });
   state.dwLastResult = { text: '姐姐您好呀～早春新款轻奢羊绒开衫刚到店，版型显瘦又温柔，特意留了您的尺码，周末过来逛街顺便试穿看看呀！', poolName, pts, reason };
   renderPage();
-}
-
-// ================= 页面 7~9：平台内部 Admin =================
-function renderAdminModels(c) {
-  setHeaderMeta('模型切换平台', '平台内部 Admin / 模型切换平台 & 加价倍率', '将对外展示的逻辑模型与底层主备物理模型解耦，支持热切换、按模型独立配倍率与测试品牌验证。');
-  c.innerHTML = `
-    <div class="view-block">
-      <div class="block-head"><div class="block-title">对外逻辑模型 ↔ 底层物理模型热切换平台 <span class="block-sub">客户侧严禁暴露底层物理模型与加价倍率</span></div></div>
-      <div class="table-wrap">
-        <table class="crm-table">
-          <thead><tr><th>对外展示模型</th><th>适用板块白名单</th><th>当前主物理模型（内部）</th><th>容灾备模型</th><th class="num">加价倍率</th><th class="num">max_tokens</th><th class="num">缓存命中(二期)</th><th style="width:100px;">操作</th></tr></thead>
-          <tbody>
-            ${state.logicalModels.map(m => `
-              <tr>
-                <td><div><strong>${m.name}</strong> <span class="tag tag-info">${m.tierTag}</span></div><div style="font-size:12px;color:var(--text-muted)">${m.code} · ${m.scope === 'canary' ? '<span style="color:var(--brand)">测试品牌灰度</span>' : '全网生效'}</div></td>
-                <td>${m.allowedModules.map(x => `<span class="tag tag-gray" style="margin:2px;">${x}</span>`).join('')}</td>
-                <td><strong>${m.primary}</strong></td><td style="color:var(--text-sub);">${m.fallback}</td>
-                <td class="num"><strong style="color:var(--danger);">${m.markup.toFixed(1)}x</strong></td>
-                <td class="num">${fmt(m.maxTokens)}</td><td class="num" style="color:var(--success);">${m.cacheHitRate}</td>
-                <td><button class="btn btn-plain" style="height:28px;padding:0 10px;" onclick="openRouteEdit('${m.code}')">热切换</button></td>
-              </tr>
-            `).join('')}
-          </tbody>
-        </table>
-      </div>
-    </div>
-    <div class="view-block">
-      <div class="block-head"><div class="block-title">路由与倍率变更审计日志 <span class="block-sub">不可篡改快照 · 支持一键回滚</span></div></div>
-      <div class="table-wrap">
-        <table class="crm-table">
-          <thead><tr><th>审计编号</th><th>时间 / 操作人</th><th>对外模型</th><th>变更前</th><th>变更后</th><th>生效范围</th><th>原因</th><th style="width:90px;">操作</th></tr></thead>
-          <tbody>
-            ${state.routeAudits.map(a => `
-              <tr>
-                <td style="font-family:monospace;font-size:12px;">${a.id}</td>
-                <td><div>${a.time}</div><div style="font-size:12px;color:var(--text-muted)">${a.operator}</div></td>
-                <td>${a.model}</td><td style="color:var(--text-muted)">${a.before}</td><td><strong>${a.after}</strong></td>
-                <td><span class="tag tag-info">${a.scope}</span></td><td>${a.reason}</td>
-                <td><button class="link-btn danger" onclick="showToast('已按快照 ${a.id} 一键回滚')">一键回滚</button></td>
-              </tr>
-            `).join('')}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  `;
-}
-function openRouteEdit(code) {
-  const m = state.logicalModels.find(x => x.code === code);
-  document.getElementById('editLogicalCode').value = code;
-  document.getElementById('routeEditTitle').textContent = `热切换底层映射 · ${m.name}`;
-  document.getElementById('editRouteScope').value = m.scope;
-  document.getElementById('editPrimaryModel').value = m.primary;
-  document.getElementById('editFallbackModel').value = m.fallback;
-  document.getElementById('editMarkup').value = m.markup;
-  document.getElementById('editMaxTokens').value = m.maxTokens;
-  document.getElementById('editReason').value = '';
-  openModal('routeEditModal');
-}
-function saveRouteEdit() {
-  const code = document.getElementById('editLogicalCode').value;
-  const m = state.logicalModels.find(x => x.code === code);
-  const reason = document.getElementById('editReason').value.trim();
-  if (!reason) { showToast('请填写变更原因'); return; }
-  const before = `${m.primary.split(' ')[0]} (${m.markup.toFixed(1)}x)`;
-  m.scope = document.getElementById('editRouteScope').value;
-  m.primary = document.getElementById('editPrimaryModel').value;
-  m.fallback = document.getElementById('editFallbackModel').value;
-  m.markup = parseFloat(document.getElementById('editMarkup').value) || 1.5;
-  m.maxTokens = parseInt(document.getElementById('editMaxTokens').value, 10) || 4096;
-  state.routeAudits.unshift({
-    id: 'AUD-' + Date.now().toString().slice(-8), time: '2026-12-30 10:12', operator: 'admin_current', model: m.name,
-    before, after: `${m.primary.split(' ')[0]} (${m.markup.toFixed(1)}x)`, scope: m.scope === 'canary' ? '测试品牌灰度' : '全网生效', reason
-  });
-  closeModal('routeEditModal'); renderPage(); showToast('底层模型映射与倍率已热生效并记录审计日志');
-}
-
-function renderAdminTiers(c) {
-  setHeaderMeta('固定充值档位 & 对公入账', '平台内部 Admin / 固定充值档位与对公入账', '全端取消自定义任意金额，由 Admin 分别配置品牌总池与自购池固定档位，支持线下对公与冲正入账。');
-  c.innerHTML = `
-    <div class="view-block">
-      <div class="block-head"><div class="block-title">固定金额充值档位配置（1 元 = 1,000 点）</div></div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
-        <div class="scope-box"><div style="font-weight:600;margin-bottom:8px;">品牌总池固定档位（WEB）</div><div class="tier-grid">${state.tiers.brand.map(t => `<div class="tier-card"><div class="tp">¥${fmt(t.rmb)}</div><div class="tq">${fmt(t.pts)} 点</div></div>`).join('')}</div></div>
-        <div class="scope-box"><div style="font-weight:600;margin-bottom:8px;">门店 / 个人自购池档位（WEB &amp; i店务）</div><div class="tier-grid">${state.tiers.personal.map(t => `<div class="tier-card"><div class="tp">¥${fmt(t.rmb)}</div><div class="tq">${fmt(t.pts)} 点</div></div>`).join('')}</div></div>
-      </div>
-    </div>
-    <div class="view-block">
-      <div class="block-head"><div class="block-title">线下对公大额入账 / 赠送 / 异常冲正登记 <span class="block-sub">无现金退款 · 强审计快照</span></div></div>
-      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:12px;">
-        <div class="form-row" style="margin-bottom:0;"><label>目标账户池</label><select class="ctrl-select" id="manualPool"><option value="brand">华东品牌运营中心 · 品牌总池</option><option value="shop">南京西路直营店 · 门店自购池</option></select></div>
-        <div class="form-row" style="margin-bottom:0;"><label>入账类型</label><select class="ctrl-select" id="manualType"><option>对公纯点数采购</option><option>官方活动赠送</option><option>系统故障冲正退点</option></select></div>
-        <div class="form-row" style="margin-bottom:0;"><label>入账点数（整数）</label><input class="ctrl-input" type="number" id="manualPts" value="2000000" /></div>
-        <div class="form-row" style="margin-bottom:0;"><label>收款单号 / 依据（必填）</label><input class="ctrl-input" id="manualRef" placeholder="如：银行回单 20261230-001" /></div>
-      </div>
-      <button class="btn btn-primary" onclick="submitManualCredit()">确认入账并生成审计快照</button>
-    </div>
-  `;
-}
-function submitManualCredit() {
-  const pool = document.getElementById('manualPool').value;
-  const pts = parseInt(document.getElementById('manualPts').value, 10) || 0;
-  const ref = document.getElementById('manualRef').value.trim();
-  if (!pts || !ref) { showToast('请填写有效点数与收款依据'); return; }
-  state.wallets[pool].balance += pts; state.wallets[pool].totalIn += pts;
-  showToast(`人工登记入账成功：+${fmt(pts)} 点（依据：${ref}）`);
-}
-
-function renderAdminFx(c) {
-  setHeaderMeta('外币折算率 & 费用待查', '平台内部 Admin / 外币折算率与费用待查', '外币成本按任务锁定当日折算率（失败 7 天沿用预警）；费用延迟 24h 提醒 / 72h 人工处理。');
-  c.innerHTML = `
-    <div class="view-block">
-      <div class="block-head"><div class="block-title">每日美元成本折算率台账</div><button class="btn btn-plain" onclick="showToast('已触发当日报价采集')">手动重新采集</button></div>
-      <div class="table-wrap"><table class="crm-table">
-        <thead><tr><th>上海日期</th><th class="num">基准美元</th><th class="num">应付人民币</th><th class="num">当日折算率</th><th>来源</th><th>状态</th></tr></thead>
-        <tbody>${state.fxRates.map(r => `<tr><td>${r.date}</td><td class="num">$${r.usd}</td><td class="num">¥${r.rmb.toFixed(2)}</td><td class="num"><strong>${r.rate.toFixed(3)}</strong></td><td>${r.source}</td><td><span class="tag ${r.status==='正常'?'tag-ok':'tag-warn'}">${r.status}</span></td></tr>`).join('')}</tbody>
-      </table></div>
-    </div>
-    <div class="view-block">
-      <div class="block-head"><div class="block-title">上游费用延迟待查清单（24h 提醒 / 72h 人工处理）</div></div>
-      <div class="table-wrap"><table class="crm-table">
-        <thead><tr><th>任务编号</th><th>运营中心</th><th>逻辑 / 物理模型</th><th class="num">暂显预扣</th><th class="num">已延迟</th><th>级别</th><th>操作</th></tr></thead>
-        <tbody>${state.pendingCosts.map(p => `<tr><td style="font-family:monospace;font-size:12px;">${p.taskId}</td><td>${p.op}</td><td>${p.logical} / <span style="color:var(--text-muted)">${p.physical}</span></td><td class="num">${p.preholdPts} 点</td><td class="num">${p.hours} 小时</td><td><span class="tag ${p.hours>=72?'tag-err':'tag-warn'}">${p.level}</span></td><td><button class="link-btn" onclick="showToast('已重查 ${p.taskId} 渠道账单')">重查费用</button></td></tr>`).join('')}</tbody>
-      </table></div>
-    </div>
-  `;
 }
 
 // ================= 固定档位充值弹窗 =================
