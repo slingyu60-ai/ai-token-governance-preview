@@ -3,25 +3,25 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>晓柚系统 · AI Token 算力管理交互原型（WEB 后台 / i店务 / 内部 Admin）</title>
+<title>晓柚ROS · 设置 → AI 管理（AI Token 算力管理交互原型）</title>
 <style>
-  /* ================= 晓柚 CRM 页面设计规范硬口径 =================
-   * 框架：顶栏 64px / 侧栏 224px / 面包屑 48px
+  /* ================= 1:1 对齐晓柚 ROS 现网截图 & CRM 页面设计规范 =================
+   * 顶栏：64px 深黑 #1d2129（晓柚ROS Logo + 10 个一级菜单 + 帮助中心/消息中心角标/管理员）
+   * 侧栏：224px 纯白 #fff（设置页两列分组：员工管理/店铺管理/通知设置/账户管理/AI 管理/系统日志）
+   * 面包屑：48px 纯白 #fff（页面标题 + ? 提示 + 评审视角切换）
    * 容器：页面底 #f5f8fa、内容白 #fff；.router-view-inner 16px 外 + .view-block 16px 内
-   * 字体/控件：正文 14px；列表控件 32px；圆角 4px~6px（不引入无来源大圆角/重阴影/装饰胶囊）
-   * 语义色：品牌 #fd9026 / 链接 #1677FF / 危险 #f5222d / 成功 #07B32F
-   * 表格：TablePlus 边框表格、表头 #fafafa 约 49px、行高随内容、分页区最小 48px
-   * 弹窗：标题区 50px、左右 24px；主按钮左 / 取消右、按钮间距 10px
-   * ============================================================= */
+   * 控件：正文 14px、列表控件 32px；辅助/搜索按钮浅橙底 #fff7ef + 橙框 #ffd5ab + 橙字 #fd9026
+   * 表格：TablePlus 边框表格、表头 #fafafa、分页区右对齐 + 橙色实心页码块
+   * ========================================================================= */
   :root {
     --brand: #fd9026;
     --brand-hover: #e87f16;
     --brand-plain-bg: #fff7ef;
     --brand-plain-bd: #ffd5ab;
+    --header-bg: #1d2129;
     --link: #1677FF;
     --danger: #f5222d;
     --success: #07B32F;
-    --warning: #faad14;
     --bg-page: #f5f8fa;
     --bg-card: #ffffff;
     --border: #ebeef5;
@@ -43,87 +43,141 @@
     overflow-x: hidden;
   }
   button, input, select { font-family: inherit; font-size: 14px; }
-  a { color: var(--link); text-decoration: none; cursor: pointer; }
-  a:hover { text-decoration: underline; }
 
-  /* ===== 1. 顶栏 64px ===== */
-  .crm-header {
-    position: fixed; top: 0; left: 0; right: 0; height: 64px; z-index: 100;
-    background: #ffffff; border-bottom: 1px solid var(--border);
+  /* ===== 1. 深色顶栏 64px（1:1 复刻截图） ===== */
+  .ros-header {
+    position: fixed; top: 0; left: 0; right: 0; height: 64px; z-index: 120;
+    background: var(--header-bg); color: #e5e7eb;
     display: flex; align-items: center; justify-content: space-between;
     padding: 0 20px;
   }
-  .header-left { display: flex; align-items: center; gap: 16px; }
-  .logo-box { display: flex; align-items: center; gap: 8px; width: 204px; }
-  .logo-mark {
-    width: 30px; height: 30px; border-radius: 6px; background: var(--brand);
-    color: #fff; font-weight: 700; font-size: 15px; display: flex; align-items: center; justify-content: center;
+  .ros-header-left { display: flex; align-items: center; min-width: 0; }
+  .ros-logo {
+    display: flex; align-items: center; gap: 9px; width: 204px; flex-shrink: 0; cursor: pointer;
   }
-  .logo-text { font-size: 16px; font-weight: 600; color: var(--text-main); }
-  .logo-sub { font-size: 12px; color: var(--text-muted); margin-left: 2px; }
+  .ros-logo-text { font-size: 18px; font-weight: 600; color: #ffffff; letter-spacing: .5px; }
+  .ros-top-nav { display: flex; align-items: center; gap: 4px; }
+  .ros-top-item {
+    padding: 0 14px; height: 64px; display: inline-flex; align-items: center;
+    color: #b8bec8; font-size: 14px; cursor: pointer; position: relative; white-space: nowrap;
+  }
+  .ros-top-item:hover { color: #ffffff; }
+  .ros-top-item.active { color: #ffffff; font-weight: 600; }
+  .ros-top-item.active::after {
+    content: ""; position: absolute; left: 14px; right: 14px; bottom: 0; height: 3px; background: var(--brand);
+  }
 
-  /* 视角切换器（评审专用，方便切换 WEB总部/直营店长/i店务/内部Admin） */
-  .persona-bar {
-    display: flex; align-items: center; gap: 6px;
-    background: var(--bg-page); padding: 4px; border-radius: 4px; border: 1px solid var(--border);
+  .ros-header-right { display: flex; align-items: center; gap: 18px; font-size: 13px; color: #d0d5dd; flex-shrink: 0; }
+  .ros-hdr-btn {
+    display: inline-flex; align-items: center; gap: 5px; cursor: pointer; color: #d0d5dd;
+    background: none; border: none; font-size: 13px; position: relative; padding: 4px 2px;
   }
-  .persona-label { font-size: 12px; color: var(--text-muted); padding: 0 6px; }
+  .ros-hdr-btn:hover { color: #fff; }
+  .msg-badge {
+    position: absolute; top: -4px; right: -10px; min-width: 17px; height: 17px; padding: 0 4px;
+    border-radius: 10px; background: var(--danger); color: #fff; font-size: 11px; font-weight: 600;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .ros-user { display: inline-flex; align-items: center; gap: 8px; color: #ffffff; cursor: pointer; }
+  .ros-user-avatar {
+    width: 28px; height: 28px; border-radius: 50%; background: #ffffff; color: var(--brand);
+    display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px;
+    border: 2px solid var(--brand);
+  }
+
+  /* 消息中心下拉面板（余额预警直达） */
+  .msg-popover {
+    position: fixed; top: 60px; right: 140px; width: 360px; background: #fff; color: var(--text-main);
+    border: 1px solid var(--border); border-radius: 6px; box-shadow: 0 6px 20px rgba(0,0,0,.14);
+    z-index: 200; display: none; overflow: hidden;
+  }
+  .msg-popover.show { display: block; }
+  .msg-pop-hd {
+    padding: 12px 16px; border-bottom: 1px solid var(--border); font-weight: 600; font-size: 14px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .msg-item {
+    padding: 12px 16px; border-bottom: 1px solid var(--border); cursor: pointer; font-size: 13px;
+  }
+  .msg-item:hover { background: #fffaf5; }
+  .msg-item:last-child { border-bottom: none; }
+
+  /* ===== 2. 主框架：左侧两列菜单 224px + 右侧主区 ===== */
+  .ros-shell { display: flex; padding-top: 64px; min-height: 100vh; }
+  .ros-aside {
+    width: 224px; flex: 0 0 224px; background: #ffffff; border-right: 1px solid var(--border);
+    position: fixed; top: 64px; bottom: 0; left: 0; overflow-y: auto; padding: 8px 0 24px;
+  }
+  .aside-group { padding: 12px 16px 14px 20px; border-bottom: 1px solid #f0f2f5; }
+  .aside-group:last-child { border-bottom: none; }
+  .aside-group.highlight-group { background: #fffcf8; }
+  .aside-group-title {
+    display: flex; align-items: center; gap: 7px; font-size: 13px; color: #909399;
+    margin-bottom: 10px; font-weight: 400;
+  }
+  .aside-group-title svg { width: 15px; height: 15px; color: #a8abb2; flex-shrink: 0; }
+  .aside-group.highlight-group .aside-group-title { color: #8c4b00; font-weight: 500; }
+  .aside-group.highlight-group .aside-group-title svg { color: var(--brand); }
+  .aside-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 8px; }
+  .aside-link {
+    font-size: 13px; color: #303133; cursor: pointer; white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis; line-height: 1.5;
+  }
+  .aside-link:hover { color: var(--brand); }
+  .aside-link.active { color: var(--brand); font-weight: 500; }
+  .aside-link.muted { color: #606266; }
+  .aside-new-dot {
+    display: inline-block; font-size: 10px; padding: 0 4px; border-radius: 2px;
+    background: #fff1e0; color: var(--brand); border: 1px solid var(--brand-plain-bd); margin-left: 4px;
+  }
+
+  /* Admin 侧栏单列样式 */
+  .admin-nav-item {
+    display: flex; align-items: center; justify-content: space-between;
+    height: 40px; padding: 0 20px; color: var(--text-sub); cursor: pointer;
+    border-right: 3px solid transparent; font-size: 14px;
+  }
+  .admin-nav-item:hover { color: var(--brand); background: #fffaf5; }
+  .admin-nav-item.active {
+    color: var(--brand); background: var(--brand-plain-bg); border-right-color: var(--brand); font-weight: 500;
+  }
+
+  .ros-main { flex: 1; margin-left: 224px; min-width: 0; display: flex; flex-direction: column; }
+
+  /* ===== 3. 面包屑 48px（1:1 复刻「页面标题 + ?」+ 右侧评审视角切换） ===== */
+  .ros-breadcrumb {
+    height: 48px; background: #ffffff; border-bottom: 1px solid var(--border);
+    padding: 0 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .bc-left { display: flex; align-items: center; gap: 8px; }
+  .bc-title { font-size: 14px; font-weight: 500; color: var(--text-main); }
+  .bc-help {
+    width: 15px; height: 15px; border-radius: 50%; background: #909399; color: #fff;
+    font-size: 11px; display: inline-flex; align-items: center; justify-content: center;
+    cursor: help; position: relative;
+  }
+  .bc-help:hover::after {
+    content: attr(data-tip); position: absolute; left: 0; top: 22px; width: 320px;
+    background: #262626; color: #fff; padding: 8px 10px; border-radius: 4px; font-size: 12px;
+    line-height: 1.5; z-index: 150; font-weight: 400; white-space: normal;
+  }
+  .bc-crumb { font-size: 12px; color: var(--text-muted); margin-left: 4px; }
+
+  .persona-bar {
+    display: flex; align-items: center; gap: 4px;
+    background: var(--bg-page); padding: 3px; border-radius: 4px; border: 1px solid var(--border);
+  }
+  .persona-lbl { font-size: 12px; color: var(--text-muted); padding: 0 6px; }
   .persona-btn {
-    height: 28px; padding: 0 12px; border: 1px solid transparent; border-radius: 4px;
-    background: transparent; color: var(--text-sub); font-size: 13px; cursor: pointer;
+    height: 26px; padding: 0 10px; border: 1px solid transparent; border-radius: 3px;
+    background: transparent; color: var(--text-sub); font-size: 12px; cursor: pointer;
   }
   .persona-btn:hover { color: var(--brand); }
   .persona-btn.active {
     background: #fff; color: var(--brand); border-color: var(--brand-plain-bd); font-weight: 500;
   }
 
-  .header-right { display: flex; align-items: center; gap: 16px; font-size: 13px; color: var(--text-sub); }
-  .header-balance {
-    display: inline-flex; align-items: center; gap: 8px;
-    padding: 0 12px; height: 32px; background: var(--brand-plain-bg);
-    border: 1px solid var(--brand-plain-bd); border-radius: 4px; color: var(--text-main);
-  }
-  .header-balance strong { color: var(--brand); font-size: 14px; }
-  .header-user { display: flex; align-items: center; gap: 8px; }
-  .avatar {
-    width: 28px; height: 28px; border-radius: 50%; background: #eef2f7; color: var(--text-sub);
-    font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center;
-  }
-
-  /* ===== 2. 主框架：侧栏 224px + 右侧主区 ===== */
-  .crm-shell { display: flex; padding-top: 64px; min-height: 100vh; }
-  .crm-aside {
-    width: 224px; flex: 0 0 224px; background: #fff; border-right: 1px solid var(--border);
-    padding: 12px 0; position: fixed; top: 64px; bottom: 0; left: 0; overflow-y: auto;
-  }
-  .menu-group-title {
-    padding: 10px 20px 6px; font-size: 12px; color: var(--text-muted); font-weight: 500;
-  }
-  .menu-item {
-    display: flex; align-items: center; justify-content: space-between;
-    height: 40px; padding: 0 20px; color: var(--text-sub); cursor: pointer;
-    border-right: 3px solid transparent; font-size: 14px;
-  }
-  .menu-item:hover { color: var(--brand); background: #fffaf5; }
-  .menu-item.active {
-    color: var(--brand); background: var(--brand-plain-bg); border-right-color: var(--brand); font-weight: 500;
-  }
-  .menu-badge {
-    font-size: 11px; padding: 1px 6px; border-radius: 3px; background: #f0f2f5; color: var(--text-muted);
-  }
-  .menu-item.active .menu-badge { background: #ffe4c7; color: #b85d00; }
-
-  .crm-main { flex: 1; margin-left: 224px; min-width: 0; display: flex; flex-direction: column; }
-
-  /* ===== 3. 面包屑 48px ===== */
-  .crm-breadcrumb {
-    height: 48px; background: #fff; border-bottom: 1px solid var(--border);
-    padding: 0 16px; display: flex; align-items: center; justify-content: space-between;
-  }
-  .bc-path { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-muted); }
-  .bc-path .cur { color: var(--text-main); font-weight: 500; }
-
-  /* ===== 4. 内容容器：.router-view-inner 16px 外 + .view-block 16px 内 ===== */
+  /* ===== 4. 内容区 .router-view-inner 16px 外 + .view-block 16px 内 ===== */
   .router-view-inner { padding: 16px; flex: 1; }
   .view-block {
     background: var(--bg-card); border-radius: 6px; border: 1px solid var(--border);
@@ -143,25 +197,18 @@
   }
   .block-sub { font-size: 12px; color: var(--text-muted); font-weight: 400; margin-left: 6px; }
 
-  /* ===== 5. 按钮体系（严格区分 variant） ===== */
+  /* ===== 5. 按钮体系（1:1 对齐截图里的浅橙底辅助按钮 + 实心橙主按钮 + 白底重置） ===== */
   .btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 6px;
     height: 32px; padding: 0 14px; border-radius: 4px; font-size: 13px;
     cursor: pointer; border: 1px solid transparent; white-space: nowrap; transition: all .15s;
   }
-  .btn:disabled { opacity: .5; cursor: not-allowed; }
-  /* 品牌实心：新建 / 充值 / 确认提交 */
   .btn-primary { background: var(--brand); border-color: var(--brand); color: #fff; font-weight: 500; }
-  .btn-primary:hover:not(:disabled) { background: var(--brand-hover); border-color: var(--brand-hover); }
-  /* primary plain（橙框浅底）：搜索 / 筛选 / 配置 / 操作 */
-  .btn-plain { background: var(--brand-plain-bg); border-color: var(--brand); color: var(--brand); }
-  .btn-plain:hover:not(:disabled) { background: #ffeedc; }
-  /* 中性：导出 / 重置 / 取消 */
+  .btn-primary:hover { background: var(--brand-hover); border-color: var(--brand-hover); }
+  .btn-plain { background: var(--brand-plain-bg); border-color: var(--brand-plain-bd); color: var(--brand); }
+  .btn-plain:hover { background: #ffeedc; border-color: var(--brand); }
   .btn-default { background: #fff; border-color: var(--border-input); color: var(--text-sub); }
-  .btn-default:hover:not(:disabled) { color: var(--brand); border-color: var(--brand-plain-bd); }
-  /* 危险 */
-  .btn-danger-plain { background: #fff1f0; border-color: #ffa39e; color: var(--danger); }
-  /* 行内文字按钮 */
+  .btn-default:hover { color: var(--brand); border-color: var(--brand-plain-bd); }
   .link-btn {
     background: none; border: none; padding: 0 4px; font-size: 13px; color: var(--link); cursor: pointer;
   }
@@ -169,7 +216,7 @@
   .link-btn.danger { color: var(--danger); }
   .link-btn.warn { color: var(--brand); }
 
-  /* ===== 6. 表单与列表控件（统一 32px） ===== */
+  /* ===== 6. 表单筛选栏（32px） ===== */
   .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 16px; }
   .toolbar-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
   .ctrl-input, .ctrl-select {
@@ -179,7 +226,6 @@
   .ctrl-input:focus, .ctrl-select:focus { border-color: var(--brand); }
   .ctrl-label { font-size: 13px; color: var(--text-sub); margin-right: -4px; }
 
-  /* 提示条 */
   .notice-bar {
     padding: 10px 14px; border-radius: 4px; font-size: 13px; margin-bottom: 14px;
     background: #fff9f2; border: 1px solid #ffe4c4; color: #8c4b00;
@@ -188,19 +234,16 @@
   .notice-bar.info { background: #f0f7ff; border-color: #bae0ff; color: #0958d9; }
   .notice-bar.danger { background: #fff2f0; border-color: #ffccc7; color: #cf1322; }
 
-  /* ===== 7. 指标与平账汇总区 ===== */
+  /* ===== 7. 指标卡与平账汇总条 ===== */
   .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
-  .kpi-card {
-    border: 1px solid var(--border); border-radius: 6px; padding: 14px 16px; background: #fff;
-  }
+  .kpi-card { border: 1px solid var(--border); border-radius: 6px; padding: 14px 16px; background: #fff; }
   .kpi-label { font-size: 13px; color: var(--text-muted); margin-bottom: 6px; display: flex; align-items: center; justify-content: space-between; }
   .kpi-val { font-size: 22px; font-weight: 600; color: var(--text-main); font-variant-numeric: tabular-nums; }
   .kpi-val.brand { color: var(--brand); }
-  .kpi-val.danger { color: var(--danger); }
-  .kpi-meta { font-size: 12px; color: var(--text-muted); margin-top: 6px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .kpi-meta { font-size: 12px; color: var(--text-muted); margin-top: 6px; }
 
   .summary-strip {
-    display: grid; grid-template-columns: repeat(4, 1fr); gap: 0;
+    display: grid; grid-template-columns: repeat(4, 1fr);
     border: 1px solid var(--border); border-radius: 4px; background: #fafafa; margin-bottom: 16px;
   }
   .summary-cell { padding: 10px 16px; border-right: 1px solid var(--border); }
@@ -217,7 +260,7 @@
   .crm-tab:hover { color: var(--brand); }
   .crm-tab.active { color: var(--brand); border-bottom-color: var(--brand); font-weight: 500; }
 
-  /* ===== 9. TablePlus 边框表格（表头 #fafafa ~49px，行高随内容，分页区 >=48px） ===== */
+  /* ===== 9. TablePlus 表格与 1:1 分页条 ===== */
   .table-wrap { width: 100%; overflow-x: auto; }
   table.crm-table {
     width: 100%; border-collapse: collapse; border: 1px solid var(--border); background: #fff; font-size: 13px;
@@ -232,35 +275,29 @@
   table.crm-table tbody tr:hover { background: #fafafa; }
   .num { font-variant-numeric: tabular-nums; text-align: right; }
   .table-pager {
-    min-height: 48px; padding: 8px 12px; border: 1px solid var(--border); border-top: none;
-    background: #fff; display: flex; align-items: center; justify-content: space-between;
-    font-size: 13px; color: var(--text-muted);
+    min-height: 48px; padding: 10px 12px; border: 1px solid var(--border); border-top: none;
+    background: #fff; display: flex; align-items: center; justify-content: flex-end; gap: 10px;
+    font-size: 13px; color: var(--text-sub);
   }
-  .pager-btns { display: flex; align-items: center; gap: 6px; }
   .pager-btn {
-    min-width: 28px; height: 28px; padding: 0 8px; border: 1px solid var(--border-input);
-    background: #fff; border-radius: 4px; cursor: pointer; font-size: 12px; color: var(--text-sub);
+    min-width: 28px; height: 28px; padding: 0 8px; border: 1px solid transparent;
+    background: transparent; border-radius: 4px; cursor: pointer; font-size: 13px; color: var(--text-sub);
   }
-  .pager-btn.active { border-color: var(--brand); color: var(--brand); background: var(--brand-plain-bg); }
+  .pager-btn.active { background: var(--brand); color: #fff; font-weight: 600; }
+  .pager-btn:hover:not(.active) { color: var(--brand); }
 
-  /* 状态标签 */
-  .tag {
-    display: inline-block; padding: 1px 8px; border-radius: 3px; font-size: 12px; border: 1px solid transparent;
-  }
+  .tag { display: inline-block; padding: 1px 8px; border-radius: 3px; font-size: 12px; border: 1px solid transparent; }
   .tag-ok { color: var(--success); background: #f6ffed; border-color: #b7eb8f; }
   .tag-warn { color: #d46b08; background: #fff7e6; border-color: #ffd591; }
   .tag-err { color: var(--danger); background: #fff1f0; border-color: #ffa39e; }
   .tag-info { color: var(--link); background: #e6f4ff; border-color: #91caff; }
   .tag-gray { color: var(--text-muted); background: #f5f5f5; border-color: #d9d9d9; }
+  .dot-on::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--success); margin-right: 6px; vertical-align: middle; }
 
   /* 开关 */
-  .switch {
-    position: relative; display: inline-block; width: 40px; height: 20px; vertical-align: middle; cursor: pointer;
-  }
+  .switch { position: relative; display: inline-block; width: 40px; height: 20px; vertical-align: middle; cursor: pointer; }
   .switch input { opacity: 0; width: 0; height: 0; }
-  .slider {
-    position: absolute; inset: 0; background: #d9d9d9; border-radius: 20px; transition: .2s;
-  }
+  .slider { position: absolute; inset: 0; background: #d9d9d9; border-radius: 20px; transition: .2s; }
   .slider::before {
     content: ""; position: absolute; width: 16px; height: 16px; left: 2px; top: 2px;
     background: #fff; border-radius: 50%; transition: .2s;
@@ -268,7 +305,7 @@
   .switch input:checked + .slider { background: var(--brand); }
   .switch input:checked + .slider::before { transform: translateX(20px); }
 
-  /* ===== 10. 四维权限选择器 ===== */
+  /* ===== 10. 四维选择器 & 趋势图 & 角色树 & i店务 ===== */
   .scope-split { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
   .scope-box { border: 1px solid var(--border); border-radius: 6px; padding: 14px; background: #fff; }
   .scope-box.exclude { border-color: #ffccc7; background: #fffcfa; }
@@ -291,14 +328,12 @@
   .chip.ex { background: #fff1f0; border-color: #ffa39e; color: var(--danger); }
   .chip button { border: none; background: none; color: inherit; cursor: pointer; font-size: 13px; line-height: 1; }
 
-  /* 简易柱状趋势图 */
   .bar-chart { display: flex; align-items: flex-end; gap: 12px; height: 150px; padding: 12px 8px 0; border-bottom: 1px solid var(--border); }
   .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; justify-content: flex-end; }
-  .bar-fill { width: 32px; background: var(--brand); border-radius: 3px 3px 0 0; transition: height .2s; }
+  .bar-fill { width: 32px; background: var(--brand); border-radius: 3px 3px 0 0; }
   .bar-val { font-size: 11px; color: var(--text-sub); font-variant-numeric: tabular-nums; }
   .bar-lbl { font-size: 12px; color: var(--text-muted); padding-top: 6px; }
 
-  /* ===== 11. 角色管理 Role/Comps/Edit.vue 还原预览 ===== */
   .role-tree-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
   .role-col { border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
   .role-col-hd {
@@ -307,17 +342,14 @@
   }
   .role-col-bd { padding: 12px 14px; background: #fff; }
   .tree-node { padding: 6px 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .tree-child { padding-left: 24px; }
   .action-popover {
     margin-top: 6px; margin-left: 24px; padding: 10px 12px; border: 1px solid var(--border);
     background: #fafafa; border-radius: 4px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
   }
 
-  /* ===== 12. i店务手机端预览视图（390px） ===== */
   .dw-stage { display: flex; gap: 20px; align-items: flex-start; flex-wrap: wrap; }
   .phone-frame {
-    width: 390px; flex: 0 0 390px; background: #f5f6f8; border: 1px solid #d9dfe6;
-    border-radius: 12px; overflow: hidden;
+    width: 390px; flex: 0 0 390px; background: #f5f6f8; border: 1px solid #d9dfe6; border-radius: 12px; overflow: hidden;
   }
   .phone-nav {
     height: 46px; background: #fff; border-bottom: 1px solid var(--border);
@@ -330,8 +362,9 @@
     height: 50px; background: #fff; border-top: 1px solid var(--border);
     display: grid; grid-template-columns: repeat(5, 1fr); font-size: 11px; color: var(--text-muted);
   }
-  .phone-tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+  .phone-tab { display: flex; flex-direction: column; align-items: center; justify-content: center; }
   .phone-tab.active { color: var(--brand); font-weight: 600; }
+
   .tier-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
   .tier-card {
     border: 1px solid var(--border-input); border-radius: 4px; padding: 10px 8px; text-align: center;
@@ -343,93 +376,115 @@
   .tier-card.active .tp { color: var(--brand); }
   .tier-card .tq { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
 
-  /* ===== 13. CrmDialog 弹窗（标题 50px，左右 24px，主左/取消右，间距 10px） ===== */
+  /* ===== 11. CrmDialog 弹窗（标题 50px，左右 24px，主左取消右间距 10px） ===== */
   .modal-mask {
     position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 300;
     display: none; align-items: center; justify-content: center; padding: 16px;
   }
   .modal-mask.show { display: flex; }
-  .crm-dialog {
-    width: 560px; max-width: 100%; background: #fff; border-radius: 6px; overflow: hidden;
-    border: 1px solid var(--border);
-  }
+  .crm-dialog { width: 560px; max-width: 100%; background: #fff; border-radius: 6px; overflow: hidden; border: 1px solid var(--border); }
   .dialog-hd {
     height: 50px; padding: 0 24px; border-bottom: 1px solid var(--border);
-    display: flex; align-items: center; justify-content: space-between;
-    font-size: 15px; font-weight: 600;
+    display: flex; align-items: center; justify-content: space-between; font-size: 15px; font-weight: 600;
   }
   .dialog-close { border: none; background: none; font-size: 20px; color: var(--text-muted); cursor: pointer; }
   .dialog-bd { padding: 20px 24px; max-height: 70vh; overflow-y: auto; }
-  .dialog-ft {
-    padding: 14px 24px; border-top: 1px solid var(--border);
-    display: flex; align-items: center; gap: 10px; background: #fff;
-  }
+  .dialog-ft { padding: 14px 24px; border-top: 1px solid var(--border); display: flex; align-items: center; gap: 10px; background: #fff; }
   .form-row { margin-bottom: 14px; }
   .form-row label { display: block; font-size: 13px; color: var(--text-sub); margin-bottom: 6px; font-weight: 500; }
   .form-row .ctrl-input, .form-row .ctrl-select { width: 100%; }
 
-  /* Toast */
   .toast {
     position: fixed; top: 76px; left: 50%; transform: translateX(-50%); z-index: 400;
-    background: #262626; color: #fff; padding: 8px 16px; border-radius: 4px; font-size: 13px;
-    display: none;
+    background: #262626; color: #fff; padding: 8px 16px; border-radius: 4px; font-size: 13px; display: none;
   }
   .toast.show { display: block; }
-
   .hidden { display: none !important; }
 </style>
 </head>
 <body>
 
-<!-- ==================== 顶栏 64px ==================== -->
-<header class="crm-header">
-  <div class="header-left">
-    <div class="logo-box">
-      <div class="logo-mark">柚</div>
-      <div>
-        <span class="logo-text">晓柚 CRM</span>
-        <span class="logo-sub" id="logoScope">· AI 算力管理</span>
-      </div>
+<!-- ==================== 深色顶栏 64px（1:1 复刻现网晓柚ROS） ==================== -->
+<header class="ros-header">
+  <div class="ros-header-left">
+    <div class="ros-logo" onclick="switchPersona('hq')">
+      <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
+        <circle cx="16" cy="17" r="11" stroke="#fd9026" stroke-width="3.6" />
+        <path d="M16 4 C19 4 21.5 6 22 8.5 C19 9 16.5 7.2 16 4Z" fill="#73d13d" />
+      </svg>
+      <span class="ros-logo-text" id="rosBrandTitle">晓柚ROS</span>
     </div>
-    <div class="persona-bar" role="tablist" aria-label="演示视角切换">
-      <span class="persona-label">评审视角：</span>
-      <button class="persona-btn active" data-persona="hq" onclick="switchPersona('hq')">WEB · 品牌总部</button>
-      <button class="persona-btn" data-persona="manager" onclick="switchPersona('manager')">WEB · 直营店长</button>
-      <button class="persona-btn" data-persona="dw" onclick="switchPersona('dw')">i店务 · 员工自购</button>
-      <button class="persona-btn" data-persona="admin" onclick="switchPersona('admin')">平台内部 Admin</button>
-    </div>
+    <nav class="ros-top-nav" id="rosTopNav">
+      <div class="ros-top-item" onclick="showToast('当前原型聚焦【设置 → AI 管理】')">首页</div>
+      <div class="ros-top-item" onclick="showToast('当前原型聚焦【设置 → AI 管理】')">营销</div>
+      <div class="ros-top-item" onclick="showToast('当前原型聚焦【设置 → AI 管理】')">商城</div>
+      <div class="ros-top-item" onclick="showToast('当前原型聚焦【设置 → AI 管理】')">订单</div>
+      <div class="ros-top-item" onclick="showToast('当前原型聚焦【设置 → AI 管理】')">会员</div>
+      <div class="ros-top-item" onclick="showToast('当前原型聚焦【设置 → AI 管理】')">导购</div>
+      <div class="ros-top-item" onclick="showToast('当前原型聚焦【设置 → AI 管理】')">数据</div>
+      <div class="ros-top-item" onclick="showToast('当前原型聚焦【设置 → AI 管理】')">分账</div>
+      <div class="ros-top-item" onclick="showToast('当前原型聚焦【设置 → AI 管理】')">财务</div>
+      <div class="ros-top-item active">设置</div>
+    </nav>
   </div>
-  <div class="header-right">
-    <div class="header-balance" id="headerBalanceBox">
-      <span id="headerPoolName">品牌总池余额</span>
-      <strong id="headerBalanceVal">1,284,650 点</strong>
-      <button class="link-btn warn" id="headerRechargeLink" onclick="openRechargeDialog('brand')">充值</button>
-    </div>
-    <div class="header-user">
-      <div class="avatar" id="userAvatar">总</div>
-      <span id="userNameLabel">林总（运营中心管理员）</span>
+
+  <div class="ros-header-right">
+    <button class="ros-hdr-btn" onclick="showToast('帮助中心：可查看 AI 算力计价与权限规则说明')">帮助中心</button>
+    <button class="ros-hdr-btn" id="msgCenterBtn" onclick="toggleMsgPopover()">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+      </svg>
+      <span>消息中心</span>
+      <span class="msg-badge" id="msgBadge">1</span>
+    </button>
+    <div class="ros-user">
+      <div class="ros-user-avatar" id="userAvatar">柚</div>
+      <span id="userNameLabel">超级管理员, 捷柚信息 ▾</span>
     </div>
   </div>
 </header>
 
+<!-- 消息中心站内预警弹窗（复用现网消息中心直达算力总览） -->
+<div class="msg-popover" id="msgPopover">
+  <div class="msg-pop-hd">
+    <span>消息中心（AI 算力预警）</span>
+    <button class="link-btn" onclick="toggleMsgPopover(false)">关闭</button>
+  </div>
+  <div class="msg-item" onclick="jumpFromAlert()">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+      <strong style="color:var(--danger);">AI 算力余额智能预警</strong>
+      <span style="font-size:11px;color:var(--text-muted);">刚刚</span>
+    </div>
+    <div style="color:var(--text-sub);line-height:1.5;">
+      按近 7 日日均消耗估算，【华东品牌运营中心 · 品牌总池】当前余额 <strong id="msgAlertBal">1,284,650</strong> 点，支持设置 &lt;7 天/&lt;3 天自动预警。点击直达「设置 → AI 管理 → 算力总览」。
+    </div>
+  </div>
+</div>
+
 <!-- ==================== 主框架 ==================== -->
-<div class="crm-shell">
-  <!-- 左侧菜单 224px -->
-  <aside class="crm-aside" id="sideNav"></aside>
+<div class="ros-shell">
+  <!-- 左侧菜单 224px（1:1 复刻截图「设置」两列分组结构） -->
+  <aside class="ros-aside" id="sideNav"></aside>
 
   <!-- 右侧主区 -->
-  <main class="crm-main">
-    <!-- 面包屑 48px -->
-    <div class="crm-breadcrumb">
-      <div class="bc-path" id="breadcrumbPath">
-        <span>AI 算力管理</span><span>/</span><span class="cur">算力总览与消耗看板</span>
+  <main class="ros-main">
+    <!-- 面包屑 48px（1:1 复刻截图标题+? + 右侧评审视角切换） -->
+    <div class="ros-breadcrumb">
+      <div class="bc-left">
+        <span class="bc-title" id="bcTitle">算力总览</span>
+        <span class="bc-help" id="bcHelp" data-tip="计价口径：1 元 = 1,000 点，点数永久有效，不支持现金退款或提现。余额耗尽仅暂停 AI 调用，不影响日常营销活动与基础系统。">?</span>
+        <span class="bc-crumb" id="bcCrumb">设置 / AI 管理 / 算力总览</span>
       </div>
-      <div style="font-size:12px;color:var(--text-muted);" id="breadcrumbMeta">
-        计价口径：1 元 = 1,000 点 ｜ 永久有效 · 不支持现金退款
+      <div class="persona-bar" role="tablist" aria-label="评审视角切换">
+        <span class="persona-lbl">评审视角：</span>
+        <button class="persona-btn active" data-persona="hq" onclick="switchPersona('hq')">WEB·品牌总部</button>
+        <button class="persona-btn" data-persona="manager" onclick="switchPersona('manager')">WEB·直营店长</button>
+        <button class="persona-btn" data-persona="dw" onclick="switchPersona('dw')">i店务·员工自购</button>
+        <button class="persona-btn" data-persona="admin" onclick="switchPersona('admin')">平台内部Admin</button>
       </div>
     </div>
 
-    <!-- 正文区 .router-view-inner -->
+    <!-- 内容容器 -->
     <div class="router-view-inner" id="pageContainer"></div>
   </main>
 </div>
@@ -438,7 +493,7 @@
 <div class="modal-mask" id="rechargeModal">
   <div class="crm-dialog">
     <div class="dialog-hd">
-      <span id="rechargeModalTitle">AI 算力充值（固定档位）</span>
+      <span>AI 算力充值（固定档位）</span>
       <button class="dialog-close" onclick="closeModal('rechargeModal')">&times;</button>
     </div>
     <div class="dialog-bd">
@@ -549,7 +604,7 @@
   </div>
 </div>
 
-<!-- ==================== 任务详情弹窗（多步重试/停止实扣展示） ==================== -->
+<!-- ==================== 任务详情弹窗 ==================== -->
 <div class="modal-mask" id="taskDetailModal">
   <div class="crm-dialog" style="width:520px;">
     <div class="dialog-hd">
@@ -566,7 +621,6 @@
 <div class="toast" id="toastBox"></div>
 
 <script>
-// ================= 全局模拟数据（贴合晓柚真实表结构与定案口径） =================
 const state = {
   persona: 'hq', // hq | manager | dw | admin
   page: 'overview',
@@ -600,7 +654,6 @@ const state = {
       { id: 'TP6', rmb: 500, pts: 500000 }
     ]
   },
-  // 四维选择器数据（复用 operation_area / operation_shop / company_role / company_account）
   dims: {
     area: [
       { id: 'A1', name: '华东一大区（上海/江苏）' },
@@ -631,7 +684,6 @@ const state = {
       { id: 'E913', name: '赵子昂', role: 'R4', roleName: '导购', shop: 'S304', shopName: '广州天环广场店', area: 'A2' }
     ]
   },
-  // 2 层规则：允许范围 + 排除名单（排除名单 > 允许范围）
   allowScope: { area: ['A1', 'A2'], shop: [], role: ['R1', 'R3'], staff: [] },
   excludeScope: { area: [], shop: ['S303'], role: [], staff: ['E913'] },
   allowDimTab: 'area',
@@ -642,25 +694,21 @@ const state = {
     { roleId: 'R3', roleName: '店长', dayLimit: 5000, monthLimit: 100000, note: '' },
     { roleId: 'R4', roleName: '导购', dayLimit: 2000, monthLimit: 30000, note: '超额自动顺延扣门店/个人池' }
   ],
-  // 对外逻辑模型 <-> Admin 底层物理模型映射
   logicalModels: [
     {
       code: 'model_a_fast', name: '模型 A · 晓柚极速版', tierTag: '低耗快响',
-      desc: '适合导购企微话术润色、快捷摘要等高频短文本场景',
       allowedModules: ['导购私域工具', '基础文本辅助'],
       primary: 'qwen-flash-2026 (阿里云通道)', fallback: 'deepseek-chat (火山引擎通道)',
       markup: 1.5, maxTokens: 2048, scope: 'all', cacheHitRate: '68.4%', enabled: true
     },
     {
       code: 'model_b_std', name: '模型 B · 晓柚主力版', tierTag: '均衡稳定',
-      desc: '适合经营分析、会员/画布解读等综合推理场景',
       allowedModules: ['导购私域工具', '营销画布 2.0', '会员旅程 2.0'],
       primary: 'deepseek-v3.2 (火山引擎通道)', fallback: 'qwen-max-latest (阿里云通道)',
       markup: 1.5, maxTokens: 4096, scope: 'all', cacheHitRate: '54.2%', enabled: true
     },
     {
       code: 'model_c_pro', name: '模型 C · 晓柚深度思考版', tierTag: '高质推理',
-      desc: '适合跨画布复杂营销策略与大促方案深度推演',
       allowedModules: ['营销画布 2.0', '会员旅程 2.0'],
       primary: 'gemini-2.5-pro (Vertex通道)', fallback: 'deepseek-r1 (火山引擎通道)',
       markup: 1.6, maxTokens: 8192, scope: 'all', cacheHitRate: '41.0%', enabled: true
@@ -670,7 +718,6 @@ const state = {
     { id: 'AUD-20261229-02', time: '2026-12-29 18:20', operator: 'admin_zhang', model: '模型 A · 晓柚极速版', before: 'qwen-turbo-2025 (1.5x)', after: 'qwen-flash-2026 (1.5x)', scope: '全网生效', reason: '新版延迟降低 30% 且底价下降' },
     { id: 'AUD-20261225-01', time: '2026-12-25 14:05', operator: 'admin_li', model: '模型 B · 晓柚主力版', before: 'deepseek-v3.0 (1.5x)', after: 'deepseek-v3.2 (1.5x)', scope: '全网生效', reason: '升级主力版本提升分析准确度' }
   ],
-  // 动态功能注册表（首批预置：导购话术润色；其余定时/C端模块预留动态挂载）
   features: [
     { code: 'guide_script_polish', module: '导购私域工具', name: '导购话术润色（首批预置）', trigger: 'B端人工', billing: '轻量 Redis 软预扣', selectedModel: 'model_a_fast', enabled: true },
     { code: 'canvas_ai_advice', module: '营销画布 2.0', name: '画布 AI 结论生成（待挂载扩展）', trigger: 'B端人工', billing: '重任务预扣结算', selectedModel: 'model_b_std', enabled: true }
@@ -679,16 +726,10 @@ const state = {
     { code: 'cron_canvas_daily', module: '营销画布 2.0', name: '画布 AI 结论定时刷新（示例占位 · 具体项按注册表挂载）', cycle: '每日 07:30', enabled: false, confirmedAt: '' },
     { code: 'cron_lifecycle_daily', module: '会员旅程 2.0', name: '全景看板 AI 洞察定时刷新（示例占位 · 具体项按注册表挂载）', cycle: '每日 08:00', enabled: false, confirmedAt: '' }
   ],
-  cEndGuard: {
-    enabled: true,
-    dailyPerMember: 5,
-    monthlyPerMember: 60,
-    dailyBudgetCap: 50000
-  },
-  // 统一账单任务样本
-  billRange: '12h', // 12h | today | 7d | over90d
-  billTab: 'summary', // summary | detail
-  summaryDim: 'shop', // day | shop | staff | module
+  cEndGuard: { dailyPerMember: 5, monthlyPerMember: 60, dailyBudgetCap: 50000 },
+  billRange: '12h',
+  billTab: 'summary',
+  summaryDim: 'shop',
   dashDim: 'shop',
   bills: [
     {
@@ -743,7 +784,6 @@ const state = {
     { date: '2026-09-23', openBal: 896700, inPts: 0, outPts: 35500, closeBal: 861200, calls: 5912 },
     { date: '2026-09-22', openBal: 938900, inPts: 0, outPts: 42200, closeBal: 896700, calls: 7035 }
   ],
-  // 角色权限预览状态（对应 SysSetting/Role/Comps/Edit.vue）
   roleActions: {
     hq: ['ai_brand_pool_view', 'ai_brand_pool_recharge', 'ai_shop_pool_view', 'ai_permission_quota_manage', 'ai_module_model_config', 'ai_bill_export', 'dw_ai_personal_wallet'],
     manager: ['ai_shop_pool_view', 'ai_shop_pool_recharge', 'ai_bill_export', 'dw_ai_personal_wallet', 'dw_ai_shop_wallet'],
@@ -751,9 +791,9 @@ const state = {
   },
   selectedRolePreview: 'manager',
   fxRates: [
-    { date: '2026-12-30', usd: 10, rmb: 71.80, rate: 7.180, source: '自动采集报价', status: '正常', operator: 'SYSTEM' },
-    { date: '2026-12-29', usd: 10, rmb: 71.60, rate: 7.160, source: '自动采集报价', status: '正常', operator: 'SYSTEM' },
-    { date: '2026-12-28', usd: 10, rmb: 71.60, rate: 7.160, source: '采集失败-7日内沿用', status: '告警沿用', operator: 'SYSTEM' }
+    { date: '2026-12-30', usd: 10, rmb: 71.80, rate: 7.180, source: '自动采集报价', status: '正常' },
+    { date: '2026-12-29', usd: 10, rmb: 71.60, rate: 7.160, source: '自动采集报价', status: '正常' },
+    { date: '2026-12-28', usd: 10, rmb: 71.60, rate: 7.160, source: '采集失败-7日内沿用', status: '告警沿用' }
   ],
   pendingCosts: [
     { taskId: 'TSK-20261228-8821', op: '华东品牌运营中心', logical: '模型 C', physical: 'gemini-2.5-pro', preholdPts: 150, hours: 28, level: '超 24h 提醒' },
@@ -776,44 +816,35 @@ function showToast(msg) {
 }
 function openModal(id) { document.getElementById(id).classList.add('show'); }
 function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+function toggleMsgPopover(force) {
+  const el = document.getElementById('msgPopover');
+  document.getElementById('msgAlertBal').textContent = fmt(state.wallets.brand.balance);
+  if (typeof force === 'boolean') el.classList.toggle('show', force);
+  else el.classList.toggle('show');
+}
+function jumpFromAlert() {
+  toggleMsgPopover(false);
+  if (state.persona !== 'hq') switchPersona('hq');
+  else switchPage('overview');
+  showToast('已从「消息中心」直达 设置 → AI 管理 → 算力总览');
+}
 
-// ================= 菜单与视角配置 =================
-const MENUS = {
-  hq: [
-    { group: 'AI 算力管理（品牌总池）', items: [
-      { id: 'overview', label: '算力总览与四维看板' },
-      { id: 'bills', label: '统一账单（12h / 90天）' },
-      { id: 'policy', label: '权限范围与配额管理' },
-      { id: 'features', label: '板块模型、定时与C端护栏' }
-    ]},
-    { group: '系统设置 · 现有能力对接', items: [
-      { id: 'role_perm', label: '角色管理 → 角色权限', badge: '现网' }
-    ]}
-  ],
-  manager: [
-    { group: 'AI 算力管理（门店视角）', items: [
-      { id: 'overview', label: '本店自购池与消耗排行' },
-      { id: 'bills', label: '本店账单（12h / 90天）' }
-    ]}
-  ],
-  dw: [
-    { group: 'i店务小程序（mp_dw）', items: [
-      { id: 'dw_home', label: '个人中心 · AI 额度中心', badge: '移动端' }
-    ]}
-  ],
-  admin: [
-    { group: '平台内部 Admin 治理台', items: [
-      { id: 'admin_models', label: '模型切换平台 & 倍率', badge: '核心' },
-      { id: 'admin_tiers', label: '固定充值档位 & 对公入账' },
-      { id: 'admin_fx', label: '外币折算率 & 费用待查' }
-    ]}
-  ]
+// ================= 1:1 左侧「设置」两列分组菜单渲染 =================
+const ICONS = {
+  staff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="12" cy="10" r="2.5"/><path d="M8 17c.8-2 2.2-3 4-3s3.2 1 4 3"/></svg>',
+  shop:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M9 20v-6h6v6"/></svg>',
+  msg:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 6a8.5 8.5 0 0 1 0 12"/></svg>',
+  acct:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/><circle cx="9" cy="14.5" r="1.2"/></svg>',
+  ai:    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4L12 3z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg>',
+  log:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>'
 };
 
 function switchPersona(p) {
   state.persona = p;
   document.querySelectorAll('.persona-btn').forEach(b => b.classList.toggle('active', b.dataset.persona === p));
-  state.page = MENUS[p][0].items[0].id;
+  if (p === 'hq' || p === 'manager') state.page = 'overview';
+  else if (p === 'dw') state.page = 'dw_home';
+  else state.page = 'admin_models';
   renderHeader();
   renderSideNav();
   renderPage();
@@ -826,63 +857,138 @@ function switchPage(pageId) {
 }
 
 function renderHeader() {
-  const balBox = document.getElementById('headerBalanceBox');
-  const poolName = document.getElementById('headerPoolName');
-  const balVal = document.getElementById('headerBalanceVal');
-  const recLink = document.getElementById('headerRechargeLink');
-  const av = document.getElementById('userAvatar');
-  const un = document.getElementById('userNameLabel');
-  const ls = document.getElementById('logoScope');
+  const brandTitle = document.getElementById('rosBrandTitle');
+  const topNav = document.getElementById('rosTopNav');
+  const userLbl = document.getElementById('userNameLabel');
+  const msgBtn = document.getElementById('msgCenterBtn');
 
-  if (state.persona === 'hq') {
-    ls.textContent = '· AI 算力管理';
-    balBox.classList.remove('hidden');
-    poolName.textContent = '品牌总池余额';
-    balVal.textContent = fmt(state.wallets.brand.balance) + ' 点';
-    recLink.classList.remove('hidden');
-    recLink.onclick = () => openRechargeDialog('brand');
-    av.textContent = '林'; un.textContent = '林总（运营中心管理员）';
-  } else if (state.persona === 'manager') {
-    ls.textContent = '· 门店视角';
-    balBox.classList.remove('hidden');
-    poolName.textContent = '南京西路直营店池';
-    balVal.textContent = fmt(state.wallets.shop.balance) + ' 点';
-    recLink.classList.remove('hidden');
-    recLink.onclick = () => openRechargeDialog('shop');
-    av.textContent = '周'; un.textContent = '周明远（直营店长 · 不可看品牌总池）';
-  } else if (state.persona === 'dw') {
-    ls.textContent = '· i店务小程序';
-    balBox.classList.remove('hidden');
-    poolName.textContent = '个人自购池余额';
-    balVal.textContent = fmt(state.wallets.personal.balance) + ' 点';
-    recLink.classList.add('hidden');
-    av.textContent = '陈'; un.textContent = '陈晓雪（导购 · 不可看公司总池）';
+  if (state.persona === 'admin') {
+    brandTitle.textContent = '晓柚 Admin';
+    topNav.innerHTML = `<div class="ros-top-item active">平台 AI 治理台</div>`;
+    userLbl.textContent = '平台超管（可见底价与倍率） ▾';
+    msgBtn.classList.add('hidden');
   } else {
-    ls.textContent = '· 平台内部 Admin';
-    balBox.classList.add('hidden');
-    av.textContent = 'A'; un.textContent = '平台超管（可见底价与加价倍率）';
+    brandTitle.textContent = '晓柚ROS';
+    topNav.innerHTML = `
+      <div class="ros-top-item" onclick="showToast('当前原型聚焦【设置 → AI 管理】')">首页</div>
+      <div class="ros-top-item" onclick="showToast('当前原型聚焦【设置 → AI 管理】')">营销</div>
+      <div class="ros-top-item" onclick="showToast('当前原型聚焦【设置 → AI 管理】')">商城</div>
+      <div class="ros-top-item" onclick="showToast('当前原型聚焦【设置 → AI 管理】')">订单</div>
+      <div class="ros-top-item" onclick="showToast('当前原型聚焦【设置 → AI 管理】')">会员</div>
+      <div class="ros-top-item" onclick="showToast('当前原型聚焦【设置 → AI 管理】')">导购</div>
+      <div class="ros-top-item" onclick="showToast('当前原型聚焦【设置 → AI 管理】')">数据</div>
+      <div class="ros-top-item" onclick="showToast('当前原型聚焦【设置 → AI 管理】')">分账</div>
+      <div class="ros-top-item" onclick="showToast('当前原型聚焦【设置 → AI 管理】')">财务</div>
+      <div class="ros-top-item active">设置</div>
+    `;
+    msgBtn.classList.remove('hidden');
+    if (state.persona === 'hq') userLbl.textContent = '超级管理员, 捷柚信息 ▾';
+    else if (state.persona === 'manager') userLbl.textContent = '周明远（直营店长） ▾';
+    else userLbl.textContent = '陈晓雪（导购 · i店务） ▾';
   }
 }
 
 function renderSideNav() {
   const nav = document.getElementById('sideNav');
-  const groups = MENUS[state.persona];
-  nav.innerHTML = groups.map(g => `
-    <div class="menu-group-title">${g.group}</div>
-    ${g.items.map(it => `
-      <div class="menu-item ${state.page === it.id ? 'active' : ''}" onclick="switchPage('${it.id}')">
-        <span>${it.label}</span>
-        ${it.badge ? `<span class="menu-badge">${it.badge}</span>` : ''}
+  if (state.persona === 'admin') {
+    const items = [
+      { id: 'admin_models', label: '模型切换平台 & 倍率' },
+      { id: 'admin_tiers', label: '固定充值档位 & 对公入账' },
+      { id: 'admin_fx', label: '外币折算率 & 费用待查' }
+    ];
+    nav.innerHTML = `
+      <div style="padding:10px 20px 6px;font-size:12px;color:var(--text-muted);">内部 Admin 治理菜单</div>
+      ${items.map(it => `<div class="admin-nav-item ${state.page===it.id?'active':''}" onclick="switchPage('${it.id}')">${it.label}</div>`).join('')}
+    `;
+    return;
+  }
+
+  if (state.persona === 'dw') {
+    nav.innerHTML = `
+      <div class="aside-group highlight-group">
+        <div class="aside-group-title">${ICONS.ai}<span>i店务小程序（mp_dw）</span></div>
+        <div style="font-size:12px;color:var(--text-muted);line-height:1.7;">
+          路径：底部「个人中心」→「我的 AI 额度」<br/>
+          权限键：<code style="font-size:11px;">dw_ai_personal_wallet</code><br/>
+          支持员工自行购买个人固定档位额度，并严格隔离公司总池余额。
+        </div>
       </div>
-    `).join('')}
-  `).join('');
+    `;
+    return;
+  }
+
+  const isMgr = state.persona === 'manager';
+  const aiLinks = isMgr
+    ? [
+        { id: 'overview', label: '算力总览' },
+        { id: 'bills', label: '消耗账单' }
+      ]
+    : [
+        { id: 'overview', label: '算力总览' },
+        { id: 'bills', label: '消耗账单' },
+        { id: 'policy', label: '权限与配额' },
+        { id: 'features', label: '模型与功能' }
+      ];
+
+  nav.innerHTML = `
+    <div class="aside-group">
+      <div class="aside-group-title">${ICONS.staff}<span>员工管理</span></div>
+      <div class="aside-grid">
+        <span class="aside-link muted" onclick="showToast('现有页面：员工列表（支持同步离职停用自动失效）')">员工列表</span>
+        <span class="aside-link ${state.page==='role_perm'?'active':''}" onclick="switchPage('role_perm')">角色管理</span>
+        <span class="aside-link muted" onclick="showToast('现有页面：会员关怀')">会员关怀</span>
+        <span class="aside-link muted" onclick="showToast('现有页面：许可账号管理')">许可账号管理</span>
+      </div>
+    </div>
+    <div class="aside-group">
+      <div class="aside-group-title">${ICONS.shop}<span>店铺管理</span></div>
+      <div class="aside-grid">
+        <span class="aside-link muted" onclick="showToast('现有页面：店铺列表（含直营/加盟/联营属性）')">店铺列表</span>
+        <span class="aside-link muted" onclick="showToast('现有页面：店铺设置')">店铺设置</span>
+        <span class="aside-link muted" onclick="showToast('现有页面：店铺标签')">店铺标签</span>
+        <span class="aside-link muted" onclick="showToast('现有页面：指标管理')">指标管理</span>
+      </div>
+    </div>
+    <div class="aside-group">
+      <div class="aside-group-title">${ICONS.msg}<span>通知设置</span></div>
+      <div class="aside-grid">
+        <span class="aside-link muted" onclick="showToast('现有页面：短信管理（同类消耗型资源）')">短信管理</span>
+        <span class="aside-link muted" onclick="showToast('现有页面：消息通知管理')">消息通知管理</span>
+        <span class="aside-link muted" onclick="showToast('现有页面：模版管理')">模版管理</span>
+        <span class="aside-link muted" onclick="showToast('现有页面：公告列表')">公告列表</span>
+      </div>
+    </div>
+    <div class="aside-group">
+      <div class="aside-group-title">${ICONS.acct}<span>账户管理</span></div>
+      <div class="aside-grid">
+        <span class="aside-link muted" onclick="showToast('现有页面：公司账户管理')">公司账户管理</span>
+        <span class="aside-link muted" onclick="showToast('现有页面：支付设置')">支付设置</span>
+        <span class="aside-link muted" onclick="showToast('现有页面：微信红包')">微信红包</span>
+        <span class="aside-link muted" onclick="showToast('现有页面：结算账号')">结算账号</span>
+      </div>
+    </div>
+    <div class="aside-group highlight-group">
+      <div class="aside-group-title">${ICONS.ai}<span>AI 管理</span><span class="aside-new-dot">新增</span></div>
+      <div class="aside-grid">
+        ${aiLinks.map(it => `<span class="aside-link ${state.page===it.id?'active':''}" onclick="switchPage('${it.id}')">${it.label}</span>`).join('')}
+      </div>
+    </div>
+    <div class="aside-group">
+      <div class="aside-group-title">${ICONS.log}<span>系统日志</span></div>
+      <div class="aside-grid">
+        <span class="aside-link muted" onclick="showToast('现有页面：操作日志')">操作日志</span>
+        <span class="aside-link muted" onclick="showToast('现有页面：导入记录')">导入记录</span>
+      </div>
+    </div>
+  `;
 }
 
-function setBreadcrumb(parent, cur) {
-  document.getElementById('breadcrumbPath').innerHTML = `<span>${parent}</span><span>/</span><span class="cur">${cur}</span>`;
+function setHeaderMeta(title, crumb, tip) {
+  document.getElementById('bcTitle').textContent = title;
+  document.getElementById('bcCrumb').textContent = crumb;
+  document.getElementById('bcHelp').setAttribute('data-tip', tip);
 }
 
-// ================= 页面渲染分发 =================
 function renderPage() {
   const c = document.getElementById('pageContainer');
   if (state.page === 'overview') renderOverview(c);
@@ -896,12 +1002,16 @@ function renderPage() {
   else if (state.page === 'admin_fx') renderAdminFx(c);
 }
 
-// ================= 页面 1：算力总览与四维消耗看板 =================
+// ================= 页面 1：算力总览与四维看板 =================
 function renderOverview(c) {
   const isMgr = state.persona === 'manager';
   const w = isMgr ? state.wallets.shop : state.wallets.brand;
   const estDays = Math.floor(w.balance / Math.max(1, w.dailyAvg));
-  setBreadcrumb('AI 算力管理', isMgr ? '本店自购池与消耗排行' : '算力总览与四维消耗看板');
+  setHeaderMeta(
+    isMgr ? '算力总览（本店自购池）' : '算力总览',
+    isMgr ? '设置 / AI 管理 / 算力总览（门店视角）' : '设置 / AI 管理 / 算力总览',
+    '计价口径：1 元 = 1,000 点，点数永久有效、不支持现金退款。余额耗尽仅暂停 AI 调用，不影响既有营销活动与基础系统。'
+  );
 
   const dashRows = {
     shop: [
@@ -931,59 +1041,56 @@ function renderOverview(c) {
       { name: '2026-12-30（至今）', calls: 4120, pts: 15800, share: '-' }
     ]
   };
-  const activeRows = isMgr
-    ? dashRows.staff.filter(r => r.name.includes('南京西路直营店'))
-    : dashRows[state.dashDim];
-
+  const activeRows = isMgr ? dashRows.staff.filter(r => r.name.includes('南京西路直营店')) : dashRows[state.dashDim];
   const maxPts = Math.max(...dashRows.trend.map(t => t.pts));
 
   c.innerHTML = `
-    ${isMgr ? `<div class="notice-bar info"><span>当前为【直营店长】数据视角：仅展示您管辖的<strong>南京西路直营店</strong>独立自购池及本店导购消耗，已自动隔离品牌总池财务余额与他店数据。</span></div>` : ''}
+    ${isMgr ? `<div class="notice-bar info"><span>当前为【直营店长】视角：仅展示您管辖的<strong>南京西路直营店</strong>独立自购池及本店导购消耗，已隔离品牌总池财务余额与他店数据。</span></div>` : ''}
     <div class="view-block">
       <div class="block-head">
-        <div class="block-title">${w.name} <span class="block-sub">纯总池管理 · 无席位限制 · 永久有效</span></div>
+        <div class="block-title">${w.name} <span class="block-sub">纯总池管理 · 无席位限制 · 1 元 = 1,000 点</span></div>
         <div style="display:flex;gap:10px;">
-          <button class="btn btn-primary" onclick="openRechargeDialog('${isMgr ? 'shop' : 'brand'}')">立即充值（固定档位）</button>
-          <button class="btn btn-plain" onclick="switchPage('bills')">查看统一账单</button>
+          <button class="btn btn-plain" onclick="switchPage('bills')">消耗账单</button>
+          <button class="btn btn-primary" onclick="openRechargeDialog('${isMgr ? 'shop' : 'brand'}')">立即充值</button>
         </div>
       </div>
       <div class="kpi-grid">
         <div class="kpi-card">
-          <div class="kpi-label"><span>当前可用点数</span><span class="tag tag-ok">正常</span></div>
+          <div class="kpi-label"><span>当前可用点数</span><span class="dot-on" style="color:var(--success);font-size:12px;">正常</span></div>
           <div class="kpi-val brand">${fmt(w.balance)} <span style="font-size:13px;font-weight:400;color:var(--text-muted)">点</span></div>
-          <div class="kpi-meta"><span>余额耗尽仅暂停 AI，不影响营销活动与基础系统</span></div>
+          <div class="kpi-meta">永久有效 · 余额耗尽仅暂停 AI 不影响活动</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-label"><span>预计可用天数（智能预警）</span><span class="tag ${estDays < 7 ? 'tag-err' : 'tag-info'}">${estDays < 7 ? '低于7天预警' : '充裕'}</span></div>
+          <div class="kpi-label"><span>预计可用天数（预警）</span><span class="tag ${estDays < 7 ? 'tag-err' : 'tag-info'}">${estDays < 7 ? '低于7天' : '充裕'}</span></div>
           <div class="kpi-val">约 ${estDays} 天</div>
-          <div class="kpi-meta"><span>按近 7 日日均消耗 ${fmt(w.dailyAvg)} 点估算</span></div>
+          <div class="kpi-meta">近 7 日日均消耗 ${fmt(w.dailyAvg)} 点 · 推送至顶栏消息中心</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-label"><span>累计入账点数</span></div>
           <div class="kpi-val">${fmt(w.totalIn)}</div>
-          <div class="kpi-meta"><span>含线上固定档位充值与对公入账</span></div>
+          <div class="kpi-meta">固定档位线上充值 + 线下对公人工入账</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-label"><span>累计已结算消耗</span></div>
           <div class="kpi-val">${fmt(w.totalOut)}</div>
-          <div class="kpi-meta"><span>不含失败 0 点与纯查看缓存命中</span></div>
+          <div class="kpi-meta">不含失败 0 点与缓存命中查看</div>
         </div>
       </div>
       <div class="toolbar" style="margin-bottom:0;padding-top:12px;border-top:1px solid var(--border);">
-        <span class="ctrl-label">余额预警设置：</span>
-        <span style="font-size:13px;color:var(--text-sub);">固定余额低于</span>
+        <span class="ctrl-label">余额预警规则：</span>
+        <span style="font-size:13px;color:var(--text-sub);">余额低于</span>
         <input class="ctrl-input" style="width:120px;" type="number" id="alertThresholdInput" value="${w.alertThreshold}" />
-        <span style="font-size:13px;color:var(--text-sub);">点时推送；且</span>
+        <span style="font-size:13px;color:var(--text-sub);">点时提醒；且</span>
         <label style="display:inline-flex;align-items:center;gap:4px;font-size:13px;"><input type="checkbox" ${w.alert7d ? 'checked' : ''} id="al7d"/> 预计可用 &lt; 7 天预警</label>
         <label style="display:inline-flex;align-items:center;gap:4px;font-size:13px;"><input type="checkbox" ${w.alert3d ? 'checked' : ''} id="al3d"/> 预计可用 &lt; 3 天预警</label>
         <button class="btn btn-plain" onclick="saveAlertSetting('${isMgr ? 'shop' : 'brand'}')">保存预警</button>
-        <span style="margin-left:auto;font-size:12px;color:var(--text-muted);">无透支授信，余额 ≤ 0 即拦截新调用</span>
+        <span style="margin-left:auto;font-size:12px;color:var(--text-muted);">不做透支授信，余额 ≤ 0 拦截新调用</span>
       </div>
     </div>
 
     <div class="view-block">
       <div class="block-head">
-        <div class="block-title">四维消耗看板 <span class="block-sub">独立消耗分析 · 不接入营销画布 ROI</span></div>
+        <div class="block-title">四维消耗看板 <span class="block-sub">独立分析 · 不接入营销画布 ROI</span></div>
         <div style="display:flex;gap:8px;">
           ${!isMgr ? `
             <button class="btn ${state.dashDim === 'shop' ? 'btn-plain' : 'btn-default'}" onclick="state.dashDim='shop';renderPage()">按门店</button>
@@ -1035,51 +1142,43 @@ function renderOverview(c) {
 }
 
 function saveAlertSetting(pool) {
-  const val = parseInt(document.getElementById('alertThresholdInput').value, 10) || 0;
-  state.wallets[pool].alertThreshold = val;
+  state.wallets[pool].alertThreshold = parseInt(document.getElementById('alertThresholdInput').value, 10) || 0;
   state.wallets[pool].alert7d = document.getElementById('al7d').checked;
   state.wallets[pool].alert3d = document.getElementById('al3d').checked;
-  showToast('余额预警规则已保存，将在命中阈值时自动推送管理员');
+  showToast('余额预警规则已保存，命中时将自动推送至右上角消息中心');
 }
 
-// ================= 页面 2：统一账单（近 12 小时默认 · 90 天冷热分层） =================
+// ================= 页面 2：消耗账单（近 12 小时默认 · 90 天冷热） =================
 function renderBills(c) {
   const isMgr = state.persona === 'manager';
   const isOver90 = state.billRange === 'over90d';
-  setBreadcrumb('AI 算力管理', isMgr ? '本店账单（12h / 90天）' : '统一账单（12h / 90天）');
+  setHeaderMeta(
+    '消耗账单',
+    isMgr ? '设置 / AI 管理 / 消耗账单（门店视角）' : '设置 / AI 管理 / 消耗账单',
+    '默认近 12 小时，单次筛选 ≤ 31 天；90 天内可查逐任务明细（原位更新），超过 90 天仅可查每日总消耗汇总。'
+  );
 
-  const visibleBills = state.bills.filter(b => {
-    if (isMgr) return b.shopId === 'S301' && b.poolType !== 'personal';
-    return b.poolType !== 'personal'; // 总部不混入员工个人自购流水
-  });
-
+  const visibleBills = state.bills.filter(b => isMgr ? (b.shopId === 'S301' && b.poolType !== 'personal') : b.poolType !== 'personal');
   const periodOut = visibleBills.reduce((s, b) => s + Math.abs(b.points), 0);
   const w = isMgr ? state.wallets.shop : state.wallets.brand;
   const openBal = w.balance + periodOut;
 
   c.innerHTML = `
     <div class="view-block">
-      <div class="block-head">
-        <div class="block-title">统一账单 <span class="block-sub">默认近 12 小时 · 单次 ≤ 31 天 · 90 天内查逐任务明细，超 90 天仅查每日总消耗</span></div>
-        <div style="display:flex;gap:10px;">
-          <button class="btn btn-default" onclick="showToast('已提交异步导出任务（上限 5 万条，Excel 首行自动附带本期期初/入账/消耗/期末平账汇总，零底价倍率字段）')">异步导出 Excel</button>
-        </div>
-      </div>
-
-      <!-- 时间窗口选择器 -->
       <div class="toolbar">
         <span class="ctrl-label">本期区间：</span>
         <button class="btn ${state.billRange === '12h' ? 'btn-plain' : 'btn-default'}" onclick="state.billRange='12h';renderPage()">近 12 小时（默认）</button>
         <button class="btn ${state.billRange === 'today' ? 'btn-plain' : 'btn-default'}" onclick="state.billRange='today';renderPage()">今天</button>
         <button class="btn ${state.billRange === '7d' ? 'btn-plain' : 'btn-default'}" onclick="state.billRange='7d';renderPage()">近 7 天</button>
-        <button class="btn ${state.billRange === 'over90d' ? 'btn-plain' : 'btn-default'}" onclick="state.billRange='over90d';state.billTab='summary';renderPage()">90 天前历史（冷汇总）</button>
+        <button class="btn ${state.billRange === 'over90d' ? 'btn-plain' : 'btn-default'}" onclick="state.billRange='over90d';state.billTab='summary';renderPage()">90 天前历史（日汇总）</button>
         <div class="toolbar-right">
-          <input class="ctrl-input" style="width:190px;" placeholder="搜索任务编号 / 员工姓名" id="billSearchInput" />
-          <button class="btn btn-plain" onclick="showToast('已按当前条件刷新账单')">查询</button>
+          <input class="ctrl-input" style="width:180px;" placeholder="任务编号 / 员工姓名" />
+          <button class="btn btn-plain" onclick="showToast('已按当前条件刷新账单')">搜索</button>
+          <button class="btn btn-default" onclick="state.billRange='12h';renderPage()">重置</button>
+          <button class="btn btn-plain" onclick="showToast('已提交异步导出任务（上限 5 万条，Excel 首行自动附带本期期初/入账/消耗/期末平账汇总，零底价倍率）')">导出账单</button>
         </div>
       </div>
 
-      <!-- 顶部本期平账汇总条（单位：点，导出首行） -->
       <div class="summary-strip">
         <div class="summary-cell"><div class="sl">本期期初余额（点）</div><div class="sv">${fmt(isOver90 ? 938900 : openBal)}</div></div>
         <div class="summary-cell"><div class="sl">本期入账（点）</div><div class="sv" style="color:var(--success)">+${fmt(isOver90 ? 500000 : 0)}</div></div>
@@ -1089,26 +1188,17 @@ function renderBills(c) {
 
       ${isOver90 ? `
         <div class="notice-bar">
-          <span>当前所选日期已超过 90 天热数据保留期：前台仅展示<strong>每天的总消耗汇总情况</strong>及平账数据，不再展示逐条任务明细（后台完整底账已按月冷存归档）。</span>
+          <span>所选时间已超过 90 天热数据保留期：前台仅展示<strong>每天的总消耗情况</strong>及平账数据，不再展示逐条任务明细（后台底账已按月归档冷存）。</span>
         </div>
         <div class="table-wrap">
           <table class="crm-table">
             <thead>
-              <tr>
-                <th>日期</th>
-                <th class="num">当日总调用次数</th>
-                <th class="num">期初余额（点）</th>
-                <th class="num">当日入账（点）</th>
-                <th class="num">当日总消耗（点）</th>
-                <th class="num">期末余额（点）</th>
-              </tr>
+              <tr><th>日期</th><th class="num">当日总调用次数</th><th class="num">期初余额（点）</th><th class="num">当日入账（点）</th><th class="num">当日总消耗（点）</th><th class="num">期末余额（点）</th></tr>
             </thead>
             <tbody>
               ${state.dailyOver90Archive.map(d => `
                 <tr>
-                  <td>${d.date}</td>
-                  <td class="num">${fmt(d.calls)}</td>
-                  <td class="num">${fmt(d.openBal)}</td>
+                  <td>${d.date}</td><td class="num">${fmt(d.calls)}</td><td class="num">${fmt(d.openBal)}</td>
                   <td class="num" style="color:var(--success)">+${fmt(d.inPts)}</td>
                   <td class="num" style="color:var(--brand)">-${fmt(d.outPts)}</td>
                   <td class="num"><strong>${fmt(d.closeBal)}</strong></td>
@@ -1129,27 +1219,16 @@ function renderBills(c) {
             <button class="btn ${state.summaryDim === 'shop' ? 'btn-plain' : 'btn-default'}" onclick="state.summaryDim='shop';renderPage()">按门店</button>
             <button class="btn ${state.summaryDim === 'staff' ? 'btn-plain' : 'btn-default'}" onclick="state.summaryDim='staff';renderPage()">按员工</button>
             <button class="btn ${state.summaryDim === 'module' ? 'btn-plain' : 'btn-default'}" onclick="state.summaryDim='module';renderPage()">按板块</button>
-            <span style="font-size:12px;color:var(--text-muted);">海量调用场景下避免首屏被数万条话术刷屏，点击行可直接下钻明细</span>
           </div>
           <div class="table-wrap">
             <table class="crm-table">
-              <thead>
-                <tr>
-                  <th>汇总对象</th>
-                  <th>扣款资金池</th>
-                  <th class="num">任务数</th>
-                  <th class="num">已结算消耗（点）</th>
-                  <th style="width:120px;">操作</th>
-                </tr>
-              </thead>
+              <thead><tr><th>汇总对象</th><th>扣款资金池</th><th class="num">任务数</th><th class="num">已结算消耗（点）</th><th style="width:120px;">操作</th></tr></thead>
               <tbody>
                 ${buildBillSummary(visibleBills, state.summaryDim).map(row => `
                   <tr>
-                    <td>${row.label}</td>
-                    <td>${row.pool}</td>
-                    <td class="num">${row.count}</td>
+                    <td>${row.label}</td><td>${row.pool}</td><td class="num">${row.count}</td>
                     <td class="num"><strong style="color:var(--brand)">-${fmt(row.pts)}</strong></td>
-                    <td><button class="link-btn" onclick="state.billTab='detail';renderPage()">查看逐任务明细</button></td>
+                    <td><button class="link-btn" onclick="state.billTab='detail';renderPage()">下钻明细</button></td>
                   </tr>
                 `).join('')}
               </tbody>
@@ -1159,16 +1238,7 @@ function renderBills(c) {
           <div class="table-wrap">
             <table class="crm-table">
               <thead>
-                <tr>
-                  <th>时间</th>
-                  <th>任务编号</th>
-                  <th>功能 / 对外模型</th>
-                  <th>门店 / 操作人</th>
-                  <th>扣款资金池</th>
-                  <th>状态</th>
-                  <th class="num">点数变动</th>
-                  <th style="width:90px;">详情</th>
-                </tr>
+                <tr><th>时间</th><th>任务编号</th><th>功能 / 对外模型</th><th>门店 / 操作人</th><th>扣款资金池</th><th>状态</th><th class="num">点数变动</th><th style="width:90px;">操作</th></tr>
               </thead>
               <tbody>
                 ${visibleBills.map(b => `
@@ -1186,8 +1256,12 @@ function renderBills(c) {
               </tbody>
             </table>
             <div class="table-pager">
-              <span>共 ${visibleBills.length} 条记录（游标分页 · 每页 20 条 · 不展示预扣/释放中间流水）</span>
-              <div class="pager-btns"><button class="pager-btn active">1</button></div>
+              <span>共 ${visibleBills.length} 条</span>
+              <button class="pager-btn">&lt;</button>
+              <button class="pager-btn active">1</button>
+              <button class="pager-btn">&gt;</button>
+              <select class="ctrl-select" style="height:28px;font-size:12px;"><option>20条/页</option></select>
+              <span>前往</span><input class="ctrl-input" style="width:42px;height:28px;text-align:center;" value="1"/><span>页</span>
             </div>
           </div>
         `}
@@ -1201,18 +1275,15 @@ function buildBillSummary(list, dim) {
   list.forEach(b => {
     const k = dim === 'shop' ? b.shopName : (dim === 'staff' ? `${b.staffName}（${b.shopName}）` : `${b.module} / ${b.feature}`);
     if (!map[k]) map[k] = { label: k, pool: b.poolName, count: 0, pts: 0 };
-    map[k].count += 1;
-    map[k].pts += Math.abs(b.points);
+    map[k].count += 1; map[k].pts += Math.abs(b.points);
   });
   return Object.values(map);
 }
-
 function renderBillStatusTag(st) {
   if (st.includes('成功')) return `<span class="tag tag-ok">${st}</span>`;
   if (st.includes('停止')) return `<span class="tag tag-warn">${st}</span>`;
   return `<span class="tag tag-gray">${st}</span>`;
 }
-
 function openTaskDetail(taskId) {
   const b = state.bills.find(x => x.taskId === taskId);
   if (!b) return;
@@ -1228,23 +1299,23 @@ function openTaskDetail(taskId) {
     <div style="font-size:13px;font-weight:600;margin-bottom:8px;">尝试与结算轨迹（严格隐藏供应商底价与加价倍率）</div>
     <table class="crm-table">
       <thead><tr><th>次序</th><th>时间</th><th>结果说明</th><th class="num">纳入点数</th></tr></thead>
-      <tbody>
-        ${b.attempts.map(a => `<tr><td>第 ${a.idx} 次</td><td>${a.time}</td><td>${a.result}</td><td class="num">${a.pts} 点</td></tr>`).join('')}
-      </tbody>
+      <tbody>${b.attempts.map(a => `<tr><td>第 ${a.idx} 次</td><td>${a.time}</td><td>${a.result}</td><td class="num">${a.pts} 点</td></tr>`).join('')}</tbody>
     </table>
   `;
   openModal('taskDetailModal');
 }
 
-// ================= 页面 3：权限范围与配额（2 层四维选择器 + 权限自检） =================
+// ================= 页面 3：权限与配额（2 层四维选择器 + 一键自检） =================
 function renderPolicy(c) {
-  setBreadcrumb('AI 算力管理', '品牌总池可用范围与配额');
-
+  setHeaderMeta(
+    '权限与配额',
+    '设置 / AI 管理 / 权限与配额',
+    '仅控制哪些人能花品牌总池的钱（优先级：排除名单 > 允许范围）；不影响门店与员工在 i店务 自行充值使用自购池。'
+  );
   c.innerHTML = `
-    <!-- 单人权限一键自检 -->
     <div class="view-block">
       <div class="block-head">
-        <div class="block-title">单人权限一键自检 <span class="block-sub">输入/选择员工，1 秒核对是否可用品牌总池及三池扣减顺序</span></div>
+        <div class="block-title">单人权限一键自检 <span class="block-sub">输入/选择员工，立即核对命中规则与三池扣款顺延链</span></div>
       </div>
       <div class="toolbar" style="margin-bottom:10px;">
         <span class="ctrl-label">选择员工：</span>
@@ -1256,11 +1327,10 @@ function renderPolicy(c) {
       <div id="staffCheckResult"></div>
     </div>
 
-    <!-- 2 层规则：允许范围 + 排除名单（直接复用大区/门店/角色/员工四维选择器） -->
     <div class="view-block">
       <div class="block-head">
-        <div class="block-title">品牌总池使用范围（2 层极简规则：排除名单 &gt; 允许范围） <span class="block-sub">复用系统现有大区 / 店铺列表 / 角色管理 / 员工列表，不拦截员工使用门店/个人自购池</span></div>
-        <button class="btn btn-primary" onclick="showToast('品牌总池可用范围配置已保存并实时生效')">保存范围配置</button>
+        <div class="block-title">品牌总池使用范围（排除名单 &gt; 允许范围） <span class="block-sub">复用系统现有大区 / 店铺列表 / 角色管理 / 员工列表</span></div>
+        <button class="btn btn-primary" onclick="showToast('品牌总池可用范围已保存并实时生效')">保存范围配置</button>
       </div>
       <div class="scope-split">
         ${renderScopeBox('allow', '1. 允许范围（正选并集 · 可用品牌总池）', state.allowDimTab, state.allowScope)}
@@ -1268,22 +1338,14 @@ function renderPolicy(c) {
       </div>
     </div>
 
-    <!-- 单人日/月配额（仅作用于品牌总池） -->
     <div class="view-block">
       <div class="block-head">
-        <div class="block-title">品牌总池单人配额（Quota） <span class="block-sub">不做点数划拨转账，离职自动失效零沉淀；超额后若门店/个人池有余额自动顺延</span></div>
+        <div class="block-title">品牌总池单人配额（Quota） <span class="block-sub">不做点数划拨转账，离职自动失效；超额顺延扣门店/个人池</span></div>
         <button class="btn btn-primary" onclick="saveQuotas()">保存配额规则</button>
       </div>
       <div class="table-wrap">
         <table class="crm-table">
-          <thead>
-            <tr>
-              <th>角色名称（来源 company_role）</th>
-              <th style="width:180px;">单人日上限（点，0=不限）</th>
-              <th style="width:180px;">单人月上限（点，0=不限）</th>
-              <th>说明</th>
-            </tr>
-          </thead>
+          <thead><tr><th>角色名称（来源 company_role）</th><th style="width:180px;">单人日上限（点，0=不限）</th><th style="width:180px;">单人月上限（点，0=不限）</th><th>说明</th></tr></thead>
           <tbody>
             ${state.quotas.map((q, idx) => `
               <tr>
@@ -1318,61 +1380,41 @@ function renderScopeBox(kind, title, activeDim, scopeObj) {
       if (found) allChips.push({ dim: dm.k, dimLbl: dm.lbl.replace('按',''), id, name: found.name });
     });
   });
-
   return `
     <div class="scope-box ${isEx ? 'exclude' : ''}">
       <div style="font-weight:600;margin-bottom:10px;color:${isEx ? 'var(--danger)' : 'var(--text-main)'}">${title}</div>
       <div class="dim-pills">
-        ${dimMeta.map(d => `
-          <button class="dim-pill ${activeDim === d.k ? 'active' : ''}" onclick="switchScopeDim('${kind}','${d.k}')">${d.lbl} (${scopeObj[d.k].length})</button>
-        `).join('')}
+        ${dimMeta.map(d => `<button class="dim-pill ${activeDim === d.k ? 'active' : ''}" onclick="switchScopeDim('${kind}','${d.k}')">${d.lbl} (${scopeObj[d.k].length})</button>`).join('')}
       </div>
       <div class="check-list">
-        ${items.map(it => `
-          <label class="check-item">
-            <input type="checkbox" ${checkedSet.has(it.id) ? 'checked' : ''} onchange="toggleScopeItem('${kind}','${activeDim}','${it.id}',this.checked)" />
-            <span>${it.name}</span>
-          </label>
-        `).join('')}
+        ${items.map(it => `<label class="check-item"><input type="checkbox" ${checkedSet.has(it.id) ? 'checked' : ''} onchange="toggleScopeItem('${kind}','${activeDim}','${it.id}',this.checked)" /><span>${it.name}</span></label>`).join('')}
       </div>
       <div class="selected-chips">
-        ${allChips.length ? allChips.map(ch => `
-          <span class="chip ${isEx ? 'ex' : ''}">[${ch.dimLbl}] ${ch.name} <button onclick="toggleScopeItem('${kind}','${ch.dim}','${ch.id}',false)">&times;</button></span>
-        `).join('') : `<span style="font-size:12px;color:var(--text-muted)">暂未勾选任何项</span>`}
+        ${allChips.length ? allChips.map(ch => `<span class="chip ${isEx ? 'ex' : ''}">[${ch.dimLbl}] ${ch.name} <button onclick="toggleScopeItem('${kind}','${ch.dim}','${ch.id}',false)">&times;</button></span>`).join('') : `<span style="font-size:12px;color:var(--text-muted)">暂未勾选任何项</span>`}
       </div>
     </div>
   `;
 }
-
-function switchScopeDim(kind, dim) {
-  if (kind === 'allow') state.allowDimTab = dim;
-  else state.excludeDimTab = dim;
-  renderPage();
-}
-
+function switchScopeDim(kind, dim) { if (kind === 'allow') state.allowDimTab = dim; else state.excludeDimTab = dim; renderPage(); }
 function toggleScopeItem(kind, dim, id, checked) {
   const target = kind === 'allow' ? state.allowScope : state.excludeScope;
   if (checked && !target[dim].includes(id)) target[dim].push(id);
   if (!checked) target[dim] = target[dim].filter(x => x !== id);
   renderPage();
 }
-
 function evaluateStaffBrandAccess(staffId) {
   const s = state.dims.staff.find(x => x.id === staffId);
   if (!s) return { allowed: false, reason: '未找到员工' };
-  // 排除名单优先（一票否决）
   if (state.excludeScope.staff.includes(s.id)) return { allowed: false, reason: `命中【排除名单 · 员工】${s.name}` };
   if (state.excludeScope.shop.includes(s.shop)) return { allowed: false, reason: `命中【排除名单 · 门店】${s.shopName}` };
   if (state.excludeScope.role.includes(s.role)) return { allowed: false, reason: `命中【排除名单 · 角色】${s.roleName}` };
   if (state.excludeScope.area.includes(s.area)) return { allowed: false, reason: `命中【排除名单 · 大区】` };
-  // 允许范围并集
   if (state.allowScope.staff.includes(s.id)) return { allowed: true, reason: `命中【允许范围 · 员工】${s.name}` };
   if (state.allowScope.shop.includes(s.shop)) return { allowed: true, reason: `命中【允许范围 · 门店】${s.shopName}` };
   if (state.allowScope.role.includes(s.role)) return { allowed: true, reason: `命中【允许范围 · 角色】${s.roleName}` };
   if (state.allowScope.area.includes(s.area)) return { allowed: true, reason: `命中【允许范围 · 大区】` };
   return { allowed: false, reason: '未命中任何允许范围' };
 }
-
 function runStaffCheck() {
   const sel = document.getElementById('checkStaffSelect');
   if (!sel) return;
@@ -1384,15 +1426,10 @@ function runStaffCheck() {
     : `① ${s.shopName}自购池 → ② 个人自购池（i店务）`;
   document.getElementById('staffCheckResult').innerHTML = `
     <div class="notice-bar ${res.allowed ? 'info' : 'danger'}" style="margin-bottom:0;">
-      <span>
-        <strong>${s.name}</strong>（${s.roleName} · ${s.shopName}）：
-        品牌总池准入 <strong>${res.allowed ? '允许使用' : '不可使用'}</strong>（${res.reason}）
-        ｜ 实际扣款顺延链：<strong>${chain}</strong>
-      </span>
+      <span><strong>${s.name}</strong>（${s.roleName} · ${s.shopName}）：品牌总池准入 <strong>${res.allowed ? '允许使用' : '不可使用'}</strong>（${res.reason}） ｜ 扣款顺延链：<strong>${chain}</strong></span>
     </div>
   `;
 }
-
 function saveQuotas() {
   state.quotas.forEach((q, idx) => {
     q.dayLimit = parseInt(document.getElementById('qd_' + idx).value, 10) || 0;
@@ -1402,27 +1439,22 @@ function saveQuotas() {
   runStaffCheck();
 }
 
-// ================= 页面 4：板块模型、AI 定时任务与 C 端护栏 =================
+// ================= 页面 4：模型与功能（含 AI 定时任务 & C 端护栏） =================
 function renderFeatures(c) {
-  setBreadcrumb('AI 算力管理', '板块模型、定时任务与 C 端护栏');
+  setHeaderMeta(
+    '模型与功能',
+    '设置 / AI 管理 / 模型与功能',
+    '品牌管理员可从平台发布的对外模型中按板块自选，门店/个人自购池统一沿用此配置；定时任务开启需二次确认且无算力不执行。'
+  );
   c.innerHTML = `
-    <!-- 动态功能注册表与板块模型选择 -->
     <div class="view-block">
       <div class="block-head">
-        <div class="block-title">功能板块开关与对外模型选择 <span class="block-sub">动态注册表架构（首批预置导购话术润色）· 自购池直接沿用品牌所选模型</span></div>
-        <button class="btn btn-primary" onclick="showToast('板块功能开关与模型选择已保存，新调用立即生效')">保存模型配置</button>
+        <div class="block-title">功能板块开关与对外模型选择 <span class="block-sub">动态注册表（首批预置导购话术润色）· 自购池沿用品牌模型</span></div>
+        <button class="btn btn-primary" onclick="showToast('板块开关与模型选择已保存，新调用立即生效')">保存配置</button>
       </div>
       <div class="table-wrap">
         <table class="crm-table">
-          <thead>
-            <tr>
-              <th>业务板块</th>
-              <th>AI 功能点</th>
-              <th>触发与计费方式</th>
-              <th style="width:260px;">选用模型（平台发布逻辑模型）</th>
-              <th style="width:90px;">板块开关</th>
-            </tr>
-          </thead>
+          <thead><tr><th>业务板块</th><th>AI 功能点</th><th>触发与计费方式</th><th style="width:260px;">选用模型（平台发布逻辑模型）</th><th style="width:90px;">开关</th></tr></thead>
           <tbody>
             ${state.features.map((f, i) => `
               <tr>
@@ -1430,18 +1462,11 @@ function renderFeatures(c) {
                 <td>${f.name}</td>
                 <td><span class="tag tag-info">${f.trigger}</span> <span style="font-size:12px;color:var(--text-muted);margin-left:4px;">${f.billing}</span></td>
                 <td>
-                  <select class="ctrl-select" style="width:230px;" onchange="state.features[${i}].selectedModel=this.value;showToast('已切换【'+state.features[${i}].name+'】对外模型')">
-                    ${state.logicalModels.filter(m => m.enabled).map(m => `
-                      <option value="${m.code}" ${f.selectedModel === m.code ? 'selected' : ''}>${m.name}（${m.tierTag}）</option>
-                    `).join('')}
+                  <select class="ctrl-select" style="width:230px;" onchange="state.features[${i}].selectedModel=this.value;showToast('已切换对外模型')">
+                    ${state.logicalModels.filter(m => m.enabled).map(m => `<option value="${m.code}" ${f.selectedModel === m.code ? 'selected' : ''}>${m.name}（${m.tierTag}）</option>`).join('')}
                   </select>
                 </td>
-                <td>
-                  <label class="switch">
-                    <input type="checkbox" ${f.enabled ? 'checked' : ''} onchange="state.features[${i}].enabled=this.checked" />
-                    <span class="slider"></span>
-                  </label>
-                </td>
+                <td><label class="switch"><input type="checkbox" ${f.enabled ? 'checked' : ''} onchange="state.features[${i}].enabled=this.checked" /><span class="slider"></span></label></td>
               </tr>
             `).join('')}
           </tbody>
@@ -1449,38 +1474,22 @@ function renderFeatures(c) {
       </div>
     </div>
 
-    <!-- AI 定时任务管理板块 -->
     <div class="view-block">
       <div class="block-head">
-        <div class="block-title">AI 定时任务管理 <span class="block-sub">具体项后续按功能注册表动态挂载 · 开启必须二次确认 · 无算力自动不执行</span></div>
+        <div class="block-title">AI 定时任务管理 <span class="block-sub">具体项后续按注册表动态挂载 · 开启必须二次确认 · 无算力自动不执行</span></div>
       </div>
       <div class="notice-bar info">
-        <span>说明：晓柚现有基础数据统计与规则跑批（会员旅程阶段流转、画布 T+1 统计事实表等）不消耗 Token，永远正常执行；此处仅管控会调用大模型的 AI 定时任务。</span>
+        <span>说明：晓柚现有基础数据跑批（会员旅程阶段计算、画布 T+1 事实表等）不消耗 Token，永远正常执行；此处仅控制调用大模型的 AI 定时任务。</span>
       </div>
       <div class="table-wrap">
         <table class="crm-table">
-          <thead>
-            <tr>
-              <th>业务板块</th>
-              <th>AI 定时任务项</th>
-              <th>执行周期</th>
-              <th>二次确认状态</th>
-              <th style="width:100px;">启停开关</th>
-            </tr>
-          </thead>
+          <thead><tr><th>业务板块</th><th>AI 定时任务项</th><th>执行周期</th><th>二次确认状态</th><th style="width:100px;">启停开关</th></tr></thead>
           <tbody>
             ${state.cronTasks.map(ct => `
               <tr>
-                <td>${ct.module}</td>
-                <td>${ct.name}</td>
-                <td>${ct.cycle}</td>
+                <td>${ct.module}</td><td>${ct.name}</td><td>${ct.cycle}</td>
                 <td>${ct.enabled ? `<span class="tag tag-ok">已确认开启（${ct.confirmedAt}）</span>` : `<span class="tag tag-gray">未开启</span>`}</td>
-                <td>
-                  <label class="switch">
-                    <input type="checkbox" ${ct.enabled ? 'checked' : ''} onchange="handleCronToggle('${ct.code}', this)" />
-                    <span class="slider"></span>
-                  </label>
-                </td>
+                <td><label class="switch"><input type="checkbox" ${ct.enabled ? 'checked' : ''} onchange="handleCronToggle('${ct.code}', this)" /><span class="slider"></span></label></td>
               </tr>
             `).join('')}
           </tbody>
@@ -1488,11 +1497,10 @@ function renderFeatures(c) {
       </div>
     </div>
 
-    <!-- C 端会员护栏配置区 -->
     <div class="view-block">
       <div class="block-head">
         <div class="block-title">C 端会员 AI 防刷护栏 <span class="block-sub">面向后续挂载的 C 端会员 AI 场景（统一走品牌总池）</span></div>
-        <button class="btn btn-primary" onclick="saveCEndGuard()">保存 C 端护栏</button>
+        <button class="btn btn-primary" onclick="saveCEndGuard()">保存护栏</button>
       </div>
       <div class="toolbar" style="margin-bottom:0;">
         <span class="ctrl-label">单会员每日上限：</span>
@@ -1500,38 +1508,27 @@ function renderFeatures(c) {
         <span class="ctrl-label" style="margin-left:16px;">单会员每月上限：</span>
         <input class="ctrl-input" style="width:90px;" type="number" id="cMonMax" value="${state.cEndGuard.monthlyPerMember}" /> <span style="font-size:13px;">次/月</span>
         <span class="ctrl-label" style="margin-left:16px;">C 端板块日总预算封顶：</span>
-        <input class="ctrl-input" style="width:120px;" type="number" id="cBudgetCap" value="${state.cEndGuard.dailyBudgetCap}" /> <span style="font-size:13px;">点/天（超限暂停当日 C 端入口）</span>
+        <input class="ctrl-input" style="width:120px;" type="number" id="cBudgetCap" value="${state.cEndGuard.dailyBudgetCap}" /> <span style="font-size:13px;">点/天</span>
       </div>
     </div>
   `;
 }
-
 function handleCronToggle(code, checkbox) {
   const ct = state.cronTasks.find(x => x.code === code);
   if (checkbox.checked) {
-    checkbox.checked = false; // 等待二次确认弹窗
+    checkbox.checked = false;
     state.pendingCronCode = code;
     document.getElementById('cronConfirmName').textContent = `${ct.module} - ${ct.name}`;
     openModal('cronConfirmModal');
   } else {
-    ct.enabled = false;
-    ct.confirmedAt = '';
-    renderPage();
-    showToast('已关闭该 AI 定时任务');
+    ct.enabled = false; ct.confirmedAt = ''; renderPage(); showToast('已关闭该 AI 定时任务');
   }
 }
-
 function confirmEnableCron() {
   const ct = state.cronTasks.find(x => x.code === state.pendingCronCode);
-  if (ct) {
-    ct.enabled = true;
-    ct.confirmedAt = '2026-12-30 10:05';
-  }
-  closeModal('cronConfirmModal');
-  renderPage();
-  showToast('已完成二次确认，AI 定时任务已开启（无算力时自动跳过）');
+  if (ct) { ct.enabled = true; ct.confirmedAt = '2026-12-30 10:05'; }
+  closeModal('cronConfirmModal'); renderPage(); showToast('已完成二次确认，AI 定时任务已开启');
 }
-
 function saveCEndGuard() {
   state.cEndGuard.dailyPerMember = parseInt(document.getElementById('cDayMax').value, 10) || 0;
   state.cEndGuard.monthlyPerMember = parseInt(document.getElementById('cMonMax').value, 10) || 0;
@@ -1541,7 +1538,11 @@ function saveCEndGuard() {
 
 // ================= 页面 5：现有「角色管理 → 角色权限」接入预览 =================
 function renderRolePerm(c) {
-  setBreadcrumb('系统设置', '角色管理 → 角色权限（原生接入预览）');
+  setHeaderMeta(
+    '角色管理',
+    '设置 / 员工管理 / 角色管理（原生权限接入预览）',
+    '复用现网 SysSetting/Role/Comps/Edit.vue 结构，将 WEB 端「设置 → AI 管理」与 i店务「个人中心 → AI 额度中心」操作权限写入 company_role_menu。'
+  );
   const curActs = state.roleActions[state.selectedRolePreview];
   const webActions = [
     { id: 'ai_brand_pool_view', name: '查看品牌总池' },
@@ -1549,19 +1550,18 @@ function renderRolePerm(c) {
     { id: 'ai_shop_pool_view', name: '查看门店自购池' },
     { id: 'ai_shop_pool_recharge', name: '门店自购池充值' },
     { id: 'ai_permission_quota_manage', name: '权限与配额管理' },
-    { id: 'ai_module_model_config', name: '板块模型与定时配置' },
+    { id: 'ai_module_model_config', name: '模型与功能配置' },
     { id: 'ai_bill_export', name: '账单异步导出' }
   ];
   const dwActions = [
     { id: 'dw_ai_personal_wallet', name: '个人自购充值与明细' },
     { id: 'dw_ai_shop_wallet', name: '门店自购充值与明细' }
   ];
-
   c.innerHTML = `
     <div class="view-block">
       <div class="block-head">
-        <div class="block-title">复刻现网角色权限结构（SysSetting/Role/Comps/Edit.vue） <span class="block-sub">数据落库至 company_role_menu &amp; menu_action，零新增孤岛权限体系</span></div>
-        <button class="btn btn-primary" onclick="showToast('角色菜单与操作权限已保存至 company_role_menu')">保存角色权限</button>
+        <div class="block-title">角色权限配置（原生挂入现网 Role/Comps/Edit.vue）</div>
+        <button class="btn btn-primary" onclick="showToast('角色权限已保存至 company_role_menu')">保存角色权限</button>
       </div>
       <div class="toolbar">
         <span class="ctrl-label">切换预览角色：</span>
@@ -1569,19 +1569,13 @@ function renderRolePerm(c) {
         <button class="btn ${state.selectedRolePreview === 'manager' ? 'btn-plain' : 'btn-default'}" onclick="state.selectedRolePreview='manager';renderPage()">直营店长（type=1）</button>
         <button class="btn ${state.selectedRolePreview === 'guide' ? 'btn-plain' : 'btn-default'}" onclick="state.selectedRolePreview='guide';renderPage()">普通导购（type=2）</button>
       </div>
-
       <div class="role-tree-grid">
         <div class="role-col">
-          <div class="role-col-hd"><span>WEB 后台（menu_type = 1）</span><span style="color:var(--text-muted);font-weight:400;">挂入操作权限弹窗</span></div>
+          <div class="role-col-hd"><span>WEB 后台（menu_type = 1）</span><span style="color:var(--text-muted);font-weight:400;">设置 → AI 管理</span></div>
           <div class="role-col-bd">
-            <div class="tree-node"><input type="checkbox" checked disabled /> <strong>AI 算力管理</strong> <span style="color:var(--link);font-size:12px;">操作权限（menu_action）</span></div>
+            <div class="tree-node"><input type="checkbox" checked disabled /> <strong>设置 → AI 管理</strong> <span style="color:var(--link);font-size:12px;">操作权限（menu_action）</span></div>
             <div class="action-popover">
-              ${webActions.map(a => `
-                <label class="check-item">
-                  <input type="checkbox" ${curActs.includes(a.id) ? 'checked' : ''} onchange="toggleRoleAct('${a.id}',this.checked)" />
-                  <span>${a.name}</span>
-                </label>
-              `).join('')}
+              ${webActions.map(a => `<label class="check-item"><input type="checkbox" ${curActs.includes(a.id) ? 'checked' : ''} onchange="toggleRoleAct('${a.id}',this.checked)" /><span>${a.name}</span></label>`).join('')}
             </div>
           </div>
         </div>
@@ -1590,12 +1584,7 @@ function renderRolePerm(c) {
           <div class="role-col-bd">
             <div class="tree-node"><input type="checkbox" checked disabled /> <strong>个人中心 → AI 额度中心</strong> <span style="color:var(--link);font-size:12px;">操作权限</span></div>
             <div class="action-popover">
-              ${dwActions.map(a => `
-                <label class="check-item">
-                  <input type="checkbox" ${curActs.includes(a.id) ? 'checked' : ''} onchange="toggleRoleAct('${a.id}',this.checked)" />
-                  <span>${a.name}</span>
-                </label>
-              `).join('')}
+              ${dwActions.map(a => `<label class="check-item"><input type="checkbox" ${curActs.includes(a.id) ? 'checked' : ''} onchange="toggleRoleAct('${a.id}',this.checked)" /><span>${a.name}</span></label>`).join('')}
             </div>
           </div>
         </div>
@@ -1603,7 +1592,6 @@ function renderRolePerm(c) {
     </div>
   `;
 }
-
 function toggleRoleAct(actId, checked) {
   const arr = state.roleActions[state.selectedRolePreview];
   if (checked && !arr.includes(actId)) arr.push(actId);
@@ -1612,31 +1600,29 @@ function toggleRoleAct(actId, checked) {
 
 // ================= 页面 6：i店务小程序 · 员工个人自购池 =================
 function renderDwMobile(c) {
-  setBreadcrumb('i店务小程序（mp_dw）', '个人中心 · AI 额度中心');
+  setHeaderMeta(
+    '我的 AI 额度（i店务小程序）',
+    'i店务 / 个人中心 / 我的 AI 额度',
+    '员工可在 i店务 自行充值个人自购池（固定档位、无退款），仅看本人余额与配额进度，严禁查看公司总池余额。'
+  );
   const p = state.wallets.personal;
   const pct = Math.min(100, Math.round(p.brandUsedDay / p.brandQuotaDay * 100));
   const selTier = state.tiers.personal.find(t => t.id === state.dwSelectedTierId) || state.tiers.personal[1];
 
   c.innerHTML = `
     <div class="dw-stage">
-      <!-- 手机端 390px 预览 -->
       <div class="phone-frame">
-        <div class="phone-nav">
-          <span class="sub">&lt; 个人中心</span>
-          <span>我的 AI 额度</span>
-        </div>
+        <div class="phone-nav"><span class="sub">&lt; 个人中心</span><span>我的 AI 额度</span></div>
         <div class="phone-body">
-          <!-- 个人自购池卡片 -->
           <div class="phone-card" style="background:linear-gradient(135deg,#fff8f0,#ffffff);border-color:var(--brand-plain-bd);">
             <div style="display:flex;justify-content:space-between;align-items:center;">
               <span style="font-size:12px;color:var(--text-sub);">个人自购池余额（仅本人使用 · 永久有效）</span>
               <span class="tag tag-ok">直充直用</span>
             </div>
             <div style="font-size:26px;font-weight:700;color:var(--brand);margin:6px 0;font-variant-numeric:tabular-nums;">${fmt(p.balance)} <span style="font-size:13px;font-weight:400;color:var(--text-sub);">点</span></div>
-            <div style="font-size:12px;color:var(--text-muted);">当品牌额度用尽或未分配时，自动使用门店/个人自购池</div>
+            <div style="font-size:12px;color:var(--text-muted);">当品牌额度用尽或未分配时，自动顺延使用门店/个人自购池</div>
           </div>
 
-          <!-- 今日品牌配额进度（严禁展示公司总池余额！） -->
           <div class="phone-card">
             <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px;">
               <strong>今日品牌可用配额</strong>
@@ -1645,17 +1631,15 @@ function renderDwMobile(c) {
             <div style="height:8px;background:#f0f2f5;border-radius:4px;overflow:hidden;">
               <div style="height:100%;width:${pct}%;background:${pct >= 100 ? 'var(--danger)' : 'var(--brand)'};"></div>
             </div>
-            <div style="font-size:11px;color:var(--text-muted);margin-top:6px;">隐私保护：导购端仅看个人配额进度，不展示公司总池余额</div>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:6px;">隐私保护：导购端仅看本人配额进度，不展示公司总池余额</div>
           </div>
 
-          <!-- 固定金额档位充值（无自定义金额、无换算小字、无退款声明） -->
           <div class="phone-card">
             <div style="font-weight:600;font-size:14px;">个人自购额度充值（固定档位）</div>
             <div class="tier-grid">
               ${state.tiers.personal.map(t => `
                 <div class="tier-card ${t.id === selTier.id ? 'active' : ''}" onclick="state.dwSelectedTierId='${t.id}';renderPage()">
-                  <div class="tp">¥${t.rmb}</div>
-                  <div class="tq">${fmt(t.pts)} 点</div>
+                  <div class="tp">¥${t.rmb}</div><div class="tq">${fmt(t.pts)} 点</div>
                 </div>
               `).join('')}
             </div>
@@ -1663,7 +1647,6 @@ function renderDwMobile(c) {
             <button class="btn btn-primary" style="width:100%;height:38px;" onclick="dwRechargeNow()">微信支付 ¥${selTier.rmb}（入账 ${fmt(selTier.pts)} 点）</button>
           </div>
 
-          <!-- 个人消费明细（默认近 12 小时） -->
           <div class="phone-card" style="margin-bottom:0;">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
               <strong style="font-size:13px;">本人近 12 小时消耗记录</strong>
@@ -1681,131 +1664,81 @@ function renderDwMobile(c) {
           </div>
         </div>
         <div class="phone-tabs">
-          <div class="phone-tab"><span>首页</span></div>
-          <div class="phone-tab"><span>业绩</span></div>
-          <div class="phone-tab"><span>工具栏</span></div>
-          <div class="phone-tab"><span>消息</span></div>
-          <div class="phone-tab active"><span>个人中心</span></div>
+          <div class="phone-tab">首页</div><div class="phone-tab">业绩</div><div class="phone-tab">工具栏</div><div class="phone-tab">消息</div><div class="phone-tab active">个人中心</div>
         </div>
       </div>
 
-      <!-- 右侧：实时体验「导购话术润色」三池顺延扣减模拟器 -->
       <div class="view-block" style="flex:1;min-width:320px;">
-        <div class="block-head">
-          <div class="block-title">实时模拟器 · 导购话术润色（验证三池扣减顺延）</div>
-        </div>
+        <div class="block-head"><div class="block-title">实时模拟器 · 导购话术润色（验证三池扣减顺延）</div></div>
         <div class="notice-bar info">
-          <span>模拟导购 <strong>陈晓雪</strong>（南京西路直营店）点击「导购话术润色」，系统自动按 <strong>品牌总池（若未超日配额且允许）→ 门店自购池 → 个人自购池</strong> 顺延整笔扣减（不拆单），走 Redis 原子软预扣，模型统一沿用品牌配置的「模型 A · 晓柚极速版」。</span>
+          <span>模拟导购 <strong>陈晓雪</strong>（南京西路直营店）点击「导购话术润色」：按 <strong>品牌总池 → 门店自购池 → 个人自购池</strong> 自动顺延整笔扣减（不拆单），模型统一沿用品牌配置的「模型 A · 晓柚极速版」。</span>
         </div>
         <div class="form-row">
           <label>导购原始话术</label>
-          <input class="ctrl-input" id="dwDraftInput" value="亲，新到一批早春羊绒开衫，颜色很好看，周末有空来试穿呀" />
+          <input class="ctrl-input" value="亲，新到一批早春羊绒开衫，颜色很好看，周末有空来试穿呀" />
         </div>
         <div style="display:flex;gap:10px;margin-bottom:14px;">
-          <button class="btn btn-primary" onclick="simulatePolish(3)">执行润色（模拟消耗 3 点）</button>
-          <button class="btn btn-plain" onclick="simulatePolish(200)">模拟高频连用（消耗 200 点 · 触发日配额顺延）</button>
+          <button class="btn btn-primary" onclick="simulatePolish(3)">执行润色（消耗 3 点）</button>
+          <button class="btn btn-plain" onclick="simulatePolish(200)">模拟高频连用（消耗 200 点 · 触发顺延）</button>
         </div>
         ${state.dwLastResult ? `
           <div style="padding:12px;background:#fafafa;border:1px solid var(--border);border-radius:4px;font-size:13px;">
             <div style="margin-bottom:6px;"><strong>AI 润色结果：</strong>${state.dwLastResult.text}</div>
             <div style="color:var(--text-sub);font-size:12px;">本次命中扣款账户：<span class="tag tag-warn">${state.dwLastResult.poolName}</span> ｜ 实扣：<strong>${state.dwLastResult.pts} 点</strong> ｜ 理由：${state.dwLastResult.reason}</div>
           </div>
-        ` : `<div style="font-size:13px;color:var(--text-muted);">点击上方按钮，实时观察三池余额与扣款顺延效果。</div>`}
+        ` : `<div style="font-size:13px;color:var(--text-muted);">点击上方按钮，实时观察三池余额与顺延效果。</div>`}
       </div>
     </div>
   `;
 }
-
 function dwRechargeNow() {
   const t = state.tiers.personal.find(x => x.id === state.dwSelectedTierId) || state.tiers.personal[1];
-  state.wallets.personal.balance += t.pts;
-  state.wallets.personal.totalIn += t.pts;
-  renderHeader();
-  renderPage();
-  showToast(`i店务个人自购池充值成功：+¥${t.rmb}（+${fmt(t.pts)} 点）`);
+  state.wallets.personal.balance += t.pts; state.wallets.personal.totalIn += t.pts;
+  renderPage(); showToast(`i店务个人自购池充值成功：+¥${t.rmb}（+${fmt(t.pts)} 点）`);
 }
-
 function simulatePolish(pts) {
   const p = state.wallets.personal;
   const brandAllowed = evaluateStaffBrandAccess('E908').allowed;
   let hitPool = '', poolName = '', reason = '';
-
   if (brandAllowed && (p.brandUsedDay + pts <= p.brandQuotaDay) && state.wallets.brand.balance >= pts) {
-    hitPool = 'brand'; poolName = '品牌总池';
-    state.wallets.brand.balance -= pts;
-    state.wallets.brand.totalOut += pts;
-    p.brandUsedDay += pts;
+    hitPool = 'brand'; poolName = '品牌总池'; state.wallets.brand.balance -= pts; state.wallets.brand.totalOut += pts; p.brandUsedDay += pts;
     reason = '在品牌允许范围内且未超日配额，优先扣品牌总池';
   } else if (state.wallets.shop.balance >= pts) {
-    hitPool = 'shop'; poolName = '南京西路直营店自购池';
-    state.wallets.shop.balance -= pts;
-    state.wallets.shop.totalOut += pts;
-    reason = brandAllowed ? '品牌个人日配额不足，自动顺延整笔扣减门店自购池' : '未在品牌总池范围内，自动命中门店自购池';
+    hitPool = 'shop'; poolName = '南京西路直营店自购池'; state.wallets.shop.balance -= pts; state.wallets.shop.totalOut += pts;
+    reason = brandAllowed ? '品牌日配额不足，自动顺延整笔扣门店自购池' : '未在品牌范围内，命中门店自购池';
   } else if (p.balance >= pts) {
-    hitPool = 'personal'; poolName = '陈晓雪个人自购池';
-    p.balance -= pts;
-    p.totalOut += pts;
-    reason = '品牌与门店池均不可用，自动顺延整笔扣减个人自购池';
-  } else {
-    showToast('品牌、门店与个人自购池余额均不足，已拦截调用并引导充值');
-    return;
-  }
+    hitPool = 'personal'; poolName = '陈晓雪个人自购池'; p.balance -= pts; p.totalOut += pts;
+    reason = '品牌与门店池均不可用，顺延整笔扣个人自购池';
+  } else { showToast('品牌、门店与个人自购池余额均不足，已拦截调用'); return; }
 
   state.bills.unshift({
-    taskId: 'TSK-' + Date.now().toString().slice(-8),
-    billNo: 'BL' + Date.now().toString().slice(-10),
-    time: '2026-12-30 10:08:12',
-    poolType: hitPool, poolName, shopId: 'S301', shopName: '南京西路直营店',
+    taskId: 'TSK-' + Date.now().toString().slice(-8), billNo: 'BL' + Date.now().toString().slice(-10),
+    time: '2026-12-30 10:08:12', poolType: hitPool, poolName, shopId: 'S301', shopName: '南京西路直营店',
     staffId: 'E908', staffName: '陈晓雪', module: '导购私域工具', feature: '导购话术润色',
     modelName: '模型 A · 晓柚极速版', status: '成功', points: -pts, trigger: 'B端人工',
     attempts: [{ idx: 1, time: '10:08:11', result: reason, pts }]
   });
-  state.dwLastResult = {
-    text: '姐姐您好呀～早春新款轻奢羊绒开衫刚到店，版型显瘦又温柔，特意留了您的尺码，周末过来逛街顺便试穿看看呀！',
-    poolName, pts, reason
-  };
-  renderHeader();
+  state.dwLastResult = { text: '姐姐您好呀～早春新款轻奢羊绒开衫刚到店，版型显瘦又温柔，特意留了您的尺码，周末过来逛街顺便试穿看看呀！', poolName, pts, reason };
   renderPage();
 }
 
-// ================= 页面 7：平台内部 Admin · 模型切换平台 =================
+// ================= 页面 7~9：平台内部 Admin =================
 function renderAdminModels(c) {
-  setBreadcrumb('平台内部 Admin', '模型切换平台 & 模型级加价倍率');
+  setHeaderMeta('模型切换平台', '平台内部 Admin / 模型切换平台 & 加价倍率', '将对外展示的逻辑模型与底层主备物理模型解耦，支持热切换、按模型独立配倍率与测试品牌验证。');
   c.innerHTML = `
     <div class="view-block">
-      <div class="block-head">
-        <div class="block-title">对外逻辑模型 ↔ 底层物理模型热切换平台 <span class="block-sub">仅内部 Admin 可见 · 切换全网秒生效且不倒算历史账单</span></div>
-      </div>
-      <div class="notice-bar">
-        <span>隔离原则：晓柚品牌侧只看到左列「对外展示模型名称」，绝不暴露「主/备底层物理模型」与「加价倍率」。系统全局默认倍率 1.5x，支持按模型独立微调。</span>
-      </div>
+      <div class="block-head"><div class="block-title">对外逻辑模型 ↔ 底层物理模型热切换平台 <span class="block-sub">客户侧严禁暴露底层物理模型与加价倍率</span></div></div>
       <div class="table-wrap">
         <table class="crm-table">
-          <thead>
-            <tr>
-              <th>对外展示模型（品牌可见）</th>
-              <th>适用板块白名单</th>
-              <th>当前主物理模型（内部）</th>
-              <th>容灾备模型</th>
-              <th class="num">加价倍率</th>
-              <th class="num">max_tokens</th>
-              <th class="num">缓存命中率(二期)</th>
-              <th style="width:110px;">操作</th>
-            </tr>
-          </thead>
+          <thead><tr><th>对外展示模型</th><th>适用板块白名单</th><th>当前主物理模型（内部）</th><th>容灾备模型</th><th class="num">加价倍率</th><th class="num">max_tokens</th><th class="num">缓存命中(二期)</th><th style="width:100px;">操作</th></tr></thead>
           <tbody>
             ${state.logicalModels.map(m => `
               <tr>
-                <td>
-                  <div><strong>${m.name}</strong> <span class="tag tag-info">${m.tierTag}</span></div>
-                  <div style="font-size:12px;color:var(--text-muted)">${m.code} · ${m.scope === 'canary' ? '<span style="color:var(--brand)">测试品牌灰度中</span>' : '全网生效'}</div>
-                </td>
+                <td><div><strong>${m.name}</strong> <span class="tag tag-info">${m.tierTag}</span></div><div style="font-size:12px;color:var(--text-muted)">${m.code} · ${m.scope === 'canary' ? '<span style="color:var(--brand)">测试品牌灰度</span>' : '全网生效'}</div></td>
                 <td>${m.allowedModules.map(x => `<span class="tag tag-gray" style="margin:2px;">${x}</span>`).join('')}</td>
-                <td><strong>${m.primary}</strong></td>
-                <td style="color:var(--text-sub);">${m.fallback}</td>
+                <td><strong>${m.primary}</strong></td><td style="color:var(--text-sub);">${m.fallback}</td>
                 <td class="num"><strong style="color:var(--danger);">${m.markup.toFixed(1)}x</strong></td>
-                <td class="num">${fmt(m.maxTokens)}</td>
-                <td class="num" style="color:var(--success);">${m.cacheHitRate}</td>
+                <td class="num">${fmt(m.maxTokens)}</td><td class="num" style="color:var(--success);">${m.cacheHitRate}</td>
                 <td><button class="btn btn-plain" style="height:28px;padding:0 10px;" onclick="openRouteEdit('${m.code}')">热切换</button></td>
               </tr>
             `).join('')}
@@ -1813,36 +1746,19 @@ function renderAdminModels(c) {
         </table>
       </div>
     </div>
-
     <div class="view-block">
-      <div class="block-head">
-        <div class="block-title">模型路由与倍率变更审计日志 <span class="block-sub">不可篡改快照 · 支持一键回滚</span></div>
-      </div>
+      <div class="block-head"><div class="block-title">路由与倍率变更审计日志 <span class="block-sub">不可篡改快照 · 支持一键回滚</span></div></div>
       <div class="table-wrap">
         <table class="crm-table">
-          <thead>
-            <tr>
-              <th>审计编号</th>
-              <th>时间 / 操作人</th>
-              <th>对外模型</th>
-              <th>变更前</th>
-              <th>变更后</th>
-              <th>生效范围</th>
-              <th>原因</th>
-              <th style="width:90px;">操作</th>
-            </tr>
-          </thead>
+          <thead><tr><th>审计编号</th><th>时间 / 操作人</th><th>对外模型</th><th>变更前</th><th>变更后</th><th>生效范围</th><th>原因</th><th style="width:90px;">操作</th></tr></thead>
           <tbody>
             ${state.routeAudits.map(a => `
               <tr>
                 <td style="font-family:monospace;font-size:12px;">${a.id}</td>
                 <td><div>${a.time}</div><div style="font-size:12px;color:var(--text-muted)">${a.operator}</div></td>
-                <td>${a.model}</td>
-                <td style="color:var(--text-muted)">${a.before}</td>
-                <td><strong>${a.after}</strong></td>
-                <td><span class="tag tag-info">${a.scope}</span></td>
-                <td>${a.reason}</td>
-                <td><button class="link-btn danger" onclick="showToast('已按快照 ${a.id} 回滚底层模型路由')">一键回滚</button></td>
+                <td>${a.model}</td><td style="color:var(--text-muted)">${a.before}</td><td><strong>${a.after}</strong></td>
+                <td><span class="tag tag-info">${a.scope}</span></td><td>${a.reason}</td>
+                <td><button class="link-btn danger" onclick="showToast('已按快照 ${a.id} 一键回滚')">一键回滚</button></td>
               </tr>
             `).join('')}
           </tbody>
@@ -1851,7 +1767,6 @@ function renderAdminModels(c) {
     </div>
   `;
 }
-
 function openRouteEdit(code) {
   const m = state.logicalModels.find(x => x.code === code);
   document.getElementById('editLogicalCode').value = code;
@@ -1864,149 +1779,76 @@ function openRouteEdit(code) {
   document.getElementById('editReason').value = '';
   openModal('routeEditModal');
 }
-
 function saveRouteEdit() {
   const code = document.getElementById('editLogicalCode').value;
   const m = state.logicalModels.find(x => x.code === code);
   const reason = document.getElementById('editReason').value.trim();
-  if (!reason) { showToast('请填写变更原因以写入审计日志'); return; }
+  if (!reason) { showToast('请填写变更原因'); return; }
   const before = `${m.primary.split(' ')[0]} (${m.markup.toFixed(1)}x)`;
   m.scope = document.getElementById('editRouteScope').value;
   m.primary = document.getElementById('editPrimaryModel').value;
   m.fallback = document.getElementById('editFallbackModel').value;
   m.markup = parseFloat(document.getElementById('editMarkup').value) || 1.5;
   m.maxTokens = parseInt(document.getElementById('editMaxTokens').value, 10) || 4096;
-  const after = `${m.primary.split(' ')[0]} (${m.markup.toFixed(1)}x)`;
   state.routeAudits.unshift({
-    id: 'AUD-' + Date.now().toString().slice(-8),
-    time: '2026-12-30 10:12', operator: 'admin_current', model: m.name,
-    before, after, scope: m.scope === 'canary' ? '测试品牌灰度' : '全网生效', reason
+    id: 'AUD-' + Date.now().toString().slice(-8), time: '2026-12-30 10:12', operator: 'admin_current', model: m.name,
+    before, after: `${m.primary.split(' ')[0]} (${m.markup.toFixed(1)}x)`, scope: m.scope === 'canary' ? '测试品牌灰度' : '全网生效', reason
   });
-  closeModal('routeEditModal');
-  renderPage();
-  showToast('底层模型映射与倍率已热生效，并写入审计日志');
+  closeModal('routeEditModal'); renderPage(); showToast('底层模型映射与倍率已热生效并记录审计日志');
 }
 
-// ================= 页面 8：Admin · 固定充值档位 & 线下对公入账 =================
 function renderAdminTiers(c) {
-  setBreadcrumb('平台内部 Admin', '固定充值档位配置 & 线下对公人工入账');
+  setHeaderMeta('固定充值档位 & 对公入账', '平台内部 Admin / 固定充值档位与对公入账', '全端取消自定义任意金额，由 Admin 分别配置品牌总池与自购池固定档位，支持线下对公与冲正入账。');
   c.innerHTML = `
     <div class="view-block">
-      <div class="block-head">
-        <div class="block-title">固定金额充值档位配置（1 元 = 1,000 点） <span class="block-sub">全端取消自定义任意金额，按池类型分别配置</span></div>
-      </div>
+      <div class="block-head"><div class="block-title">固定金额充值档位配置（1 元 = 1,000 点）</div></div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
-        <div class="scope-box">
-          <div style="font-weight:600;margin-bottom:8px;">品牌总池固定档位（WEB 后台展示）</div>
-          <div class="tier-grid">
-            ${state.tiers.brand.map(t => `<div class="tier-card"><div class="tp">¥${fmt(t.rmb)}</div><div class="tq">${fmt(t.pts)} 点</div></div>`).join('')}
-          </div>
-        </div>
-        <div class="scope-box">
-          <div style="font-weight:600;margin-bottom:8px;">门店 / 个人自购池固定档位（WEB &amp; i店务展示）</div>
-          <div class="tier-grid">
-            ${state.tiers.personal.map(t => `<div class="tier-card"><div class="tp">¥${fmt(t.rmb)}</div><div class="tq">${fmt(t.pts)} 点</div></div>`).join('')}
-          </div>
-        </div>
+        <div class="scope-box"><div style="font-weight:600;margin-bottom:8px;">品牌总池固定档位（WEB）</div><div class="tier-grid">${state.tiers.brand.map(t => `<div class="tier-card"><div class="tp">¥${fmt(t.rmb)}</div><div class="tq">${fmt(t.pts)} 点</div></div>`).join('')}</div></div>
+        <div class="scope-box"><div style="font-weight:600;margin-bottom:8px;">门店 / 个人自购池档位（WEB &amp; i店务）</div><div class="tier-grid">${state.tiers.personal.map(t => `<div class="tier-card"><div class="tp">¥${fmt(t.rmb)}</div><div class="tq">${fmt(t.pts)} 点</div></div>`).join('')}</div></div>
       </div>
     </div>
-
     <div class="view-block">
-      <div class="block-head">
-        <div class="block-title">线下对公大额入账 / 赠送 / 异常冲正登记 <span class="block-sub">无现金退款流程 · 仅保留强审计人工入账与纠错冲正</span></div>
-      </div>
+      <div class="block-head"><div class="block-title">线下对公大额入账 / 赠送 / 异常冲正登记 <span class="block-sub">无现金退款 · 强审计快照</span></div></div>
       <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:12px;">
-        <div class="form-row" style="margin-bottom:0;">
-          <label>目标账户池</label>
-          <select class="ctrl-select" id="manualPool">
-            <option value="brand">华东品牌运营中心 · 品牌总池</option>
-            <option value="shop">南京西路直营店 · 门店自购池</option>
-          </select>
-        </div>
-        <div class="form-row" style="margin-bottom:0;">
-          <label>入账类型</label>
-          <select class="ctrl-select" id="manualType">
-            <option value="对公纯点数采购">对公纯点数采购</option>
-            <option value="官方活动赠送">官方活动赠送</option>
-            <option value="系统故障冲正退点">系统故障冲正退点</option>
-          </select>
-        </div>
-        <div class="form-row" style="margin-bottom:0;">
-          <label>入账点数（整数）</label>
-          <input class="ctrl-input" type="number" id="manualPts" value="2000000" />
-        </div>
-        <div class="form-row" style="margin-bottom:0;">
-          <label>收款单号 / 审计依据（必填）</label>
-          <input class="ctrl-input" type="text" id="manualRef" placeholder="如：银行回单 20261230-001" />
-        </div>
+        <div class="form-row" style="margin-bottom:0;"><label>目标账户池</label><select class="ctrl-select" id="manualPool"><option value="brand">华东品牌运营中心 · 品牌总池</option><option value="shop">南京西路直营店 · 门店自购池</option></select></div>
+        <div class="form-row" style="margin-bottom:0;"><label>入账类型</label><select class="ctrl-select" id="manualType"><option>对公纯点数采购</option><option>官方活动赠送</option><option>系统故障冲正退点</option></select></div>
+        <div class="form-row" style="margin-bottom:0;"><label>入账点数（整数）</label><input class="ctrl-input" type="number" id="manualPts" value="2000000" /></div>
+        <div class="form-row" style="margin-bottom:0;"><label>收款单号 / 依据（必填）</label><input class="ctrl-input" id="manualRef" placeholder="如：银行回单 20261230-001" /></div>
       </div>
       <button class="btn btn-primary" onclick="submitManualCredit()">确认入账并生成审计快照</button>
     </div>
   `;
 }
-
 function submitManualCredit() {
   const pool = document.getElementById('manualPool').value;
   const pts = parseInt(document.getElementById('manualPts').value, 10) || 0;
   const ref = document.getElementById('manualRef').value.trim();
-  if (!pts || !ref) { showToast('请填写有效入账点数与收款/审计依据'); return; }
-  state.wallets[pool].balance += pts;
-  state.wallets[pool].totalIn += pts;
+  if (!pts || !ref) { showToast('请填写有效点数与收款依据'); return; }
+  state.wallets[pool].balance += pts; state.wallets[pool].totalIn += pts;
   showToast(`人工登记入账成功：+${fmt(pts)} 点（依据：${ref}）`);
 }
 
-// ================= 页面 9：Admin · 外币折算率与 24h/72h 费用待查 =================
 function renderAdminFx(c) {
-  setBreadcrumb('平台内部 Admin', '外币折算率采集 & 上游费用待查清单');
+  setHeaderMeta('外币折算率 & 费用待查', '平台内部 Admin / 外币折算率与费用待查', '外币成本按任务锁定当日折算率（失败 7 天沿用预警）；费用延迟 24h 提醒 / 72h 人工处理。');
   c.innerHTML = `
     <div class="view-block">
-      <div class="block-head">
-        <div class="block-title">每日美元成本折算率台账 <span class="block-sub">任务级锁定不跨天换价 · 采集失败 7 天内沿用并告警，超 7 天暂停新调用</span></div>
-        <button class="btn btn-plain" onclick="showToast('已触发当日外币报价手动采集并留痕')">手动重新采集</button>
-      </div>
-      <div class="table-wrap">
-        <table class="crm-table">
-          <thead><tr><th>上海日期</th><th class="num">基准美元</th><th class="num">应付人民币</th><th class="num">当日折算率</th><th>来源</th><th>状态</th></tr></thead>
-          <tbody>
-            ${state.fxRates.map(r => `
-              <tr>
-                <td>${r.date}</td><td class="num">$${r.usd}</td><td class="num">¥${r.rmb.toFixed(2)}</td>
-                <td class="num"><strong>${r.rate.toFixed(3)}</strong></td><td>${r.source}</td>
-                <td><span class="tag ${r.status==='正常'?'tag-ok':'tag-warn'}">${r.status}</span></td>
-              </tr>
-            `).join('')}
-          </tbody>
-        </table>
-      </div>
+      <div class="block-head"><div class="block-title">每日美元成本折算率台账</div><button class="btn btn-plain" onclick="showToast('已触发当日报价采集')">手动重新采集</button></div>
+      <div class="table-wrap"><table class="crm-table">
+        <thead><tr><th>上海日期</th><th class="num">基准美元</th><th class="num">应付人民币</th><th class="num">当日折算率</th><th>来源</th><th>状态</th></tr></thead>
+        <tbody>${state.fxRates.map(r => `<tr><td>${r.date}</td><td class="num">$${r.usd}</td><td class="num">¥${r.rmb.toFixed(2)}</td><td class="num"><strong>${r.rate.toFixed(3)}</strong></td><td>${r.source}</td><td><span class="tag ${r.status==='正常'?'tag-ok':'tag-warn'}">${r.status}</span></td></tr>`).join('')}</tbody>
+      </table></div>
     </div>
-
     <div class="view-block">
-      <div class="block-head">
-        <div class="block-title">上游费用延迟待查清单（24h 提醒 / 72h 人工处理） <span class="block-sub">前台不报技术错、不编固定兜底价，取回后自动退补</span></div>
-      </div>
-      <div class="table-wrap">
-        <table class="crm-table">
-          <thead><tr><th>任务编号</th><th>运营中心</th><th>逻辑 / 物理模型</th><th class="num">前台暂显预扣</th><th class="num">已延迟时长</th><th>预警级别</th><th>操作</th></tr></thead>
-          <tbody>
-            ${state.pendingCosts.map(p => `
-              <tr>
-                <td style="font-family:monospace;font-size:12px;">${p.taskId}</td>
-                <td>${p.op}</td>
-                <td>${p.logical} / <span style="color:var(--text-muted)">${p.physical}</span></td>
-                <td class="num">${p.preholdPts} 点</td>
-                <td class="num">${p.hours} 小时</td>
-                <td><span class="tag ${p.hours >= 72 ? 'tag-err' : 'tag-warn'}">${p.level}</span></td>
-                <td><button class="link-btn" onclick="showToast('已向供应商渠道重查 ${p.taskId} 真实账单')">重查费用</button></td>
-              </tr>
-            `).join('')}
-          </tbody>
-        </table>
-      </div>
+      <div class="block-head"><div class="block-title">上游费用延迟待查清单（24h 提醒 / 72h 人工处理）</div></div>
+      <div class="table-wrap"><table class="crm-table">
+        <thead><tr><th>任务编号</th><th>运营中心</th><th>逻辑 / 物理模型</th><th class="num">暂显预扣</th><th class="num">已延迟</th><th>级别</th><th>操作</th></tr></thead>
+        <tbody>${state.pendingCosts.map(p => `<tr><td style="font-family:monospace;font-size:12px;">${p.taskId}</td><td>${p.op}</td><td>${p.logical} / <span style="color:var(--text-muted)">${p.physical}</span></td><td class="num">${p.preholdPts} 点</td><td class="num">${p.hours} 小时</td><td><span class="tag ${p.hours>=72?'tag-err':'tag-warn'}">${p.level}</span></td><td><button class="link-btn" onclick="showToast('已重查 ${p.taskId} 渠道账单')">重查费用</button></td></tr>`).join('')}</tbody>
+      </table></div>
     </div>
   `;
 }
 
-// ================= 固定档位充值弹窗交互 =================
+// ================= 固定档位充值弹窗 =================
 function openRechargeDialog(pool) {
   state.rechargeTarget = pool;
   const tiers = state.tiers[pool];
@@ -2017,33 +1859,26 @@ function openRechargeDialog(pool) {
   renderRechargeTiers();
   openModal('rechargeModal');
 }
-
 function renderRechargeTiers() {
   const tiers = state.tiers[state.rechargeTarget];
   const sel = tiers.find(t => t.id === state.selectedTierId) || tiers[0];
   document.getElementById('rechargeTierGrid').innerHTML = tiers.map(t => `
     <div class="tier-card ${t.id === sel.id ? 'active' : ''}" onclick="state.selectedTierId='${t.id}';renderRechargeTiers()">
-      <div class="tp">¥${fmt(t.rmb)}</div>
-      <div class="tq">${fmt(t.pts)} 点</div>
+      <div class="tp">¥${fmt(t.rmb)}</div><div class="tq">${fmt(t.pts)} 点</div>
     </div>
   `).join('');
   document.getElementById('rechargePayBtnAmt').textContent = '¥' + fmt(sel.rmb);
   document.getElementById('rechargePtsPreview').textContent = `到账 ${fmt(sel.pts)} 点`;
 }
-
 function confirmRecharge() {
   const tiers = state.tiers[state.rechargeTarget];
   const sel = tiers.find(t => t.id === state.selectedTierId) || tiers[0];
   const w = state.wallets[state.rechargeTarget];
-  w.balance += sel.pts;
-  w.totalIn += sel.pts;
-  closeModal('rechargeModal');
-  renderHeader();
-  renderPage();
+  w.balance += sel.pts; w.totalIn += sel.pts;
+  closeModal('rechargeModal'); renderPage();
   showToast(`充值成功：${w.name} 已入账 +${fmt(sel.pts)} 点（实付 ¥${fmt(sel.rmb)}）`);
 }
 
-// 初始化
 renderHeader();
 renderSideNav();
 renderPage();
