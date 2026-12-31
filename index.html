@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>晓柚ROS · 设置 → AI 管理（AI Token 算力管理交互原型）</title>
+<title>晓柚ROS · 设置 → AI 管理</title>
 <style>
   /* ================= 1:1 对齐晓柚 ROS 现网截图 & CRM 页面设计规范 =================
    * 顶栏：64px 深黑 #1d2129（晓柚ROS Logo + 10 个一级菜单 + 帮助中心/消息中心角标/管理员）
@@ -210,7 +210,7 @@
   .btn-default { background: #fff; border-color: var(--border-input); color: var(--text-sub); }
   .btn-default:hover { color: var(--brand); border-color: var(--brand-plain-bd); }
   .link-btn {
-    background: none; border: none; padding: 0 4px; font-size: 13px; color: var(--link); cursor: pointer;
+    background: none; border: none; padding: 0 4px; font-size: 13px; color: var(--link); cursor: pointer; white-space: nowrap;
   }
   .link-btn:hover { text-decoration: underline; }
   .link-btn.danger { color: var(--danger); }
@@ -286,7 +286,7 @@
   .pager-btn.active { background: var(--brand); color: #fff; font-weight: 600; }
   .pager-btn:hover:not(.active) { color: var(--brand); }
 
-  .tag { display: inline-block; padding: 1px 8px; border-radius: 3px; font-size: 12px; border: 1px solid transparent; }
+  .tag { display: inline-block; padding: 1px 8px; border-radius: 3px; font-size: 12px; border: 1px solid transparent; white-space: nowrap; }
   .tag-ok { color: var(--success); background: #f6ffed; border-color: #b7eb8f; }
   .tag-warn { color: #d46b08; background: #fff7e6; border-color: #ffd591; }
   .tag-err { color: var(--danger); background: #fff1f0; border-color: #ffa39e; }
@@ -429,7 +429,7 @@
   </div>
 
   <div class="ros-header-right">
-    <button class="ros-hdr-btn" onclick="showToast('帮助中心：可查看 AI 算力计价与权限规则说明')">帮助中心</button>
+    <button class="ros-hdr-btn" onclick="showToast('帮助中心：可查看 AI 点数充值与使用说明')">帮助中心</button>
     <button class="ros-hdr-btn" id="msgCenterBtn" onclick="toggleMsgPopover()">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>
@@ -444,42 +444,42 @@
   </div>
 </header>
 
-<!-- 消息中心站内预警弹窗（复用现网消息中心直达算力总览） -->
+<!-- 消息中心站内提醒弹窗 -->
 <div class="msg-popover" id="msgPopover">
   <div class="msg-pop-hd">
-    <span>消息中心（AI 算力预警）</span>
+    <span>消息中心（AI 余额提醒）</span>
     <button class="link-btn" onclick="toggleMsgPopover(false)">关闭</button>
   </div>
   <div class="msg-item" onclick="jumpFromAlert()">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
-      <strong style="color:var(--danger);">AI 算力余额智能预警</strong>
+      <strong style="color:var(--danger);">AI 点数余额提醒</strong>
       <span style="font-size:11px;color:var(--text-muted);">刚刚</span>
     </div>
     <div style="color:var(--text-sub);line-height:1.5;">
-      按近 7 日日均消耗估算，【华东品牌运营中心 · 品牌总池】当前余额 <strong id="msgAlertBal">1,284,650</strong> 点，支持设置 &lt;7 天/&lt;3 天自动预警。点击直达「设置 → AI 管理 → 算力总览」。
+      按近 7 天日均使用量估算，【华东品牌运营中心 · 品牌共享账户】当前剩余 <strong id="msgAlertBal">1,284,650</strong> 点，可自定义余量不足 7 天或 3 天时自动提醒。点击查看「设置 → AI 管理 → 额度总览」。
     </div>
   </div>
 </div>
 
 <!-- ==================== 主框架 ==================== -->
 <div class="ros-shell">
-  <!-- 左侧菜单 224px（1:1 复刻截图「设置」两列分组结构） -->
+  <!-- 左侧菜单 224px -->
   <aside class="ros-aside" id="sideNav"></aside>
 
   <!-- 右侧主区 -->
   <main class="ros-main">
-    <!-- 面包屑 48px（1:1 复刻截图标题+? + 右侧评审视角切换） -->
+    <!-- 面包屑 48px -->
     <div class="ros-breadcrumb">
       <div class="bc-left">
-        <span class="bc-title" id="bcTitle">算力总览</span>
-        <span class="bc-help" id="bcHelp" data-tip="计价口径：1 元 = 1,000 点，点数永久有效，不支持现金退款或提现。余额耗尽仅暂停 AI 调用，不影响日常营销活动与基础系统。">?</span>
-        <span class="bc-crumb" id="bcCrumb">设置 / AI 管理 / 算力总览</span>
+        <span class="bc-title" id="bcTitle">额度总览</span>
+        <span class="bc-help" id="bcHelp" data-tip="1 元 = 1,000 点，点数永久有效，充值后不支持退款。余额用完后仅暂停 AI 功能，不影响日常营销活动与系统正常使用。">?</span>
+        <span class="bc-crumb" id="bcCrumb">设置 / AI 管理 / 额度总览</span>
       </div>
-      <div class="persona-bar" role="tablist" aria-label="评审视角切换">
-        <span class="persona-lbl">评审视角：</span>
-        <button class="persona-btn active" data-persona="hq" onclick="switchPersona('hq')">WEB·品牌总部</button>
-        <button class="persona-btn" data-persona="manager" onclick="switchPersona('manager')">WEB·直营店长</button>
-        <button class="persona-btn" data-persona="dw" onclick="switchPersona('dw')">i店务·员工自购</button>
+      <div class="persona-bar" role="tablist" aria-label="切换视角">
+        <span class="persona-lbl">切换视角：</span>
+        <button class="persona-btn active" data-persona="hq" onclick="switchPersona('hq')">品牌总部后台</button>
+        <button class="persona-btn" data-persona="manager" onclick="switchPersona('manager')">直营店长后台</button>
+        <button class="persona-btn" data-persona="dw" onclick="switchPersona('dw')">导购 i店务端</button>
       </div>
     </div>
 
@@ -488,20 +488,20 @@
   </main>
 </div>
 
-<!-- ==================== 固定档位充值弹窗（CrmDialog 规范） ==================== -->
+<!-- ==================== AI 点数充值弹窗 ==================== -->
 <div class="modal-mask" id="rechargeModal">
   <div class="crm-dialog">
     <div class="dialog-hd">
-      <span>AI 算力充值（固定档位）</span>
+      <span>AI 点数充值</span>
       <button class="dialog-close" onclick="closeModal('rechargeModal')">&times;</button>
     </div>
     <div class="dialog-bd">
       <div class="notice-bar info" style="margin-bottom:14px;">
-        <span>当前充值目标账户：<strong id="rechargeTargetLabel">华东品牌运营中心 · 品牌总池</strong></span>
+        <span>充值账户：<strong id="rechargeTargetLabel">华东品牌运营中心 · 品牌共享账户</strong></span>
         <span>当前余额：<strong id="rechargeCurBal">1,284,650 点</strong></span>
       </div>
       <div class="form-row">
-        <label>选择固定充值档位（取消自定义金额，由平台 Admin 统一配置）</label>
+        <label>选择充值金额</label>
         <div class="tier-grid" id="rechargeTierGrid"></div>
       </div>
       <div class="form-row" style="margin-top:14px;">
@@ -516,11 +516,11 @@
         </div>
       </div>
       <div class="notice-bar danger" style="margin-bottom:0;">
-        <span>重要提示：AI 点数永久有效，一经充值不支持现金退款或提现，请按需选择固定档位。若存在负余额将自动优先抵扣。</span>
+        <span>温馨提示：AI 点数永久有效，充值后不支持退款或提现，请按需选择金额。如账户存在待补扣点数，充值后将优先抵扣。</span>
       </div>
     </div>
     <div class="dialog-ft">
-      <button class="btn btn-primary" onclick="confirmRecharge()">确认支付 <span id="rechargePayBtnAmt">¥1,000</span>（模拟入账）</button>
+      <button class="btn btn-primary" onclick="confirmRecharge()">确认支付 <span id="rechargePayBtnAmt">¥1,000</span></button>
       <button class="btn btn-default" onclick="closeModal('rechargeModal')">取消</button>
       <span style="margin-left:auto;font-size:12px;color:var(--text-muted);" id="rechargePtsPreview">到账 1,000,000 点</span>
     </div>
@@ -531,13 +531,13 @@
 <div class="modal-mask" id="cronConfirmModal">
   <div class="crm-dialog" style="width:480px;">
     <div class="dialog-hd">
-      <span>确认开启 AI 定时任务</span>
+      <span>确认开启 AI 自动任务</span>
       <button class="dialog-close" onclick="closeModal('cronConfirmModal')">&times;</button>
     </div>
     <div class="dialog-bd">
-      <p style="margin-bottom:10px;">您正在开启定时任务：<strong id="cronConfirmName"></strong></p>
+      <p style="margin-bottom:10px;">您即将开启自动任务：<strong id="cronConfirmName"></strong></p>
       <div class="notice-bar" style="margin-bottom:0;">
-        <span>开启后系统将按周期自动调用大模型并持续消耗<strong>品牌总池</strong> AI 点数（不设预算封顶）。当品牌总池余额不足时，该 AI 定时任务将自动跳过不执行，不影响基础数据统计与日常营销活动。</span>
+        <span>开启后系统将按设定时间自动运行，并持续消耗<strong>品牌共享账户</strong>点数（不设单次上限）。当品牌账户余额不足时，该任务会自动暂停跳过，不影响常规数据统计与营销活动。</span>
       </div>
     </div>
     <div class="dialog-ft">
@@ -547,11 +547,11 @@
   </div>
 </div>
 
-<!-- ==================== 任务详情弹窗 ==================== -->
+<!-- ==================== 消耗详情弹窗 ==================== -->
 <div class="modal-mask" id="taskDetailModal">
   <div class="crm-dialog" style="width:520px;">
     <div class="dialog-hd">
-      <span>统一账单 · 任务链路详情</span>
+      <span>消耗详情</span>
       <button class="dialog-close" onclick="closeModal('taskDetailModal')">&times;</button>
     </div>
     <div class="dialog-bd" id="taskDetailBody"></div>
@@ -565,12 +565,12 @@
 
 <script>
 const state = {
-  persona: 'hq', // hq | manager | dw | admin
+  persona: 'hq', // hq | manager | dw
   page: 'overview',
   wallets: {
-    brand: { id: 'W-OP-101', name: '华东品牌运营中心 · 品牌总池', balance: 1284650, totalIn: 2000000, totalOut: 715350, dailyAvg: 42800, alertThreshold: 200000, alert7d: true, alert3d: true },
-    shop:  { id: 'W-SH-301', name: '南京西路直营店 · 门店自购池', balance: 86420, totalIn: 150000, totalOut: 63580, dailyAvg: 5200, alertThreshold: 20000, alert7d: true, alert3d: true },
-    personal: { id: 'W-AC-908', name: '陈晓雪（导购）· 个人自购池', balance: 18650, totalIn: 30000, totalOut: 11350, brandQuotaDay: 2000, brandUsedDay: 1820, brandQuotaMonth: 30000, brandUsedMonth: 14200 }
+    brand: { id: 'W-OP-101', name: '华东品牌运营中心 · 品牌共享账户', balance: 1284650, totalIn: 2000000, totalOut: 715350, dailyAvg: 42800, alertThreshold: 200000, alert7d: true, alert3d: true },
+    shop:  { id: 'W-SH-301', name: '南京西路直营店 · 门店自购账户', balance: 86420, totalIn: 150000, totalOut: 63580, dailyAvg: 5200, alertThreshold: 20000, alert7d: true, alert3d: true },
+    personal: { id: 'W-AC-908', name: '陈晓雪（导购）· 个人自购账户', balance: 18650, totalIn: 30000, totalOut: 11350, brandQuotaDay: 2000, brandUsedDay: 1820, brandQuotaMonth: 30000, brandUsedMonth: 14200 }
   },
   tiers: {
     brand: [
@@ -613,10 +613,10 @@ const state = {
       { id: 'S306', name: '成都太古里店 [直营]', area: 'A4' }
     ],
     role: [
-      { id: 'R1', name: '总部运营（一般角色）' },
-      { id: 'R2', name: '区域经理（一般角色）' },
-      { id: 'R3', name: '店长（type=1）' },
-      { id: 'R4', name: '导购（type=2）' }
+      { id: 'R1', name: '总部运营' },
+      { id: 'R2', name: '区域经理' },
+      { id: 'R3', name: '店长' },
+      { id: 'R4', name: '导购' }
     ],
     staff: [
       { id: 'E908', name: '陈晓雪', role: 'R4', roleName: '导购', shop: 'S301', shopName: '南京西路直营店', area: 'A1' },
@@ -632,23 +632,23 @@ const state = {
   allowDimTab: 'area',
   excludeDimTab: 'shop',
   quotas: [
-    { roleId: 'R1', roleName: '总部运营', dayLimit: 0, monthLimit: 0, note: '0 表示不限' },
+    { roleId: 'R1', roleName: '总部运营', dayLimit: 0, monthLimit: 0, note: '填 0 表示不限制' },
     { roleId: 'R2', roleName: '区域经理', dayLimit: 10000, monthLimit: 200000, note: '' },
     { roleId: 'R3', roleName: '店长', dayLimit: 5000, monthLimit: 100000, note: '' },
-    { roleId: 'R4', roleName: '导购', dayLimit: 2000, monthLimit: 30000, note: '超额自动顺延扣门店/个人池' }
+    { roleId: 'R4', roleName: '导购', dayLimit: 2000, monthLimit: 30000, note: '超出上限后，自动改扣门店或个人自购账户' }
   ],
   logicalModels: [
-    { code: 'model_a_fast', name: '模型 A · 晓柚极速版', tierTag: '低耗快响', enabled: true },
-    { code: 'model_b_std', name: '模型 B · 晓柚主力版', tierTag: '均衡稳定', enabled: true },
-    { code: 'model_c_pro', name: '模型 C · 晓柚深度思考版', tierTag: '高质推理', enabled: true }
+    { code: 'model_a_fast', name: '模型 A · 晓柚极速版', tierTag: '响应快 · 省点数', enabled: true },
+    { code: 'model_b_std', name: '模型 B · 晓柚主力版', tierTag: '均衡推荐', enabled: true },
+    { code: 'model_c_pro', name: '模型 C · 晓柚深度思考版', tierTag: '深度分析', enabled: true }
   ],
   features: [
-    { code: 'guide_script_polish', module: '导购私域工具', name: '导购话术润色（首批预置）', trigger: 'B端人工', billing: '轻量 Redis 软预扣', selectedModel: 'model_a_fast', enabled: true },
-    { code: 'canvas_ai_advice', module: '营销画布 2.0', name: '画布 AI 结论生成（待挂载扩展）', trigger: 'B端人工', billing: '重任务预扣结算', selectedModel: 'model_b_std', enabled: true }
+    { code: 'guide_script_polish', module: '导购私域工具', name: '导购话术润色', trigger: '员工主动使用', desc: '按每次润色字数自动计点', selectedModel: 'model_a_fast', enabled: true },
+    { code: 'canvas_ai_advice', module: '营销画布 2.0', name: '画布 AI 结论生成', trigger: '员工主动使用', desc: '按每次生成结果实际计点', selectedModel: 'model_b_std', enabled: true }
   ],
   cronTasks: [
-    { code: 'cron_canvas_daily', module: '营销画布 2.0', name: '画布 AI 结论定时刷新（示例占位 · 具体项按注册表挂载）', cycle: '每日 07:30', enabled: false, confirmedAt: '' },
-    { code: 'cron_lifecycle_daily', module: '会员旅程 2.0', name: '全景看板 AI 洞察定时刷新（示例占位 · 具体项按注册表挂载）', cycle: '每日 08:00', enabled: false, confirmedAt: '' }
+    { code: 'cron_canvas_daily', module: '营销画布 2.0', name: '画布 AI 结论每日自动刷新', cycle: '每日 07:30', enabled: false, confirmedAt: '' },
+    { code: 'cron_lifecycle_daily', module: '会员旅程 2.0', name: '会员看板 AI 洞察每日自动刷新', cycle: '每日 08:00', enabled: false, confirmedAt: '' }
   ],
   cEndGuard: { dailyPerMember: 5, monthlyPerMember: 60, dailyBudgetCap: 50000 },
   billRange: '12h',
@@ -657,49 +657,49 @@ const state = {
   dashDim: 'shop',
   bills: [
     {
-      taskId: 'TSK-20261230-0091', billNo: 'BL202612300091', time: '2026-12-30 09:52:14',
-      poolType: 'brand', poolName: '品牌总池', shopId: 'S302', shopName: '杭州湖滨银泰店',
+      taskId: 'AI202612300091', billNo: 'BL202612300091', time: '2026-12-30 09:52:14',
+      poolType: 'brand', poolName: '品牌共享账户', shopId: 'S302', shopName: '杭州湖滨银泰店',
       staffId: 'E910', staffName: '王思涵', module: '导购私域工具', feature: '导购话术润色',
-      modelName: '模型 A · 晓柚极速版', status: '成功', points: -3, trigger: 'B端人工',
-      attempts: [{ idx: 1, time: '09:52:13', result: '成功（Redis 软预扣 10 点 → 实扣 3 点，退回 7 点）', pts: 3 }]
+      modelName: '模型 A · 晓柚极速版', status: '已完成', points: -3, trigger: '员工主动使用',
+      attempts: [{ idx: 1, time: '09:52:13', result: '生成完成，从品牌共享账户实际扣除 3 点', pts: 3 }]
     },
     {
-      taskId: 'TSK-20261230-0088', billNo: 'BL202612300088', time: '2026-12-30 09:40:05',
-      poolType: 'shop', poolName: '南京西路直营店自购池', shopId: 'S301', shopName: '南京西路直营店',
+      taskId: 'AI202612300088', billNo: 'BL202612300088', time: '2026-12-30 09:40:05',
+      poolType: 'shop', poolName: '南京西路直营店自购账户', shopId: 'S301', shopName: '南京西路直营店',
       staffId: 'E908', staffName: '陈晓雪', module: '导购私域工具', feature: '导购话术润色',
-      modelName: '模型 A · 晓柚极速版', status: '成功', points: -4, trigger: 'B端人工',
-      attempts: [{ idx: 1, time: '09:40:04', result: '命中门店自购池成功结算 4 点', pts: 4 }]
+      modelName: '模型 A · 晓柚极速版', status: '已完成', points: -4, trigger: '员工主动使用',
+      attempts: [{ idx: 1, time: '09:40:04', result: '生成完成，从门店自购账户实际扣除 4 点', pts: 4 }]
     },
     {
-      taskId: 'TSK-20261230-0076', billNo: 'BL202612300076', time: '2026-12-30 08:35:22',
-      poolType: 'brand', poolName: '品牌总池', shopId: 'S302', shopName: '杭州湖滨银泰店',
+      taskId: 'AI202612300076', billNo: 'BL202612300076', time: '2026-12-30 08:35:22',
+      poolType: 'brand', poolName: '品牌共享账户', shopId: 'S302', shopName: '杭州湖滨银泰店',
       staffId: 'E912', staffName: '张文静', module: '营销画布 2.0', feature: '画布 AI 结论生成',
-      modelName: '模型 B · 晓柚主力版', status: '用户主动停止', points: -18, trigger: 'B端人工',
-      attempts: [{ idx: 1, time: '08:35:19', result: '流式输出首字后用户点击停止，按已生成 Input+Output 实扣 18 点（防白嫖）', pts: 18 }]
+      modelName: '模型 B · 晓柚主力版', status: '已手动停止', points: -18, trigger: '员工主动使用',
+      attempts: [{ idx: 1, time: '08:35:19', result: '内容已开始生成后您主动停止，按已生成部分实际扣除 18 点', pts: 18 }]
     },
     {
-      taskId: 'TSK-20261230-0064', billNo: 'BL202612300064', time: '2026-12-30 07:32:10',
-      poolType: 'brand', poolName: '品牌总池', shopId: 'S302', shopName: '杭州湖滨银泰店',
+      taskId: 'AI202612300064', billNo: 'BL202612300064', time: '2026-12-30 07:32:10',
+      poolType: 'brand', poolName: '品牌共享账户', shopId: 'S302', shopName: '杭州湖滨银泰店',
       staffId: 'E912', staffName: '张文静', module: '营销画布 2.0', feature: '画布 AI 结论生成',
-      modelName: '模型 C · 晓柚深度思考版', status: '成功（含重试追收）', points: -120, trigger: 'B端人工',
+      modelName: '模型 C · 晓柚深度思考版', status: '已完成（含自动重试）', points: -120, trigger: '员工主动使用',
       attempts: [
-        { idx: 1, time: '07:30:11', result: '第 1 次尝试失败（当时 0 扣点，释放预扣）', pts: 40 },
-        { idx: 2, time: '07:32:08', result: '沿原 task_id 重试最终成功，合并未取整成本统一结算 120 点（原位更新同一账单）', pts: 80 }
+        { idx: 1, time: '07:30:11', result: '第 1 次生成中断，系统自动重试', pts: 40 },
+        { idx: 2, time: '07:32:08', result: '重试生成完成，合并计算本次完整消耗共 120 点', pts: 80 }
       ]
     },
     {
-      taskId: 'TSK-20261230-0052', billNo: 'BL202612300052', time: '2026-12-30 06:15:40',
-      poolType: 'brand', poolName: '品牌总池', shopId: 'S304', shopName: '广州天环广场店',
+      taskId: 'AI202612300052', billNo: 'BL202612300052', time: '2026-12-30 06:15:40',
+      poolType: 'brand', poolName: '品牌共享账户', shopId: 'S304', shopName: '广州天环广场店',
       staffId: 'E913', staffName: '赵子昂', module: '导购私域工具', feature: '导购话术润色',
-      modelName: '模型 A · 晓柚极速版', status: '失败', points: 0, trigger: 'B端人工',
-      attempts: [{ idx: 1, time: '06:15:40', result: '上游超时无首字产出，释放预扣，正式扣点 0', pts: 0 }]
+      modelName: '模型 A · 晓柚极速版', status: '生成失败', points: 0, trigger: '员工主动使用',
+      attempts: [{ idx: 1, time: '06:15:40', result: '网络超时未生成任何内容，本次不扣点', pts: 0 }]
     },
     {
-      taskId: 'TSK-20261230-0041', billNo: 'BL202612300041', time: '2026-12-30 05:10:00',
-      poolType: 'personal', poolName: '陈晓雪个人自购池', shopId: 'S301', shopName: '南京西路直营店',
+      taskId: 'AI202612300041', billNo: 'BL202612300041', time: '2026-12-30 05:10:00',
+      poolType: 'personal', poolName: '陈晓雪个人自购账户', shopId: 'S301', shopName: '南京西路直营店',
       staffId: 'E908', staffName: '陈晓雪', module: '导购私域工具', feature: '导购话术润色',
-      modelName: '模型 A · 晓柚极速版', status: '成功', points: -3, trigger: 'B端人工',
-      attempts: [{ idx: 1, time: '05:10:00', result: '个人自购池结算 3 点', pts: 3 }]
+      modelName: '模型 A · 晓柚极速版', status: '已完成', points: -3, trigger: '员工主动使用',
+      attempts: [{ idx: 1, time: '05:10:00', result: '生成完成，从个人自购账户实际扣除 3 点', pts: 3 }]
     }
   ],
   dailyOver90Archive: [
@@ -741,7 +741,7 @@ function jumpFromAlert() {
   toggleMsgPopover(false);
   if (state.persona !== 'hq') switchPersona('hq');
   else switchPage('overview');
-  showToast('已从「消息中心」直达 设置 → AI 管理 → 算力总览');
+  showToast('已跳转至 设置 → AI 管理 → 额度总览');
 }
 
 // ================= 1:1 左侧「设置」两列分组菜单渲染 =================
@@ -782,11 +782,10 @@ function renderSideNav() {
   if (state.persona === 'dw') {
     nav.innerHTML = `
       <div class="aside-group highlight-group">
-        <div class="aside-group-title">${ICONS.ai}<span>i店务小程序（mp_dw）</span></div>
+        <div class="aside-group-title">${ICONS.ai}<span>i店务小程序端</span></div>
         <div style="font-size:12px;color:var(--text-muted);line-height:1.7;">
-          路径：底部「个人中心」→「我的 AI 额度」<br/>
-          权限键：<code style="font-size:11px;">dw_ai_personal_wallet</code><br/>
-          支持员工自行购买个人固定档位额度，并严格隔离公司总池余额。
+          入口：底部「个人中心」→「我的 AI 额度」<br/>
+          员工可在手机端自行充值个人 AI 点数，与公司账户余额完全隔离。
         </div>
       </div>
     `;
@@ -796,11 +795,11 @@ function renderSideNav() {
   const isMgr = state.persona === 'manager';
   const aiLinks = isMgr
     ? [
-        { id: 'overview', label: '算力总览' },
+        { id: 'overview', label: '额度总览' },
         { id: 'bills', label: '消耗账单' }
       ]
     : [
-        { id: 'overview', label: '算力总览' },
+        { id: 'overview', label: '额度总览' },
         { id: 'bills', label: '消耗账单' },
         { id: 'policy', label: '权限与配额' },
         { id: 'features', label: '模型与功能' }
@@ -810,7 +809,7 @@ function renderSideNav() {
     <div class="aside-group">
       <div class="aside-group-title">${ICONS.staff}<span>员工管理</span></div>
       <div class="aside-grid">
-        <span class="aside-link muted" onclick="showToast('现有页面：员工列表（支持同步离职停用自动失效）')">员工列表</span>
+        <span class="aside-link muted" onclick="showToast('员工列表：员工离职后将自动停用品牌共享额度')">员工列表</span>
         <span class="aside-link ${state.page==='role_perm'?'active':''}" onclick="switchPage('role_perm')">角色管理</span>
         <span class="aside-link muted" onclick="showToast('现有页面：会员关怀')">会员关怀</span>
         <span class="aside-link muted" onclick="showToast('现有页面：许可账号管理')">许可账号管理</span>
@@ -819,7 +818,7 @@ function renderSideNav() {
     <div class="aside-group">
       <div class="aside-group-title">${ICONS.shop}<span>店铺管理</span></div>
       <div class="aside-grid">
-        <span class="aside-link muted" onclick="showToast('现有页面：店铺列表（含直营/加盟/联营属性）')">店铺列表</span>
+        <span class="aside-link muted" onclick="showToast('现有页面：店铺列表')">店铺列表</span>
         <span class="aside-link muted" onclick="showToast('现有页面：店铺设置')">店铺设置</span>
         <span class="aside-link muted" onclick="showToast('现有页面：店铺标签')">店铺标签</span>
         <span class="aside-link muted" onclick="showToast('现有页面：指标管理')">指标管理</span>
@@ -828,7 +827,7 @@ function renderSideNav() {
     <div class="aside-group">
       <div class="aside-group-title">${ICONS.msg}<span>通知设置</span></div>
       <div class="aside-grid">
-        <span class="aside-link muted" onclick="showToast('现有页面：短信管理（同类消耗型资源）')">短信管理</span>
+        <span class="aside-link muted" onclick="showToast('现有页面：短信管理')">短信管理</span>
         <span class="aside-link muted" onclick="showToast('现有页面：消息通知管理')">消息通知管理</span>
         <span class="aside-link muted" onclick="showToast('现有页面：模版管理')">模版管理</span>
         <span class="aside-link muted" onclick="showToast('现有页面：公告列表')">公告列表</span>
@@ -875,15 +874,15 @@ function renderPage() {
   else if (state.page === 'dw_home') renderDwMobile(c);
 }
 
-// ================= 页面 1：算力总览与四维看板 =================
+// ================= 页面 1：额度总览与消耗统计 =================
 function renderOverview(c) {
   const isMgr = state.persona === 'manager';
   const w = isMgr ? state.wallets.shop : state.wallets.brand;
   const estDays = Math.floor(w.balance / Math.max(1, w.dailyAvg));
   setHeaderMeta(
-    isMgr ? '算力总览（本店自购池）' : '算力总览',
-    isMgr ? '设置 / AI 管理 / 算力总览（门店视角）' : '设置 / AI 管理 / 算力总览',
-    '计价口径：1 元 = 1,000 点，点数永久有效、不支持现金退款。余额耗尽仅暂停 AI 调用，不影响既有营销活动与基础系统。'
+    isMgr ? '额度总览（本店自购账户）' : '额度总览',
+    isMgr ? '设置 / AI 管理 / 额度总览（门店视角）' : '设置 / AI 管理 / 额度总览',
+    '1 元 = 1,000 点，点数永久有效，充值后不支持退款。余额用完后仅暂停 AI 功能，不影响日常营销活动与系统正常使用。'
   );
 
   const dashRows = {
@@ -901,8 +900,8 @@ function renderOverview(c) {
     ],
     module: [
       { name: '导购私域工具（导购话术润色）', calls: 11240, pts: 34120, share: '79.7%' },
-      { name: '营销画布 2.0（AI 结论生成）', calls: 92, pts: 6480, share: '15.1%' },
-      { name: 'C 端会员 AI 场景（预留挂载）', calls: 218, pts: 2200, share: '5.2%' }
+      { name: '营销画布 2.0（画布 AI 结论生成）', calls: 92, pts: 6480, share: '15.1%' },
+      { name: '会员端 AI 服务', calls: 218, pts: 2200, share: '5.2%' }
     ],
     trend: [
       { name: '2026-12-24', calls: 9810, pts: 36200, share: '-' },
@@ -911,19 +910,19 @@ function renderOverview(c) {
       { name: '2026-12-27', calls: 10940, pts: 40500, share: '-' },
       { name: '2026-12-28', calls: 11880, pts: 44100, share: '-' },
       { name: '2026-12-29', calls: 12050, pts: 45200, share: '-' },
-      { name: '2026-12-30（至今）', calls: 4120, pts: 15800, share: '-' }
+      { name: '2026-12-30（今天）', calls: 4120, pts: 15800, share: '-' }
     ]
   };
   const activeRows = isMgr ? dashRows.staff.filter(r => r.name.includes('南京西路直营店')) : dashRows[state.dashDim];
   const maxPts = Math.max(...dashRows.trend.map(t => t.pts));
 
   c.innerHTML = `
-    ${isMgr ? `<div class="notice-bar info"><span>当前为【直营店长】视角：仅展示您管辖的<strong>南京西路直营店</strong>独立自购池及本店导购消耗，已隔离品牌总池财务余额与他店数据。</span></div>` : ''}
+    ${isMgr ? `<div class="notice-bar info"><span>当前为「直营店长」视角：仅展示<strong>南京西路直营店</strong>自购账户余额及本店导购的消耗情况，不展示品牌共享账户余额及其他门店数据。</span></div>` : ''}
     <div class="view-block">
       <div class="block-head">
-        <div class="block-title">${w.name} <span class="block-sub">纯总池管理 · 无席位限制 · 1 元 = 1,000 点</span></div>
+        <div class="block-title">${w.name} <span class="block-sub">全员共享额度 · 不限人数 · 1 元 = 1,000 点</span></div>
         <div style="display:flex;gap:10px;">
-          <button class="btn btn-plain" onclick="switchPage('bills')">消耗账单</button>
+          <button class="btn btn-plain" onclick="switchPage('bills')">查看账单</button>
           <button class="btn btn-primary" onclick="openRechargeDialog('${isMgr ? 'shop' : 'brand'}')">立即充值</button>
         </div>
       </div>
@@ -931,46 +930,46 @@ function renderOverview(c) {
         <div class="kpi-card">
           <div class="kpi-label"><span>当前可用点数</span><span class="dot-on" style="color:var(--success);font-size:12px;">正常</span></div>
           <div class="kpi-val brand">${fmt(w.balance)} <span style="font-size:13px;font-weight:400;color:var(--text-muted)">点</span></div>
-          <div class="kpi-meta">永久有效 · 余额耗尽仅暂停 AI 不影响活动</div>
+          <div class="kpi-meta">永久有效 · 余额用完仅暂停 AI，不影响日常活动</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-label"><span>预计可用天数（预警）</span><span class="tag ${estDays < 7 ? 'tag-err' : 'tag-info'}">${estDays < 7 ? '低于7天' : '充裕'}</span></div>
+          <div class="kpi-label"><span>预计可用天数</span><span class="tag ${estDays < 7 ? 'tag-err' : 'tag-info'}">${estDays < 7 ? '低于 7 天' : '余额充裕'}</span></div>
           <div class="kpi-val">约 ${estDays} 天</div>
-          <div class="kpi-meta">近 7 日日均消耗 ${fmt(w.dailyAvg)} 点 · 推送至顶栏消息中心</div>
+          <div class="kpi-meta">按近 7 天日均消耗 ${fmt(w.dailyAvg)} 点估算</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-label"><span>累计入账点数</span></div>
+          <div class="kpi-label"><span>累计充值点数</span></div>
           <div class="kpi-val">${fmt(w.totalIn)}</div>
-          <div class="kpi-meta">固定档位线上充值 + 线下对公人工入账</div>
+          <div class="kpi-meta">含线上充值与线下对公转账入账</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-label"><span>累计已结算消耗</span></div>
+          <div class="kpi-label"><span>累计已消耗点数</span></div>
           <div class="kpi-val">${fmt(w.totalOut)}</div>
-          <div class="kpi-meta">不含失败 0 点与缓存命中查看</div>
+          <div class="kpi-meta">AI 生成失败不扣点</div>
         </div>
       </div>
       <div class="toolbar" style="margin-bottom:0;padding-top:12px;border-top:1px solid var(--border);">
-        <span class="ctrl-label">余额预警规则：</span>
+        <span class="ctrl-label">余额提醒设置：</span>
         <span style="font-size:13px;color:var(--text-sub);">余额低于</span>
         <input class="ctrl-input" style="width:120px;" type="number" id="alertThresholdInput" value="${w.alertThreshold}" />
-        <span style="font-size:13px;color:var(--text-sub);">点时提醒；且</span>
-        <label style="display:inline-flex;align-items:center;gap:4px;font-size:13px;"><input type="checkbox" ${w.alert7d ? 'checked' : ''} id="al7d"/> 预计可用 &lt; 7 天预警</label>
-        <label style="display:inline-flex;align-items:center;gap:4px;font-size:13px;"><input type="checkbox" ${w.alert3d ? 'checked' : ''} id="al3d"/> 预计可用 &lt; 3 天预警</label>
-        <button class="btn btn-plain" onclick="saveAlertSetting('${isMgr ? 'shop' : 'brand'}')">保存预警</button>
-        <span style="margin-left:auto;font-size:12px;color:var(--text-muted);">不做透支授信，余额 ≤ 0 拦截新调用</span>
+        <span style="font-size:13px;color:var(--text-sub);">点时提醒；同时</span>
+        <label style="display:inline-flex;align-items:center;gap:4px;font-size:13px;"><input type="checkbox" ${w.alert7d ? 'checked' : ''} id="al7d"/> 预计可用不足 7 天提醒</label>
+        <label style="display:inline-flex;align-items:center;gap:4px;font-size:13px;"><input type="checkbox" ${w.alert3d ? 'checked' : ''} id="al3d"/> 预计可用不足 3 天提醒</label>
+        <button class="btn btn-plain" onclick="saveAlertSetting('${isMgr ? 'shop' : 'brand'}')">保存提醒</button>
+        <span style="margin-left:auto;font-size:12px;color:var(--text-muted);">余额用完后自动暂停 AI 功能，不会产生透支欠费</span>
       </div>
     </div>
 
     <div class="view-block">
       <div class="block-head">
-        <div class="block-title">四维消耗看板 <span class="block-sub">独立分析 · 不接入营销画布 ROI</span></div>
+        <div class="block-title">消耗统计 <span class="block-sub">按门店、导购、功能或日期查看 AI 点数使用情况</span></div>
         <div style="display:flex;gap:8px;">
           ${!isMgr ? `
             <button class="btn ${state.dashDim === 'shop' ? 'btn-plain' : 'btn-default'}" onclick="state.dashDim='shop';renderPage()">按门店</button>
             <button class="btn ${state.dashDim === 'staff' ? 'btn-plain' : 'btn-default'}" onclick="state.dashDim='staff';renderPage()">按导购</button>
-            <button class="btn ${state.dashDim === 'module' ? 'btn-plain' : 'btn-default'}" onclick="state.dashDim='module';renderPage()">按功能板块</button>
-            <button class="btn ${state.dashDim === 'trend' ? 'btn-plain' : 'btn-default'}" onclick="state.dashDim='trend';renderPage()">时间趋势</button>
-          ` : `<span class="tag tag-info">仅展示本店导购维度</span>`}
+            <button class="btn ${state.dashDim === 'module' ? 'btn-plain' : 'btn-default'}" onclick="state.dashDim='module';renderPage()">按功能</button>
+            <button class="btn ${state.dashDim === 'trend' ? 'btn-plain' : 'btn-default'}" onclick="state.dashDim='trend';renderPage()">按日期趋势</button>
+          ` : `<span class="tag tag-info">仅展示本店导购消耗</span>`}
         </div>
       </div>
 
@@ -990,8 +989,8 @@ function renderOverview(c) {
         <table class="crm-table">
           <thead>
             <tr>
-              <th>维度名称</th>
-              <th class="num">成功调用次数</th>
+              <th>名称</th>
+              <th class="num">使用次数</th>
               <th class="num">消耗点数（点）</th>
               <th class="num">占比</th>
               <th style="width:120px;">操作</th>
@@ -1004,7 +1003,7 @@ function renderOverview(c) {
                 <td class="num">${fmt(r.calls)}</td>
                 <td class="num"><strong>${fmt(r.pts)}</strong></td>
                 <td class="num">${r.share}</td>
-                <td><button class="link-btn" onclick="state.billTab='detail';switchPage('bills')">下钻明细</button></td>
+                <td><button class="link-btn" onclick="state.billTab='detail';switchPage('bills')">查看明细</button></td>
               </tr>
             `).join('')}
           </tbody>
@@ -1018,17 +1017,17 @@ function saveAlertSetting(pool) {
   state.wallets[pool].alertThreshold = parseInt(document.getElementById('alertThresholdInput').value, 10) || 0;
   state.wallets[pool].alert7d = document.getElementById('al7d').checked;
   state.wallets[pool].alert3d = document.getElementById('al3d').checked;
-  showToast('余额预警规则已保存，命中时将自动推送至右上角消息中心');
+  showToast('余额提醒已保存，达到条件时将通过右上角「消息中心」通知您');
 }
 
-// ================= 页面 2：消耗账单（近 12 小时默认 · 90 天冷热） =================
+// ================= 页面 2：消耗账单 =================
 function renderBills(c) {
   const isMgr = state.persona === 'manager';
   const isOver90 = state.billRange === 'over90d';
   setHeaderMeta(
     '消耗账单',
     isMgr ? '设置 / AI 管理 / 消耗账单（门店视角）' : '设置 / AI 管理 / 消耗账单',
-    '默认近 12 小时，单次筛选 ≤ 31 天；90 天内可查逐任务明细（原位更新），超过 90 天仅可查每日总消耗汇总。'
+    '默认展示近 12 小时记录，单次最多查询 31 天；90 天内可查看每次使用明细，超过 90 天仅展示每日总消耗。'
   );
 
   const visibleBills = state.bills.filter(b => isMgr ? (b.shopId === 'S301' && b.poolType !== 'personal') : b.poolType !== 'personal');
@@ -1039,34 +1038,34 @@ function renderBills(c) {
   c.innerHTML = `
     <div class="view-block">
       <div class="toolbar">
-        <span class="ctrl-label">本期区间：</span>
-        <button class="btn ${state.billRange === '12h' ? 'btn-plain' : 'btn-default'}" onclick="state.billRange='12h';renderPage()">近 12 小时（默认）</button>
+        <span class="ctrl-label">时间范围：</span>
+        <button class="btn ${state.billRange === '12h' ? 'btn-plain' : 'btn-default'}" onclick="state.billRange='12h';renderPage()">近 12 小时</button>
         <button class="btn ${state.billRange === 'today' ? 'btn-plain' : 'btn-default'}" onclick="state.billRange='today';renderPage()">今天</button>
         <button class="btn ${state.billRange === '7d' ? 'btn-plain' : 'btn-default'}" onclick="state.billRange='7d';renderPage()">近 7 天</button>
-        <button class="btn ${state.billRange === 'over90d' ? 'btn-plain' : 'btn-default'}" onclick="state.billRange='over90d';state.billTab='summary';renderPage()">90 天前历史（日汇总）</button>
+        <button class="btn ${state.billRange === 'over90d' ? 'btn-plain' : 'btn-default'}" onclick="state.billRange='over90d';state.billTab='summary';renderPage()">90 天前（按日汇总）</button>
         <div class="toolbar-right">
-          <input class="ctrl-input" style="width:180px;" placeholder="任务编号 / 员工姓名" />
-          <button class="btn btn-plain" onclick="showToast('已按当前条件刷新账单')">搜索</button>
+          <input class="ctrl-input" style="width:180px;" placeholder="搜索单号 / 员工姓名" />
+          <button class="btn btn-plain" onclick="showToast('已刷新账单数据')">搜索</button>
           <button class="btn btn-default" onclick="state.billRange='12h';renderPage()">重置</button>
-          <button class="btn btn-plain" onclick="showToast('已提交异步导出任务（上限 5 万条，Excel 首行自动附带本期期初/入账/消耗/期末平账汇总，零底价倍率）')">导出账单</button>
+          <button class="btn btn-plain" onclick="showToast('账单导出已提交（单次最多 5 万条，表格首行将自动汇总期初/充值/消耗/期末余额），请稍后在下载中心查看')">导出账单</button>
         </div>
       </div>
 
       <div class="summary-strip">
-        <div class="summary-cell"><div class="sl">本期期初余额（点）</div><div class="sv">${fmt(isOver90 ? 938900 : openBal)}</div></div>
-        <div class="summary-cell"><div class="sl">本期入账（点）</div><div class="sv" style="color:var(--success)">+${fmt(isOver90 ? 500000 : 0)}</div></div>
+        <div class="summary-cell"><div class="sl">期初余额（点）</div><div class="sv">${fmt(isOver90 ? 938900 : openBal)}</div></div>
+        <div class="summary-cell"><div class="sl">本期充值（点）</div><div class="sv" style="color:var(--success)">+${fmt(isOver90 ? 500000 : 0)}</div></div>
         <div class="summary-cell"><div class="sl">本期消耗（点）</div><div class="sv" style="color:var(--brand)">-${fmt(isOver90 ? 157320 : periodOut)}</div></div>
-        <div class="summary-cell"><div class="sl">本期期末余额（点）</div><div class="sv">${fmt(isOver90 ? 1281580 : w.balance)}</div></div>
+        <div class="summary-cell"><div class="sl">期末余额（点）</div><div class="sv">${fmt(isOver90 ? 1281580 : w.balance)}</div></div>
       </div>
 
       ${isOver90 ? `
         <div class="notice-bar">
-          <span>所选时间已超过 90 天热数据保留期：前台仅展示<strong>每天的总消耗情况</strong>及平账数据，不再展示逐条任务明细（后台底账已按月归档冷存）。</span>
+          <span>超过 90 天的历史账单仅支持查看<strong>每日总消耗</strong>与余额变化，不再展示单次使用明细。</span>
         </div>
         <div class="table-wrap">
           <table class="crm-table">
             <thead>
-              <tr><th>日期</th><th class="num">当日总调用次数</th><th class="num">期初余额（点）</th><th class="num">当日入账（点）</th><th class="num">当日总消耗（点）</th><th class="num">期末余额（点）</th></tr>
+              <tr><th>日期</th><th class="num">当日使用次数</th><th class="num">期初余额（点）</th><th class="num">当日充值（点）</th><th class="num">当日总消耗（点）</th><th class="num">期末余额（点）</th></tr>
             </thead>
             <tbody>
               ${state.dailyOver90Archive.map(d => `
@@ -1082,26 +1081,26 @@ function renderBills(c) {
         </div>
       ` : `
         <div class="crm-tabs">
-          <div class="crm-tab ${state.billTab === 'summary' ? 'active' : ''}" onclick="state.billTab='summary';renderPage()">汇总视图（默认 · 先总后细）</div>
-          <div class="crm-tab ${state.billTab === 'detail' ? 'active' : ''}" onclick="state.billTab='detail';renderPage()">逐任务明细（90 天内 · 一任务一条原位更新）</div>
+          <div class="crm-tab ${state.billTab === 'summary' ? 'active' : ''}" onclick="state.billTab='summary';renderPage()">按汇总查看</div>
+          <div class="crm-tab ${state.billTab === 'detail' ? 'active' : ''}" onclick="state.billTab='detail';renderPage()">按每次使用明细（90 天内）</div>
         </div>
 
         ${state.billTab === 'summary' ? `
           <div class="toolbar">
-            <span class="ctrl-label">汇总维度：</span>
+            <span class="ctrl-label">汇总方式：</span>
             <button class="btn ${state.summaryDim === 'shop' ? 'btn-plain' : 'btn-default'}" onclick="state.summaryDim='shop';renderPage()">按门店</button>
             <button class="btn ${state.summaryDim === 'staff' ? 'btn-plain' : 'btn-default'}" onclick="state.summaryDim='staff';renderPage()">按员工</button>
-            <button class="btn ${state.summaryDim === 'module' ? 'btn-plain' : 'btn-default'}" onclick="state.summaryDim='module';renderPage()">按板块</button>
+            <button class="btn ${state.summaryDim === 'module' ? 'btn-plain' : 'btn-default'}" onclick="state.summaryDim='module';renderPage()">按功能</button>
           </div>
           <div class="table-wrap">
             <table class="crm-table">
-              <thead><tr><th>汇总对象</th><th>扣款资金池</th><th class="num">任务数</th><th class="num">已结算消耗（点）</th><th style="width:120px;">操作</th></tr></thead>
+              <thead><tr><th>名称</th><th>扣款账户</th><th class="num">使用次数</th><th class="num">消耗点数（点）</th><th style="width:120px;">操作</th></tr></thead>
               <tbody>
                 ${buildBillSummary(visibleBills, state.summaryDim).map(row => `
                   <tr>
                     <td>${row.label}</td><td>${row.pool}</td><td class="num">${row.count}</td>
                     <td class="num"><strong style="color:var(--brand)">-${fmt(row.pts)}</strong></td>
-                    <td><button class="link-btn" onclick="state.billTab='detail';renderPage()">下钻明细</button></td>
+                    <td><button class="link-btn" onclick="state.billTab='detail';renderPage()">查看明细</button></td>
                   </tr>
                 `).join('')}
               </tbody>
@@ -1111,7 +1110,7 @@ function renderBills(c) {
           <div class="table-wrap">
             <table class="crm-table">
               <thead>
-                <tr><th>时间</th><th>任务编号</th><th>功能 / 对外模型</th><th>门店 / 操作人</th><th>扣款资金池</th><th>状态</th><th class="num">点数变动</th><th style="width:90px;">操作</th></tr>
+                <tr><th>时间</th><th>单号</th><th>使用功能与模型</th><th>门店 / 员工</th><th>扣款账户</th><th>状态</th><th class="num">点数变动</th><th style="width:80px;">操作</th></tr>
               </thead>
               <tbody>
                 ${visibleBills.map(b => `
@@ -1123,7 +1122,7 @@ function renderBills(c) {
                     <td><span class="tag ${b.poolType === 'brand' ? 'tag-info' : 'tag-warn'}">${b.poolName}</span></td>
                     <td>${renderBillStatusTag(b.status)}</td>
                     <td class="num"><strong style="color:${b.points === 0 ? 'var(--text-muted)' : 'var(--brand)'}">${b.points === 0 ? '0 点' : fmt(b.points) + ' 点'}</strong></td>
-                    <td><button class="link-btn" onclick="openTaskDetail('${b.taskId}')">任务链</button></td>
+                    <td><button class="link-btn" onclick="openTaskDetail('${b.taskId}')">详情</button></td>
                   </tr>
                 `).join('')}
               </tbody>
@@ -1153,7 +1152,7 @@ function buildBillSummary(list, dim) {
   return Object.values(map);
 }
 function renderBillStatusTag(st) {
-  if (st.includes('成功')) return `<span class="tag tag-ok">${st}</span>`;
+  if (st.includes('完成') || st.includes('成功')) return `<span class="tag tag-ok">${st}</span>`;
   if (st.includes('停止')) return `<span class="tag tag-warn">${st}</span>`;
   return `<span class="tag tag-gray">${st}</span>`;
 }
@@ -1162,70 +1161,70 @@ function openTaskDetail(taskId) {
   if (!b) return;
   document.getElementById('taskDetailBody').innerHTML = `
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;font-size:13px;margin-bottom:14px;padding:10px 12px;background:#fafafa;border:1px solid var(--border);border-radius:4px;">
-      <div><span style="color:var(--text-muted)">任务编号：</span>${b.taskId}</div>
+      <div><span style="color:var(--text-muted)">消耗单号：</span>${b.taskId}</div>
       <div><span style="color:var(--text-muted)">账单编号：</span>${b.billNo}</div>
-      <div><span style="color:var(--text-muted)">扣款资金池：</span>${b.poolName}</div>
-      <div><span style="color:var(--text-muted)">最终扣点：</span><strong>${b.points} 点</strong></div>
+      <div><span style="color:var(--text-muted)">扣款账户：</span>${b.poolName}</div>
+      <div><span style="color:var(--text-muted)">本次扣点：</span><strong>${b.points} 点</strong></div>
       <div><span style="color:var(--text-muted)">使用模型：</span>${b.modelName}</div>
       <div><span style="color:var(--text-muted)">状态：</span>${b.status}</div>
     </div>
-    <div style="font-size:13px;font-weight:600;margin-bottom:8px;">任务尝试与结算轨迹</div>
+    <div style="font-size:13px;font-weight:600;margin-bottom:8px;">执行与扣点记录</div>
     <table class="crm-table">
-      <thead><tr><th>次序</th><th>时间</th><th>结果说明</th><th class="num">纳入点数</th></tr></thead>
+      <thead><tr><th>次序</th><th>时间</th><th>说明</th><th class="num">扣除点数</th></tr></thead>
       <tbody>${b.attempts.map(a => `<tr><td>第 ${a.idx} 次</td><td>${a.time}</td><td>${a.result}</td><td class="num">${a.pts} 点</td></tr>`).join('')}</tbody>
     </table>
   `;
   openModal('taskDetailModal');
 }
 
-// ================= 页面 3：权限与配额（2 层四维选择器 + 一键自检） =================
+// ================= 页面 3：权限与配额 =================
 function renderPolicy(c) {
   setHeaderMeta(
     '权限与配额',
     '设置 / AI 管理 / 权限与配额',
-    '仅控制哪些人能花品牌总池的钱（优先级：排除名单 > 允许范围）；不影响门店与员工在 i店务 自行充值使用自购池。'
+    '仅设置哪些员工可以使用「品牌共享账户」的点数（若同时出现在允许与排除名单中，以排除名单为准）；不影响门店与员工自行充值使用自购账户。'
   );
   c.innerHTML = `
     <div class="view-block">
       <div class="block-head">
-        <div class="block-title">单人权限一键自检 <span class="block-sub">输入/选择员工，立即核对命中规则与三池扣款顺延链</span></div>
+        <div class="block-title">员工可用额度查询 <span class="block-sub">选择任意员工，立即查看其能否使用品牌账户及扣款顺序</span></div>
       </div>
       <div class="toolbar" style="margin-bottom:10px;">
         <span class="ctrl-label">选择员工：</span>
         <select class="ctrl-select" id="checkStaffSelect" style="width:280px;" onchange="runStaffCheck()">
           ${state.dims.staff.map(s => `<option value="${s.id}">${s.name}（${s.roleName} · ${s.shopName}）</option>`).join('')}
         </select>
-        <button class="btn btn-plain" onclick="runStaffCheck()">立即检测</button>
+        <button class="btn btn-plain" onclick="runStaffCheck()">立即查询</button>
       </div>
       <div id="staffCheckResult"></div>
     </div>
 
     <div class="view-block">
       <div class="block-head">
-        <div class="block-title">品牌总池使用范围（排除名单 &gt; 允许范围） <span class="block-sub">复用系统现有大区 / 店铺列表 / 角色管理 / 员工列表</span></div>
-        <button class="btn btn-primary" onclick="showToast('品牌总池可用范围已保存并实时生效')">保存范围配置</button>
+        <div class="block-title">谁可以使用品牌共享账户 <span class="block-sub">若员工同时在允许和排除名单中，以「排除名单」为准</span></div>
+        <button class="btn btn-primary" onclick="showToast('品牌共享账户的使用范围已保存并生效')">保存范围设置</button>
       </div>
       <div class="scope-split">
-        ${renderScopeBox('allow', '1. 允许范围（正选并集 · 可用品牌总池）', state.allowDimTab, state.allowScope)}
-        ${renderScopeBox('exclude', '2. 排除名单（黑名单 · 一票否决，改走自购池）', state.excludeDimTab, state.excludeScope)}
+        ${renderScopeBox('allow', '1. 允许使用的范围（满足任一条件即可使用品牌账户）', state.allowDimTab, state.allowScope)}
+        ${renderScopeBox('exclude', '2. 排除名单（勾选后不可使用品牌账户，改用自购额度）', state.excludeDimTab, state.excludeScope)}
       </div>
     </div>
 
     <div class="view-block">
       <div class="block-head">
-        <div class="block-title">品牌总池单人配额（Quota） <span class="block-sub">不做点数划拨转账，离职自动失效；超额顺延扣门店/个人池</span></div>
-        <button class="btn btn-primary" onclick="saveQuotas()">保存配额规则</button>
+        <div class="block-title">员工每日 / 每月使用上限 <span class="block-sub">仅限制单人消耗品牌共享账户的额度，员工离职后自动停用；超出上限将改扣门店或个人自购账户</span></div>
+        <button class="btn btn-primary" onclick="saveQuotas()">保存上限设置</button>
       </div>
       <div class="table-wrap">
         <table class="crm-table">
-          <thead><tr><th>角色名称（来源 company_role）</th><th style="width:180px;">单人日上限（点，0=不限）</th><th style="width:180px;">单人月上限（点，0=不限）</th><th>说明</th></tr></thead>
+          <thead><tr><th>角色名称</th><th style="width:190px;">单人每日上限（点，0=不限）</th><th style="width:190px;">单人每月上限（点，0=不限）</th><th>规则说明</th></tr></thead>
           <tbody>
             ${state.quotas.map((q, idx) => `
               <tr>
                 <td><strong>${q.roleName}</strong></td>
                 <td><input class="ctrl-input" style="width:140px;" type="number" min="0" value="${q.dayLimit}" id="qd_${idx}" /></td>
                 <td><input class="ctrl-input" style="width:140px;" type="number" min="0" value="${q.monthLimit}" id="qm_${idx}" /></td>
-                <td style="color:var(--text-muted);font-size:12px;">${q.note || '达 80% 软提醒，达 100% 暂停消耗品牌总池'}</td>
+                <td style="color:var(--text-muted);font-size:12px;">${q.note || '用满 80% 时提醒员工，用满 100% 后不再扣品牌账户'}</td>
               </tr>
             `).join('')}
           </tbody>
@@ -1239,10 +1238,10 @@ function renderPolicy(c) {
 function renderScopeBox(kind, title, activeDim, scopeObj) {
   const isEx = kind === 'exclude';
   const dimMeta = [
-    { k: 'area', lbl: '按多级大区' },
-    { k: 'shop', lbl: '按店铺列表' },
-    { k: 'role', lbl: '按角色管理' },
-    { k: 'staff', lbl: '按员工列表' }
+    { k: 'area', lbl: '按大区' },
+    { k: 'shop', lbl: '按门店' },
+    { k: 'role', lbl: '按角色' },
+    { k: 'staff', lbl: '按员工' }
   ];
   const items = state.dims[activeDim];
   const checkedSet = new Set(scopeObj[activeDim]);
@@ -1278,15 +1277,15 @@ function toggleScopeItem(kind, dim, id, checked) {
 function evaluateStaffBrandAccess(staffId) {
   const s = state.dims.staff.find(x => x.id === staffId);
   if (!s) return { allowed: false, reason: '未找到员工' };
-  if (state.excludeScope.staff.includes(s.id)) return { allowed: false, reason: `命中【排除名单 · 员工】${s.name}` };
-  if (state.excludeScope.shop.includes(s.shop)) return { allowed: false, reason: `命中【排除名单 · 门店】${s.shopName}` };
-  if (state.excludeScope.role.includes(s.role)) return { allowed: false, reason: `命中【排除名单 · 角色】${s.roleName}` };
-  if (state.excludeScope.area.includes(s.area)) return { allowed: false, reason: `命中【排除名单 · 大区】` };
-  if (state.allowScope.staff.includes(s.id)) return { allowed: true, reason: `命中【允许范围 · 员工】${s.name}` };
-  if (state.allowScope.shop.includes(s.shop)) return { allowed: true, reason: `命中【允许范围 · 门店】${s.shopName}` };
-  if (state.allowScope.role.includes(s.role)) return { allowed: true, reason: `命中【允许范围 · 角色】${s.roleName}` };
-  if (state.allowScope.area.includes(s.area)) return { allowed: true, reason: `命中【允许范围 · 大区】` };
-  return { allowed: false, reason: '未命中任何允许范围' };
+  if (state.excludeScope.staff.includes(s.id)) return { allowed: false, reason: `在排除名单中（员工：${s.name}）` };
+  if (state.excludeScope.shop.includes(s.shop)) return { allowed: false, reason: `在排除名单中（门店：${s.shopName}）` };
+  if (state.excludeScope.role.includes(s.role)) return { allowed: false, reason: `在排除名单中（角色：${s.roleName}）` };
+  if (state.excludeScope.area.includes(s.area)) return { allowed: false, reason: `在排除名单中（所属大区）` };
+  if (state.allowScope.staff.includes(s.id)) return { allowed: true, reason: `在允许范围内（员工：${s.name}）` };
+  if (state.allowScope.shop.includes(s.shop)) return { allowed: true, reason: `在允许范围内（门店：${s.shopName}）` };
+  if (state.allowScope.role.includes(s.role)) return { allowed: true, reason: `在允许范围内（角色：${s.roleName}）` };
+  if (state.allowScope.area.includes(s.area)) return { allowed: true, reason: `在允许范围内（所属大区）` };
+  return { allowed: false, reason: '未在允许范围内' };
 }
 function runStaffCheck() {
   const sel = document.getElementById('checkStaffSelect');
@@ -1295,11 +1294,11 @@ function runStaffCheck() {
   const res = evaluateStaffBrandAccess(sel.value);
   const q = state.quotas.find(x => x.roleId === s.role);
   const chain = res.allowed
-    ? `① 品牌总池（日限 ${q.dayLimit ? fmt(q.dayLimit)+' 点' : '不限'}） → ② ${s.shopName}自购池 → ③ 个人自购池（i店务）`
-    : `① ${s.shopName}自购池 → ② 个人自购池（i店务）`;
+    ? `① 品牌共享账户（每日上限 ${q.dayLimit ? fmt(q.dayLimit)+' 点' : '不限'}） → ② ${s.shopName}自购账户 → ③ 个人自购账户（i店务）`
+    : `① ${s.shopName}自购账户 → ② 个人自购账户（i店务）`;
   document.getElementById('staffCheckResult').innerHTML = `
     <div class="notice-bar ${res.allowed ? 'info' : 'danger'}" style="margin-bottom:0;">
-      <span><strong>${s.name}</strong>（${s.roleName} · ${s.shopName}）：品牌总池准入 <strong>${res.allowed ? '允许使用' : '不可使用'}</strong>（${res.reason}） ｜ 扣款顺延链：<strong>${chain}</strong></span>
+      <span><strong>${s.name}</strong>（${s.roleName} · ${s.shopName}）：品牌共享账户 <strong>${res.allowed ? '可以使用' : '不可使用'}</strong>（${res.reason}） ｜ 自动扣款顺序：<strong>${chain}</strong></span>
     </div>
   `;
 }
@@ -1308,34 +1307,34 @@ function saveQuotas() {
     q.dayLimit = parseInt(document.getElementById('qd_' + idx).value, 10) || 0;
     q.monthLimit = parseInt(document.getElementById('qm_' + idx).value, 10) || 0;
   });
-  showToast('品牌总池单人日/月配额规则已保存');
+  showToast('员工每日 / 每月使用上限已保存');
   runStaffCheck();
 }
 
-// ================= 页面 4：模型与功能（含 AI 定时任务 & C 端护栏） =================
+// ================= 页面 4：模型与功能 =================
 function renderFeatures(c) {
   setHeaderMeta(
     '模型与功能',
     '设置 / AI 管理 / 模型与功能',
-    '品牌管理员可从平台发布的对外模型中按板块自选，门店/个人自购池统一沿用此配置；定时任务开启需二次确认且无算力不执行。'
+    '可按业务板块自由开关 AI 功能并选择使用的模型（门店与个人自购账户统一沿用此设置）；AI 自动任务开启前需二次确认，余额不足时自动跳过。'
   );
   c.innerHTML = `
     <div class="view-block">
       <div class="block-head">
-        <div class="block-title">功能板块开关与对外模型选择 <span class="block-sub">动态注册表（首批预置导购话术润色）· 自购池沿用品牌模型</span></div>
-        <button class="btn btn-primary" onclick="showToast('板块开关与模型选择已保存，新调用立即生效')">保存配置</button>
+        <div class="block-title">AI 功能开关与模型选择 <span class="block-sub">按业务板块选择使用的 AI 模型（门店与个人自购额度统一沿用此处设置）</span></div>
+        <button class="btn btn-primary" onclick="showToast('功能开关与模型设置已保存，后续使用立即生效')">保存设置</button>
       </div>
       <div class="table-wrap">
         <table class="crm-table">
-          <thead><tr><th>业务板块</th><th>AI 功能点</th><th>触发与计费方式</th><th style="width:260px;">选用模型（平台发布逻辑模型）</th><th style="width:90px;">开关</th></tr></thead>
+          <thead><tr><th>业务板块</th><th>AI 功能</th><th>使用方式</th><th style="width:270px;">选择模型</th><th style="width:90px;">开关</th></tr></thead>
           <tbody>
             ${state.features.map((f, i) => `
               <tr>
                 <td><strong>${f.module}</strong></td>
                 <td>${f.name}</td>
-                <td><span class="tag tag-info">${f.trigger}</span> <span style="font-size:12px;color:var(--text-muted);margin-left:4px;">${f.billing}</span></td>
+                <td><span class="tag tag-info">${f.trigger}</span> <span style="font-size:12px;color:var(--text-muted);margin-left:4px;">${f.desc}</span></td>
                 <td>
-                  <select class="ctrl-select" style="width:230px;" onchange="state.features[${i}].selectedModel=this.value;showToast('已切换对外模型')">
+                  <select class="ctrl-select" style="width:245px;" onchange="state.features[${i}].selectedModel=this.value;showToast('已切换该板块使用的 AI 模型')">
                     ${state.logicalModels.filter(m => m.enabled).map(m => `<option value="${m.code}" ${f.selectedModel === m.code ? 'selected' : ''}>${m.name}（${m.tierTag}）</option>`).join('')}
                   </select>
                 </td>
@@ -1349,19 +1348,19 @@ function renderFeatures(c) {
 
     <div class="view-block">
       <div class="block-head">
-        <div class="block-title">AI 定时任务管理 <span class="block-sub">具体项后续按注册表动态挂载 · 开启必须二次确认 · 无算力自动不执行</span></div>
+        <div class="block-title">AI 自动定时任务 <span class="block-sub">开启前需二次确认 · 品牌账户余额不足时自动跳过不执行</span></div>
       </div>
       <div class="notice-bar info">
-        <span>说明：晓柚现有基础数据跑批（会员旅程阶段计算、画布 T+1 事实表等）不消耗 Token，永远正常执行；此处仅控制调用大模型的 AI 定时任务。</span>
+        <span>说明：系统原有的常规数据统计和营销活动不受影响、不消耗点数；此处仅管理需要调用 AI 的自动定时任务。</span>
       </div>
       <div class="table-wrap">
         <table class="crm-table">
-          <thead><tr><th>业务板块</th><th>AI 定时任务项</th><th>执行周期</th><th>二次确认状态</th><th style="width:100px;">启停开关</th></tr></thead>
+          <thead><tr><th>业务板块</th><th>自动任务名称</th><th>运行时间</th><th>当前状态</th><th style="width:100px;">开关</th></tr></thead>
           <tbody>
             ${state.cronTasks.map(ct => `
               <tr>
                 <td>${ct.module}</td><td>${ct.name}</td><td>${ct.cycle}</td>
-                <td>${ct.enabled ? `<span class="tag tag-ok">已确认开启（${ct.confirmedAt}）</span>` : `<span class="tag tag-gray">未开启</span>`}</td>
+                <td>${ct.enabled ? `<span class="tag tag-ok">已开启（${ct.confirmedAt} 确认）</span>` : `<span class="tag tag-gray">未开启</span>`}</td>
                 <td><label class="switch"><input type="checkbox" ${ct.enabled ? 'checked' : ''} onchange="handleCronToggle('${ct.code}', this)" /><span class="slider"></span></label></td>
               </tr>
             `).join('')}
@@ -1372,15 +1371,15 @@ function renderFeatures(c) {
 
     <div class="view-block">
       <div class="block-head">
-        <div class="block-title">C 端会员 AI 防刷护栏 <span class="block-sub">面向后续挂载的 C 端会员 AI 场景（统一走品牌总池）</span></div>
-        <button class="btn btn-primary" onclick="saveCEndGuard()">保存护栏</button>
+        <div class="block-title">会员端 AI 使用限额 <span class="block-sub">控制会员在小程序端使用 AI 的频率与每日总额度（从品牌共享账户扣除）</span></div>
+        <button class="btn btn-primary" onclick="saveCEndGuard()">保存限额</button>
       </div>
       <div class="toolbar" style="margin-bottom:0;">
-        <span class="ctrl-label">单会员每日上限：</span>
+        <span class="ctrl-label">单个会员每日最多使用：</span>
         <input class="ctrl-input" style="width:90px;" type="number" id="cDayMax" value="${state.cEndGuard.dailyPerMember}" /> <span style="font-size:13px;">次/天</span>
-        <span class="ctrl-label" style="margin-left:16px;">单会员每月上限：</span>
+        <span class="ctrl-label" style="margin-left:16px;">单个会员每月最多使用：</span>
         <input class="ctrl-input" style="width:90px;" type="number" id="cMonMax" value="${state.cEndGuard.monthlyPerMember}" /> <span style="font-size:13px;">次/月</span>
-        <span class="ctrl-label" style="margin-left:16px;">C 端板块日总预算封顶：</span>
+        <span class="ctrl-label" style="margin-left:16px;">会员端每日总消耗上限：</span>
         <input class="ctrl-input" style="width:120px;" type="number" id="cBudgetCap" value="${state.cEndGuard.dailyBudgetCap}" /> <span style="font-size:13px;">点/天</span>
       </div>
     </div>
@@ -1394,68 +1393,68 @@ function handleCronToggle(code, checkbox) {
     document.getElementById('cronConfirmName').textContent = `${ct.module} - ${ct.name}`;
     openModal('cronConfirmModal');
   } else {
-    ct.enabled = false; ct.confirmedAt = ''; renderPage(); showToast('已关闭该 AI 定时任务');
+    ct.enabled = false; ct.confirmedAt = ''; renderPage(); showToast('已关闭该 AI 自动任务');
   }
 }
 function confirmEnableCron() {
   const ct = state.cronTasks.find(x => x.code === state.pendingCronCode);
   if (ct) { ct.enabled = true; ct.confirmedAt = '2026-12-30 10:05'; }
-  closeModal('cronConfirmModal'); renderPage(); showToast('已完成二次确认，AI 定时任务已开启');
+  closeModal('cronConfirmModal'); renderPage(); showToast('已开启该 AI 自动任务');
 }
 function saveCEndGuard() {
   state.cEndGuard.dailyPerMember = parseInt(document.getElementById('cDayMax').value, 10) || 0;
   state.cEndGuard.monthlyPerMember = parseInt(document.getElementById('cMonMax').value, 10) || 0;
   state.cEndGuard.dailyBudgetCap = parseInt(document.getElementById('cBudgetCap').value, 10) || 0;
-  showToast('C 端会员频控与板块日总预算封顶已保存');
+  showToast('会员端 AI 使用限额已保存');
 }
 
-// ================= 页面 5：现有「角色管理 → 角色权限」接入预览 =================
+// ================= 页面 5：角色管理权限设置 =================
 function renderRolePerm(c) {
   setHeaderMeta(
     '角色管理',
-    '设置 / 员工管理 / 角色管理（原生权限接入预览）',
-    '复用现网 SysSetting/Role/Comps/Edit.vue 结构，将 WEB 端「设置 → AI 管理」与 i店务「个人中心 → AI 额度中心」操作权限写入 company_role_menu。'
+    '设置 / 员工管理 / 角色管理',
+    '在现有「角色管理」中，可按角色分别勾选电脑端「设置 → AI 管理」和手机端「i店务 → 我的 AI 额度」的操作权限。'
   );
   const curActs = state.roleActions[state.selectedRolePreview];
   const webActions = [
-    { id: 'ai_brand_pool_view', name: '查看品牌总池' },
-    { id: 'ai_brand_pool_recharge', name: '品牌总池充值' },
-    { id: 'ai_shop_pool_view', name: '查看门店自购池' },
-    { id: 'ai_shop_pool_recharge', name: '门店自购池充值' },
-    { id: 'ai_permission_quota_manage', name: '权限与配额管理' },
-    { id: 'ai_module_model_config', name: '模型与功能配置' },
-    { id: 'ai_bill_export', name: '账单异步导出' }
+    { id: 'ai_brand_pool_view', name: '查看品牌共享账户' },
+    { id: 'ai_brand_pool_recharge', name: '品牌共享账户充值' },
+    { id: 'ai_shop_pool_view', name: '查看门店自购账户' },
+    { id: 'ai_shop_pool_recharge', name: '门店自购账户充值' },
+    { id: 'ai_permission_quota_manage', name: '管理使用范围与上限' },
+    { id: 'ai_module_model_config', name: '配置 AI 功能与模型' },
+    { id: 'ai_bill_export', name: '导出消耗账单' }
   ];
   const dwActions = [
-    { id: 'dw_ai_personal_wallet', name: '个人自购充值与明细' },
-    { id: 'dw_ai_shop_wallet', name: '门店自购充值与明细' }
+    { id: 'dw_ai_personal_wallet', name: '个人自购充值与记录' },
+    { id: 'dw_ai_shop_wallet', name: '门店自购充值与记录' }
   ];
   c.innerHTML = `
     <div class="view-block">
       <div class="block-head">
-        <div class="block-title">角色权限配置（原生挂入现网 Role/Comps/Edit.vue）</div>
-        <button class="btn btn-primary" onclick="showToast('角色权限已保存至 company_role_menu')">保存角色权限</button>
+        <div class="block-title">角色权限配置 <span class="block-sub">在现有角色管理中，为不同岗位分配 AI 管理权限</span></div>
+        <button class="btn btn-primary" onclick="showToast('角色权限已保存')">保存角色权限</button>
       </div>
       <div class="toolbar">
-        <span class="ctrl-label">切换预览角色：</span>
+        <span class="ctrl-label">选择角色：</span>
         <button class="btn ${state.selectedRolePreview === 'hq' ? 'btn-plain' : 'btn-default'}" onclick="state.selectedRolePreview='hq';renderPage()">运营中心管理员</button>
-        <button class="btn ${state.selectedRolePreview === 'manager' ? 'btn-plain' : 'btn-default'}" onclick="state.selectedRolePreview='manager';renderPage()">直营店长（type=1）</button>
-        <button class="btn ${state.selectedRolePreview === 'guide' ? 'btn-plain' : 'btn-default'}" onclick="state.selectedRolePreview='guide';renderPage()">普通导购（type=2）</button>
+        <button class="btn ${state.selectedRolePreview === 'manager' ? 'btn-plain' : 'btn-default'}" onclick="state.selectedRolePreview='manager';renderPage()">直营店长</button>
+        <button class="btn ${state.selectedRolePreview === 'guide' ? 'btn-plain' : 'btn-default'}" onclick="state.selectedRolePreview='guide';renderPage()">普通导购</button>
       </div>
       <div class="role-tree-grid">
         <div class="role-col">
-          <div class="role-col-hd"><span>WEB 后台（menu_type = 1）</span><span style="color:var(--text-muted);font-weight:400;">设置 → AI 管理</span></div>
+          <div class="role-col-hd"><span>电脑端后台权限</span><span style="color:var(--text-muted);font-weight:400;">设置 → AI 管理</span></div>
           <div class="role-col-bd">
-            <div class="tree-node"><input type="checkbox" checked disabled /> <strong>设置 → AI 管理</strong> <span style="color:var(--link);font-size:12px;">操作权限（menu_action）</span></div>
+            <div class="tree-node"><input type="checkbox" checked disabled /> <strong>设置 → AI 管理</strong> <span style="color:var(--link);font-size:12px;">操作权限</span></div>
             <div class="action-popover">
               ${webActions.map(a => `<label class="check-item"><input type="checkbox" ${curActs.includes(a.id) ? 'checked' : ''} onchange="toggleRoleAct('${a.id}',this.checked)" /><span>${a.name}</span></label>`).join('')}
             </div>
           </div>
         </div>
         <div class="role-col">
-          <div class="role-col-hd"><span>店务 / i店务（menu_type = 2）</span><span style="color:var(--text-muted);font-weight:400;">支持员工个人自购充值</span></div>
+          <div class="role-col-hd"><span>i店务手机端权限</span><span style="color:var(--text-muted);font-weight:400;">支持员工自行充值个人额度</span></div>
           <div class="role-col-bd">
-            <div class="tree-node"><input type="checkbox" checked disabled /> <strong>个人中心 → AI 额度中心</strong> <span style="color:var(--link);font-size:12px;">操作权限</span></div>
+            <div class="tree-node"><input type="checkbox" checked disabled /> <strong>个人中心 → 我的 AI 额度</strong> <span style="color:var(--link);font-size:12px;">操作权限</span></div>
             <div class="action-popover">
               ${dwActions.map(a => `<label class="check-item"><input type="checkbox" ${curActs.includes(a.id) ? 'checked' : ''} onchange="toggleRoleAct('${a.id}',this.checked)" /><span>${a.name}</span></label>`).join('')}
             </div>
@@ -1471,12 +1470,12 @@ function toggleRoleAct(actId, checked) {
   if (!checked) state.roleActions[state.selectedRolePreview] = arr.filter(x => x !== actId);
 }
 
-// ================= 页面 6：i店务小程序 · 员工个人自购池 =================
+// ================= 页面 6：i店务手机端 · 我的 AI 额度 =================
 function renderDwMobile(c) {
   setHeaderMeta(
-    '我的 AI 额度（i店务小程序）',
+    '我的 AI 额度（i店务手机端）',
     'i店务 / 个人中心 / 我的 AI 额度',
-    '员工可在 i店务 自行充值个人自购池（固定档位、无退款），仅看本人余额与配额进度，严禁查看公司总池余额。'
+    '员工可在 i店务 自行充值个人 AI 点数（永久有效、不支持退款），仅查看本人余额与可用额度，不显示公司总余额。'
   );
   const p = state.wallets.personal;
   const pct = Math.min(100, Math.round(p.brandUsedDay / p.brandQuotaDay * 100));
@@ -1489,26 +1488,26 @@ function renderDwMobile(c) {
         <div class="phone-body">
           <div class="phone-card" style="background:linear-gradient(135deg,#fff8f0,#ffffff);border-color:var(--brand-plain-bd);">
             <div style="display:flex;justify-content:space-between;align-items:center;">
-              <span style="font-size:12px;color:var(--text-sub);">个人自购池余额（仅本人使用 · 永久有效）</span>
-              <span class="tag tag-ok">直充直用</span>
+              <span style="font-size:12px;color:var(--text-sub);">我的个人 AI 余额（仅本人可用 · 永久有效）</span>
+              <span class="tag tag-ok">随充随用</span>
             </div>
             <div style="font-size:26px;font-weight:700;color:var(--brand);margin:6px 0;font-variant-numeric:tabular-nums;">${fmt(p.balance)} <span style="font-size:13px;font-weight:400;color:var(--text-sub);">点</span></div>
-            <div style="font-size:12px;color:var(--text-muted);">当品牌额度用尽或未分配时，自动顺延使用门店/个人自购池</div>
+            <div style="font-size:12px;color:var(--text-muted);">当公司或门店额度用完时，自动使用个人余额</div>
           </div>
 
           <div class="phone-card">
             <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px;">
-              <strong>今日品牌可用配额</strong>
+              <strong>今日公司可用额度</strong>
               <span style="color:var(--text-sub);">${fmt(p.brandUsedDay)} / ${fmt(p.brandQuotaDay)} 点</span>
             </div>
             <div style="height:8px;background:#f0f2f5;border-radius:4px;overflow:hidden;">
               <div style="height:100%;width:${pct}%;background:${pct >= 100 ? 'var(--danger)' : 'var(--brand)'};"></div>
             </div>
-            <div style="font-size:11px;color:var(--text-muted);margin-top:6px;">隐私保护：导购端仅看本人配额进度，不展示公司总池余额</div>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:6px;">仅展示您个人的可用额度，不显示公司总余额</div>
           </div>
 
           <div class="phone-card">
-            <div style="font-weight:600;font-size:14px;">个人自购额度充值（固定档位）</div>
+            <div style="font-weight:600;font-size:14px;">充值个人 AI 点数</div>
             <div class="tier-grid">
               ${state.tiers.personal.map(t => `
                 <div class="tier-card ${t.id === selTier.id ? 'active' : ''}" onclick="state.dwSelectedTierId='${t.id}';renderPage()">
@@ -1516,13 +1515,13 @@ function renderDwMobile(c) {
                 </div>
               `).join('')}
             </div>
-            <div style="font-size:11px;color:var(--danger);margin:10px 0;">提示：AI 点数永久有效，一经充值不支持现金退款或提现。</div>
-            <button class="btn btn-primary" style="width:100%;height:38px;" onclick="dwRechargeNow()">微信支付 ¥${selTier.rmb}（入账 ${fmt(selTier.pts)} 点）</button>
+            <div style="font-size:11px;color:var(--danger);margin:10px 0;">温馨提示：AI 点数永久有效，充值后不支持退款或提现。</div>
+            <button class="btn btn-primary" style="width:100%;height:38px;" onclick="dwRechargeNow()">微信支付 ¥${selTier.rmb}（得 ${fmt(selTier.pts)} 点）</button>
           </div>
 
           <div class="phone-card" style="margin-bottom:0;">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-              <strong style="font-size:13px;">本人近 12 小时消耗记录</strong>
+              <strong style="font-size:13px;">本人近 12 小时使用记录</strong>
               <span style="font-size:11px;color:var(--text-muted);">90 天内明细</span>
             </div>
             ${state.bills.filter(b => b.staffId === 'E908').slice(0, 4).map(b => `
@@ -1542,24 +1541,24 @@ function renderDwMobile(c) {
       </div>
 
       <div class="view-block" style="flex:1;min-width:320px;">
-        <div class="block-head"><div class="block-title">实时模拟器 · 导购话术润色（验证三池扣减顺延）</div></div>
+        <div class="block-head"><div class="block-title">效果演示 · 导购话术润色（体验自动扣款顺序）</div></div>
         <div class="notice-bar info">
-          <span>模拟导购 <strong>陈晓雪</strong>（南京西路直营店）点击「导购话术润色」：按 <strong>品牌总池 → 门店自购池 → 个人自购池</strong> 自动顺延整笔扣减（不拆单），模型统一沿用品牌配置的「模型 A · 晓柚极速版」。</span>
+          <span>模拟导购 <strong>陈晓雪</strong>（南京西路直营店）使用「导购话术润色」：系统将按 <strong>品牌共享账户 → 门店自购账户 → 个人自购账户</strong> 的顺序自动扣点（单次使用只扣一个账户，不会拆分），使用模型统一沿用品牌设置。</span>
         </div>
         <div class="form-row">
           <label>导购原始话术</label>
           <input class="ctrl-input" value="亲，新到一批早春羊绒开衫，颜色很好看，周末有空来试穿呀" />
         </div>
         <div style="display:flex;gap:10px;margin-bottom:14px;">
-          <button class="btn btn-primary" onclick="simulatePolish(3)">执行润色（消耗 3 点）</button>
-          <button class="btn btn-plain" onclick="simulatePolish(200)">模拟高频连用（消耗 200 点 · 触发顺延）</button>
+          <button class="btn btn-primary" onclick="simulatePolish(3)">润色一次（消耗 3 点）</button>
+          <button class="btn btn-plain" onclick="simulatePolish(200)">模拟高频使用（消耗 200 点 · 体验切换扣款账户）</button>
         </div>
         ${state.dwLastResult ? `
           <div style="padding:12px;background:#fafafa;border:1px solid var(--border);border-radius:4px;font-size:13px;">
             <div style="margin-bottom:6px;"><strong>AI 润色结果：</strong>${state.dwLastResult.text}</div>
-            <div style="color:var(--text-sub);font-size:12px;">本次命中扣款账户：<span class="tag tag-warn">${state.dwLastResult.poolName}</span> ｜ 实扣：<strong>${state.dwLastResult.pts} 点</strong> ｜ 理由：${state.dwLastResult.reason}</div>
+            <div style="color:var(--text-sub);font-size:12px;">本次扣款账户：<span class="tag tag-warn">${state.dwLastResult.poolName}</span> ｜ 扣除：<strong>${state.dwLastResult.pts} 点</strong> ｜ 说明：${state.dwLastResult.reason}</div>
           </div>
-        ` : `<div style="font-size:13px;color:var(--text-muted);">点击上方按钮，实时观察三池余额与顺延效果。</div>`}
+        ` : `<div style="font-size:13px;color:var(--text-muted);">点击上方按钮，即可直观看到不同账户的自动切换与扣点效果。</div>`}
       </div>
     </div>
   `;
@@ -1567,35 +1566,35 @@ function renderDwMobile(c) {
 function dwRechargeNow() {
   const t = state.tiers.personal.find(x => x.id === state.dwSelectedTierId) || state.tiers.personal[1];
   state.wallets.personal.balance += t.pts; state.wallets.personal.totalIn += t.pts;
-  renderPage(); showToast(`i店务个人自购池充值成功：+¥${t.rmb}（+${fmt(t.pts)} 点）`);
+  renderPage(); showToast(`个人 AI 余额充值成功：实付 ¥${t.rmb}，到账 +${fmt(t.pts)} 点`);
 }
 function simulatePolish(pts) {
   const p = state.wallets.personal;
   const brandAllowed = evaluateStaffBrandAccess('E908').allowed;
   let hitPool = '', poolName = '', reason = '';
   if (brandAllowed && (p.brandUsedDay + pts <= p.brandQuotaDay) && state.wallets.brand.balance >= pts) {
-    hitPool = 'brand'; poolName = '品牌总池'; state.wallets.brand.balance -= pts; state.wallets.brand.totalOut += pts; p.brandUsedDay += pts;
-    reason = '在品牌允许范围内且未超日配额，优先扣品牌总池';
+    hitPool = 'brand'; poolName = '品牌共享账户'; state.wallets.brand.balance -= pts; state.wallets.brand.totalOut += pts; p.brandUsedDay += pts;
+    reason = '在品牌可用范围内且未超过今日上限，优先从品牌共享账户扣点';
   } else if (state.wallets.shop.balance >= pts) {
-    hitPool = 'shop'; poolName = '南京西路直营店自购池'; state.wallets.shop.balance -= pts; state.wallets.shop.totalOut += pts;
-    reason = brandAllowed ? '品牌日配额不足，自动顺延整笔扣门店自购池' : '未在品牌范围内，命中门店自购池';
+    hitPool = 'shop'; poolName = '南京西路直营店自购账户'; state.wallets.shop.balance -= pts; state.wallets.shop.totalOut += pts;
+    reason = brandAllowed ? '今日品牌可用额度已满，自动改扣门店自购账户' : '不在品牌可用范围内，自动从门店自购账户扣点';
   } else if (p.balance >= pts) {
-    hitPool = 'personal'; poolName = '陈晓雪个人自购池'; p.balance -= pts; p.totalOut += pts;
-    reason = '品牌与门店池均不可用，顺延整笔扣个人自购池';
-  } else { showToast('品牌、门店与个人自购池余额均不足，已拦截调用'); return; }
+    hitPool = 'personal'; poolName = '陈晓雪个人自购账户'; p.balance -= pts; p.totalOut += pts;
+    reason = '品牌与门店账户余额均不足，自动改扣个人自购账户';
+  } else { showToast('品牌、门店及个人账户余额均不足，请充值后再使用'); return; }
 
   state.bills.unshift({
-    taskId: 'TSK-' + Date.now().toString().slice(-8), billNo: 'BL' + Date.now().toString().slice(-10),
+    taskId: 'AI' + Date.now().toString().slice(-10), billNo: 'BL' + Date.now().toString().slice(-10),
     time: '2026-12-30 10:08:12', poolType: hitPool, poolName, shopId: 'S301', shopName: '南京西路直营店',
     staffId: 'E908', staffName: '陈晓雪', module: '导购私域工具', feature: '导购话术润色',
-    modelName: '模型 A · 晓柚极速版', status: '成功', points: -pts, trigger: 'B端人工',
+    modelName: '模型 A · 晓柚极速版', status: '已完成', points: -pts, trigger: '员工主动使用',
     attempts: [{ idx: 1, time: '10:08:11', result: reason, pts }]
   });
   state.dwLastResult = { text: '姐姐您好呀～早春新款轻奢羊绒开衫刚到店，版型显瘦又温柔，特意留了您的尺码，周末过来逛街顺便试穿看看呀！', poolName, pts, reason };
   renderPage();
 }
 
-// ================= 固定档位充值弹窗 =================
+// ================= AI 点数充值弹窗 =================
 function openRechargeDialog(pool) {
   state.rechargeTarget = pool;
   const tiers = state.tiers[pool];
@@ -1623,7 +1622,7 @@ function confirmRecharge() {
   const w = state.wallets[state.rechargeTarget];
   w.balance += sel.pts; w.totalIn += sel.pts;
   closeModal('rechargeModal'); renderPage();
-  showToast(`充值成功：${w.name} 已入账 +${fmt(sel.pts)} 点（实付 ¥${fmt(sel.rmb)}）`);
+  showToast(`充值成功：${w.name} 已到账 +${fmt(sel.pts)} 点（实付 ¥${fmt(sel.rmb)}）`);
 }
 
 renderHeader();
