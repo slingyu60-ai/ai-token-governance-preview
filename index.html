@@ -196,7 +196,7 @@
   table.crm-table thead th { background: var(--table-head); color: var(--text-sub); font-weight: 600; text-align: left; padding: 11px 10px; border: 1px solid var(--border); white-space: nowrap; }
   table.crm-table tbody td { padding: 10px; border: 1px solid var(--border); color: var(--text-main); vertical-align: middle; }
   table.crm-table tbody tr:hover { background: #fafafa; }
-  .num { font-variant-numeric: tabular-nums; text-align: right; }
+  .num, table.crm-table thead th.num { font-variant-numeric: tabular-nums; text-align: right; }
   .th-sort-btn {
     background: none; border: none; padding: 0; font: inherit; font-weight: 600; color: inherit;
     cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
@@ -446,7 +446,7 @@
           </div>
           <div class="form-row">
             <label>按近 7 天日均消耗提醒</label>
-            <div style="display:flex;gap:12px;padding:6px 10px;background:#fafafa;border:1px solid var(--border);border-radius:4px;">
+            <div style="display:flex;align-items:center;gap:14px;height:32px;padding:0 10px;background:#fafafa;border:1px solid var(--border-input);border-radius:4px;">
               <label style="display:inline-flex;align-items:center;gap:6px;font-weight:400;margin:0;cursor:pointer;"><input type="checkbox" id="al7d" onchange="markModalDirty()" /> 不足 7 天</label>
               <label style="display:inline-flex;align-items:center;gap:6px;font-weight:400;margin:0;cursor:pointer;"><input type="checkbox" id="al3d" onchange="markModalDirty()" /> 不足 3 天</label>
             </div>
@@ -683,7 +683,7 @@
 
 <!-- ==================== 员工列表 · 删除守卫与离职停用 365 自然日到期在途演示 ==================== -->
 <div class="modal-mask" id="staffLifecycleModal" role="dialog" aria-modal="true" aria-labelledby="slTitle">
-  <div class="crm-dialog" style="width:820px;">
+  <div class="crm-dialog" style="width:880px;">
     <div class="dialog-hd">
       <span id="slTitle">员工离职停用与删除处理</span>
       <button type="button" class="dialog-close" aria-label="关闭" onclick="closeModal('staffLifecycleModal')">&times;</button>
@@ -1485,7 +1485,7 @@ function renderStaffLifecycleModal() {
     <table class="crm-table">
       <thead>
         <tr>
-          <th>员工 / 门店</th><th>账户状态</th><th class="num">个人余额</th><th>进行中任务 / 未完成充值单</th><th style="width:270px;">操作</th>
+          <th style="min-width:128px;">员工 / 门店</th><th style="width:92px;">账户状态</th><th class="num" style="min-width:98px;">个人余额</th><th>进行中任务 / 未完成充值单</th><th style="width:240px;">操作</th>
         </tr>
       </thead>
       <tbody>
@@ -1497,9 +1497,9 @@ function renderStaffLifecycleModal() {
           const statusCls = s.status === '正常' ? 'tag-ok' : (s.status === '已停用' || s.status === '到期结算中') ? 'tag-warn' : 'tag-err';
           return `
             <tr>
-              <td><strong>${s.name}</strong><div style="font-size:11px;color:var(--text-muted);">${s.shopName}</div></td>
+              <td style="white-space:nowrap;"><strong>${s.name}</strong><div style="font-size:11px;color:var(--text-muted);">${s.shopName}</div></td>
               <td><span class="tag ${statusCls}">${s.status}</span></td>
-              <td class="num">${balHtml}</td>
+              <td class="num" style="white-space:nowrap;">${balHtml}</td>
               <td style="font-size:12px;">
                 <div>进行中任务：${s.inflightCount > 0 ? `<span class="tag tag-warn">${s.inflightCount} 笔（预估 ${s.inflightHoldPts} 点）</span>` : '0 笔'}</div>
                 ${paying.map(o => `<div style="margin-top:3px;"><span class="tag tag-warn">${o.status} ${o.no}</span> <button type="button" class="link-btn" style="font-size:11px;" onclick="closeStaffPayingOrder('${o.no}')">手动关闭订单</button></div>`).join('')}
@@ -2547,9 +2547,9 @@ function renderBills(c) {
                 <thead>
                   <tr>
                     <th><button type="button" class="th-sort-btn" onclick="state.billDetailSortKey='time';state.billDetailSortDir=state.billDetailSortDir==='desc'?'asc':'desc';renderPage()">北京时间${renderSortArrowsGeneric(state.billDetailSortKey, state.billDetailSortDir, 'time')}</button></th>
-                    <th>单号</th><th>所属板块 / 具体功能</th><th>员工 / 门店（含来源门店）</th><th>扣款账户</th><th>状态</th>
+                    <th>单号</th><th style="min-width:225px;">所属板块 / 具体功能</th><th style="min-width:130px;">员工 / 门店</th><th>扣款账户</th><th>状态</th>
                     <th class="num"><button type="button" class="th-sort-btn" onclick="state.billDetailSortKey='points';state.billDetailSortDir=state.billDetailSortDir==='desc'?'asc':'desc';renderPage()">点数变动${renderSortArrowsGeneric(state.billDetailSortKey, state.billDetailSortDir, 'points')}</button></th>
-                    <th style="width:120px;">操作</th>
+                    <th style="width:92px;">操作</th>
                   </tr>
                 </thead>
                 <tbody>
