@@ -243,7 +243,7 @@
   .dim-pill.active { border-color: var(--brand); color: var(--brand); background: var(--brand-plain-bg); font-weight: 500; }
   .check-list { max-height: 170px; overflow-y: auto; border: 1px solid var(--border); border-radius: 4px; padding: 8px 10px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px 12px; background: #fff; }
   .check-item { display: flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }
-  .selected-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; min-height: 28px; }
+  .selected-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; min-height: 32px; max-height: 88px; overflow-y: auto; padding: 6px 8px; background: #fafafa; border: 1px dashed var(--border); border-radius: 4px; align-content: flex-start; }
   .chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; font-size: 12px; background: var(--brand-plain-bg); border: 1px solid var(--brand-plain-bd); color: #ad4e00; border-radius: 3px; }
   .chip.ex { background: #fff1f0; border-color: #ffa39e; color: var(--danger); }
   .chip button { border: none; background: none; color: inherit; cursor: pointer; font-size: 13px; line-height: 1; }
@@ -454,8 +454,11 @@
         </div>
 
         <div class="form-row">
-          <label>站内消息接收人（仅显示有权查看该账户余额的人员）</label>
-          <div id="alertReceiversBox" style="display:flex;flex-wrap:wrap;gap:10px;padding:8px 10px;background:#fafafa;border:1px solid var(--border);border-radius:4px;"></div>
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;gap:8px;">
+            <label style="margin:0;">站内消息接收人（仅显示有权查看该账户余额的人员 · <span id="alRecCountText" style="color:var(--brand);">已选 0 人</span>）</label>
+            <input class="ctrl-input" id="alReceiverSearch" style="width:170px;height:26px;font-size:12px;" placeholder="搜姓名 / 岗位..." oninput="filterAlertReceivers()" />
+          </div>
+          <div id="alertReceiversBox" style="display:flex;flex-wrap:wrap;gap:8px 14px;padding:8px 10px;max-height:110px;overflow-y:auto;background:#fafafa;border:1px solid var(--border);border-radius:4px;"></div>
         </div>
 
         <div class="form-row">
@@ -735,8 +738,9 @@ const MIN_365D_STR = '2026-01-01'; // 前台最远 365 个北京自然日
 
 // 单一数据源期初锚点（流水、KPI、余额核对、冷汇总、热明细、四维统计、趋势、导出 100% 同源派生）
 const INITIAL_LEDGER_BASE = {
-  brand: { anchorDate: '2026-09-25 00:00:00', anchorBal: 938900 },
-  shop:  { anchorDate: '2026-09-25 00:00:00', anchorBal: 42000 }
+  brand:     { anchorDate: '2026-09-25 00:00:00', anchorBal: 938900 },
+  shop:      { anchorDate: '2026-09-25 00:00:00', anchorBal: 42000 },
+  shop_S302: { anchorDate: '2026-09-25 00:00:00', anchorBal: 7000 }
 };
 
 const MODULE_META = [
@@ -819,6 +823,7 @@ const state = {
     { no: 'RC2026111501', pool: 'brand',    shopId: '0',    staffId: '0',    time: '2026-11-15 10:00:00', pay: '微信扫码支付', tierName: '品牌标准包', saleRmb: 950,  pts: 1080000, status: '已到账' },
     { no: 'RC2026092805', pool: 'shop',     shopId: 'S301', staffId: 'E909', time: '2026-09-28 14:00:00', pay: '微信支付',     tierName: '门店月度包', saleRmb: 88,   pts: 110000,  status: '已到账' },
     { no: 'RC2026122608', pool: 'shop',     shopId: 'S301', staffId: 'E909', time: '2026-12-26 14:18:05', pay: '微信支付',     tierName: '门店尝鲜包', saleRmb: 46,   pts: 53000,   status: '已到账' },
+    { no: 'RC2026122401', pool: 'shop',     shopId: 'S302', staffId: 'E910', time: '2026-12-24 10:12:00', pay: '微信支付',     tierName: '门店尝鲜包', saleRmb: 46,   pts: 53000,   status: '已到账' },
     { no: 'RC2026122801', pool: 'personal', shopId: 'S301', staffId: 'E908', time: '2026-12-28 19:20:11', pay: '微信支付',     tierName: '个人常用包', saleRmb: 26.8, pts: 34000,   status: '已到账' },
     { no: 'RC2026121502', pool: 'personal', shopId: 'S301', staffId: 'E908', time: '2026-12-15 11:05:42', pay: '微信支付',     tierName: '个人轻享包', saleRmb: 8.8,  pts: 11000,   status: '已到账' },
     { no: 'RC2026122904', pool: 'personal', shopId: 'S301', staffId: 'E909', time: '2026-12-29 12:15:00', pay: '微信支付',     tierName: '个人轻享包', saleRmb: 8.8,  pts: 11000,   status: '已到账' },
@@ -864,7 +869,7 @@ const state = {
   savedExcludeScope: { area: [], shop: ['S303'], role: [], staff: ['E913'] },
   excludeScope: { area: [], shop: ['S303'], role: [], staff: ['E913'] },
   scopeDirty: false,
-  allowDimTab: 'area', excludeDimTab: 'shop', allowSearch: '', excludeSearch: '',
+  allowDimTab: 'area', excludeDimTab: 'shop', allowSearch: '', excludeSearch: '', allowAreaFilter: 'all', allowShopFilter: 'all', excludeAreaFilter: 'all', excludeShopFilter: 'all', quotaShopAreaFilter: 'all', quotaShopPoolId: 'S301', quotaSearch: '', quotaPage: 1, quotaPageSize: 5,
   staffCheckKw: '', staffCheckId: 'E908', staffCheckMode: 'draft', staffCheckExpanded: false,
 
   quotaTab: 'role',
@@ -882,7 +887,8 @@ const state = {
   ],
   quotasShopPool: [
     { targetId: 'SHOP_DEFAULT', shopId: 'S301', targetName: '南京西路直营店 · 本店导购默认上限', dayLimit: 3000, monthLimit: 50000, note: '门店自购账户默认限额，与品牌上限独立累计（可清空为不限制）' },
-    { targetId: 'E908', shopId: 'S301', targetName: '陈晓雪（南京西路直营店 · 单人覆盖）', dayLimit: 1500, monthLimit: 25000, note: '店长为单个导购设置的门店自购上限' }
+    { targetId: 'E908', shopId: 'S301', targetName: '陈晓雪（南京西路直营店 · 单人覆盖）', dayLimit: 1500, monthLimit: 25000, note: '店长为单个导购设置的门店自购上限' },
+    { targetId: 'SHOP_DEFAULT', shopId: 'S302', targetName: '杭州湖滨银泰店 · 本店导购默认上限', dayLimit: 2500, monthLimit: 45000, note: '门店自购账户默认限额，与品牌上限独立累计（可清空为不限制）' }
   ],
 
   models: [
@@ -911,11 +917,11 @@ const state = {
 
   // 消耗统计状态（显式按钱包权限隔离：总部 brand / 店长默认 shop，开通品牌明细权后可切 mgr_brand_usage）
   dashWalletScope: 'brand',
-  dashDim: 'shop', dashRange: '7d', dashSearch: '', dashModuleFilter: 'all', dashFuncView: 'feature',
+  dashDim: 'shop', dashRange: '7d', dashSearch: '', dashModuleFilter: 'all', dashAreaFilter: 'all', dashShopFilter: 'all', dashFuncView: 'feature',
   dashSortKey: 'pts', dashSortDir: 'desc', dashPage: 1, dashPageSize: 5,
 
   // 消耗账单状态（含 4 态列表预览切换）
-  billWalletView: 'brand', billRange: '12h', billCustomStart: '2026-12-25', billCustomEnd: '2026-12-31',
+  billWalletView: 'brand', billAreaFilter: 'all', billShopKw: '', billSelectedShopId: 'S301', billRange: '12h', billCustomStart: '2026-12-25', billCustomEnd: '2026-12-31',
   billTab: 'summary', summaryDim: 'shop', billListState: 'normal',
   billSummarySortKey: 'pts', billSummarySortDir: 'desc', billSummaryPage: 1, billSummaryPageSize: 5,
   billDetailSortKey: 'time', billDetailSortDir: 'desc', billDetailPage: 1, billDetailPageSize: 5,
@@ -951,6 +957,20 @@ const state = {
       staffId: 'E908', staffName: '陈晓雪', moduleCode: 'M_GUIDE', module: '导购私域工具', featureCode: 'guide_script_polish', feature: '导购话术润色',
       modelName: '模型 A · 晓柚极速版', status: '已完成', points: -1400, isEstimated: false, canRetry: false, trigger: '员工主动使用',
       attempts: [{ idx: 1, time: '08:10:04', result: '生成完成，从门店自购账户实际扣除 1,400 点', pts: 1400 }]
+    },
+    {
+      taskId: 'AI202612310085', billNo: 'BL202612310085', time: '2026-12-31 07:52:10',
+      poolType: 'shop', poolName: '杭州湖滨银泰店自购账户', shopId: 'S302', shopName: '杭州湖滨银泰店', sourceShop: '',
+      staffId: 'E910', staffName: '王思涵', moduleCode: 'M_GUIDE', module: '导购私域工具', featureCode: 'guide_script_polish', feature: '导购话术润色',
+      modelName: '模型 A · 晓柚极速版', status: '已完成', points: -1200, isEstimated: false, canRetry: false, trigger: '员工主动使用',
+      attempts: [{ idx: 1, time: '07:52:09', result: '生成完成，从杭州湖滨银泰店自购账户实际扣除 1,200 点', pts: 1200 }]
+    },
+    {
+      taskId: 'AI202612280044', billNo: 'BL202612280044', time: '2026-12-28 16:30:00',
+      poolType: 'shop', poolName: '杭州湖滨银泰店自购账户', shopId: 'S302', shopName: '杭州湖滨银泰店', sourceShop: '',
+      staffId: 'E910', staffName: '王思涵', moduleCode: 'M_GUIDE', module: '导购私域工具', featureCode: 'guide_moments_copy', feature: '朋友圈种草文案生成',
+      modelName: '模型 A · 晓柚极速版', status: '已完成', points: -2400, isEstimated: false, canRetry: false, trigger: '员工主动使用',
+      attempts: [{ idx: 1, time: '16:29:56', result: '生成完成，从杭州湖滨银泰店自购账户实际扣除 2,400 点', pts: 2400 }]
     },
     {
       taskId: 'AI202612310082', billNo: 'BL202612310082', time: '2026-12-31 07:35:22',
@@ -1175,9 +1195,11 @@ function bjDaysInMonth(year, month1Based) {
 }
 
 // 从冷汇总 + 充值订单 + 已确认热账单实时派生单一账户完整流水
-function buildWalletLedgerEntries(walletKey) {
+function buildWalletLedgerEntries(walletKey, shopId) {
+  const targetShop = shopId || 'S301';
   const entries = [];
-  (state.coldArchiveByScope[walletKey] || []).forEach(c => {
+  const coldKey = walletKey === 'brand' ? 'brand' : (targetShop === 'S301' ? 'shop' : `shop_${targetShop}`);
+  (state.coldArchiveByScope[coldKey] || []).forEach(c => {
     if (c.outPts > 0) {
       entries.push({ time: c.isBoundaryPart ? '2026-10-02 09:39:00' : `${c.date} 23:59:00`, type: 'out', pts: c.outPts, source: 'cold_summary' });
     }
@@ -1185,23 +1207,30 @@ function buildWalletLedgerEntries(walletKey) {
   state.rechargeOrders.forEach(o => {
     if (o.status !== '已到账') return;
     if (walletKey === 'brand' && o.pool === 'brand') entries.push({ time: o.time, type: 'in', pts: o.pts, source: o.no });
-    if (walletKey === 'shop' && o.pool === 'shop' && o.shopId === 'S301') entries.push({ time: o.time, type: 'in', pts: o.pts, source: o.no });
+    if (walletKey === 'shop' && o.pool === 'shop' && o.shopId === targetShop) entries.push({ time: o.time, type: 'in', pts: o.pts, source: o.no });
   });
   state.bills.forEach(b => {
     if (b.isEstimated || b.points >= 0) return;
     if (walletKey === 'brand' && b.poolType === 'brand') entries.push({ time: b.time, type: 'out', pts: Math.abs(b.points), source: b.taskId });
-    if (walletKey === 'shop' && b.poolType === 'shop' && b.shopId === 'S301') entries.push({ time: b.time, type: 'out', pts: Math.abs(b.points), source: b.taskId });
+    if (walletKey === 'shop' && b.poolType === 'shop' && b.shopId === targetShop) entries.push({ time: b.time, type: 'out', pts: Math.abs(b.points), source: b.taskId });
   });
   return entries.sort((a, b) => a.time.localeCompare(b.time));
 }
 
-// 同步 KPI 卡片与门店钱包余额（绝不手写漂移数值）
+function getLedgerAnchorBal(walletKey, shopId) {
+  if (walletKey === 'brand') return INITIAL_LEDGER_BASE.brand.anchorBal;
+  const targetShop = shopId || 'S301';
+  if (targetShop === 'S301') return INITIAL_LEDGER_BASE.shop.anchorBal;
+  if (INITIAL_LEDGER_BASE[`shop_${targetShop}`]) return INITIAL_LEDGER_BASE[`shop_${targetShop}`].anchorBal;
+  return state.shopWallets[targetShop] || 0;
+}
+
 function syncWalletsFromSources() {
   const sevenStartMs = new Date(bjDateStrDaysAgo(6) + 'T00:00:00+08:00').getTime();
   const endExclMs = new Date('2027-01-01T00:00:00+08:00').getTime();
   ['brand', 'shop'].forEach(key => {
-    const base = INITIAL_LEDGER_BASE[key].anchorBal;
-    const entries = buildWalletLedgerEntries(key);
+    const base = getLedgerAnchorBal(key, 'S301');
+    const entries = buildWalletLedgerEntries(key, 'S301');
     let totalIn = base, totalOut = 0;
     entries.forEach(e => { if (e.type === 'in') totalIn += e.pts; else totalOut += e.pts; });
     const w = state.wallets[key];
@@ -1215,6 +1244,11 @@ function syncWalletsFromSources() {
     w.dailyAvg = Math.round(sevenSum / 7);
   });
   state.shopWallets.S301 = state.wallets.shop.balance;
+  // 同步 S302 同源余额
+  const s302Entries = buildWalletLedgerEntries('shop', 'S302');
+  let s302Bal = getLedgerAnchorBal('shop', 'S302');
+  s302Entries.forEach(e => { s302Bal += e.type === 'in' ? e.pts : -e.pts; });
+  state.shopWallets.S302 = s302Bal;
   const e908 = state.dims.staff.find(x => x.id === 'E908');
   if (e908) state.wallets.personal.balance = e908.personalBal;
 }
@@ -1651,7 +1685,7 @@ function renderMerchantPager(total, page, pageSize, pageProp, sizeProp) {
 
 function renderPage() {
   const activeEl = document.activeElement;
-  const focusKeepId = (activeEl && activeEl.id && ['staffCheckKwInput', 'scopeSearch_allow', 'scopeSearch_exclude', 'dashSearchInput', 'billSearchInput'].includes(activeEl.id)) ? activeEl.id : null;
+  const focusKeepId = (activeEl && activeEl.id && ['staffCheckKwInput', 'scopeSearch_allow', 'scopeSearch_exclude', 'dashSearchInput', 'billSearchInput', 'billShopKwInput', 'quotaSearchInput'].includes(activeEl.id)) ? activeEl.id : null;
   const selStart = focusKeepId ? activeEl.selectionStart : null;
   const selEnd = focusKeepId ? activeEl.selectionEnd : null;
 
@@ -1776,6 +1810,14 @@ function getDashSortedRows(isMgr) {
     return { ...x, featureCount: x.features ? x.features.size : 1, shareNum, share: shareNum.toFixed(1) + '%' };
   });
 
+  if (dim === 'shop' && state.dashAreaFilter !== 'all') {
+    const allowedShopIds = new Set(state.dims.shop.filter(sh => sh.area === state.dashAreaFilter).map(sh => sh.id));
+    list = list.filter(x => allowedShopIds.has(x.id));
+  }
+  if (dim === 'staff' && !isMgr && state.dashShopFilter !== 'all') {
+    const allowedStaffIds = new Set(state.dims.staff.filter(st => st.shop === state.dashShopFilter).map(st => st.id));
+    list = list.filter(x => allowedStaffIds.has(x.id));
+  }
   if (dim === 'module' && state.dashModuleFilter !== 'all') {
     list = list.filter(x => x.moduleCode === state.dashModuleFilter);
   }
@@ -1802,7 +1844,7 @@ function toggleDashSort(key) {
   else { state.dashSortKey = key; state.dashSortDir = 'desc'; }
   state.dashPage = 1; renderPage();
 }
-function setDashDim(dim) { state.dashDim = dim; state.dashSearch = ''; state.dashModuleFilter = 'all'; state.dashSortKey = dim === 'trend' ? 'name' : 'pts'; state.dashSortDir = 'desc'; state.dashPage = 1; renderPage(); }
+function setDashDim(dim) { state.dashDim = dim; state.dashSearch = ''; state.dashModuleFilter = 'all'; state.dashAreaFilter = 'all'; state.dashShopFilter = 'all'; state.dashSortKey = dim === 'trend' ? 'name' : 'pts'; state.dashSortDir = 'desc'; state.dashPage = 1; renderPage(); }
 function setDashRange(rng) { state.dashRange = rng; state.dashPage = 1; renderPage(); }
 function setDashFuncView(v) { state.dashFuncView = v; state.dashPage = 1; renderPage(); }
 
@@ -1955,6 +1997,20 @@ function renderOverview(c) {
         <button type="button" class="btn ${state.dashRange === '7d' ? 'btn-plain' : 'btn-default'}" onclick="setDashRange('7d')">近 7 天</button>
         <button type="button" class="btn ${state.dashRange === '30d' ? 'btn-plain' : 'btn-default'}" onclick="setDashRange('30d')">近 30 天</button>
         <button type="button" class="btn ${state.dashRange === 'month' ? 'btn-plain' : 'btn-default'}" onclick="setDashRange('month')">本月（${bjDaysInMonth(2026, 12)} 天）</button>
+        ${!isMgr && state.dashDim === 'shop' ? `
+          <span class="head-divider"></span>
+          <select class="ctrl-select" onchange="state.dashAreaFilter=this.value;state.dashPage=1;renderPage()">
+            <option value="all" ${state.dashAreaFilter === 'all' ? 'selected' : ''}>全部大区</option>
+            ${state.dims.area.map(a => `<option value="${a.id}" ${state.dashAreaFilter === a.id ? 'selected' : ''}>${a.name}</option>`).join('')}
+          </select>
+        ` : ''}
+        ${!isMgr && state.dashDim === 'staff' ? `
+          <span class="head-divider"></span>
+          <select class="ctrl-select" onchange="state.dashShopFilter=this.value;state.dashPage=1;renderPage()">
+            <option value="all" ${state.dashShopFilter === 'all' ? 'selected' : ''}>全部门店</option>
+            ${state.dims.shop.map(s => `<option value="${s.id}" ${state.dashShopFilter === s.id ? 'selected' : ''}>${s.name}</option>`).join('')}
+          </select>
+        ` : ''}
         ${isFunc ? `
           <span class="head-divider"></span>
           <span class="ctrl-label">统计层级：</span>
@@ -1967,9 +2023,9 @@ function renderOverview(c) {
         ` : ''}
         ${!isTrend ? `
           <div class="toolbar-right">
-            <input class="ctrl-input" style="width:190px;" id="dashSearchInput" value="${state.dashSearch}" placeholder="${isFunc ? '搜索板块 / 具体功能' : '搜索名称'}" onkeydown="if(event.key==='Enter'){state.dashSearch=this.value;state.dashPage=1;renderPage();}" />
+            <input class="ctrl-input" style="width:185px;" id="dashSearchInput" value="${state.dashSearch}" placeholder="${isFunc ? '搜索板块 / 具体功能' : state.dashDim === 'shop' ? '搜索门店名称' : '搜索导购姓名'}" onkeydown="if(event.key==='Enter'){state.dashSearch=this.value;state.dashPage=1;renderPage();}" />
             <button type="button" class="btn btn-plain" onclick="state.dashSearch=document.getElementById('dashSearchInput').value;state.dashPage=1;renderPage()">搜索</button>
-            ${(state.dashSearch || state.dashModuleFilter !== 'all') ? `<button type="button" class="btn btn-default" onclick="state.dashSearch='';state.dashModuleFilter='all';state.dashPage=1;renderPage()">重置</button>` : ''}
+            ${(state.dashSearch || state.dashModuleFilter !== 'all' || state.dashAreaFilter !== 'all' || state.dashShopFilter !== 'all') ? `<button type="button" class="btn btn-default" onclick="state.dashSearch='';state.dashModuleFilter='all';state.dashAreaFilter='all';state.dashShopFilter='all';state.dashPage=1;renderPage()">重置</button>` : ''}
           </div>
         ` : ''}
       </div>
@@ -2050,12 +2106,15 @@ function openAlertModal(pool) {
   const candidates = pool === 'brand'
     ? state.dims.staff.filter(s => s.hasBrandPoolView)
     : state.dims.staff.filter(s => s.shop === 'S301' && s.role === 'R3');
+  const searchEl = document.getElementById('alReceiverSearch');
+  if (searchEl) searchEl.value = '';
   document.getElementById('alertReceiversBox').innerHTML = candidates.map(s => `
-    <label class="check-item" style="margin:0;">
-      <input type="checkbox" class="al-rec-cb" value="${s.id}" ${(w.alertReceivers || []).includes(s.id) ? 'checked' : ''} onchange="markModalDirty()" />
+    <label class="check-item al-rec-item" data-kw="${(s.name + ' ' + s.roleName).toLowerCase()}" style="margin:0;">
+      <input type="checkbox" class="al-rec-cb" value="${s.id}" ${(w.alertReceivers || []).includes(s.id) ? 'checked' : ''} onchange="updateAlertRecCount();markModalDirty()" />
       <span>${s.name}（${s.roleName}）</span>
     </label>
   `).join('');
+  updateAlertRecCount();
 
   document.getElementById('alRecentLogsBox').innerHTML = `
     <div style="font-weight:600;margin-bottom:4px;">最近发送结果（站内与短信渠道分别记录）</div>
@@ -2063,6 +2122,17 @@ function openAlertModal(pool) {
     <div><strong>短信通知：</strong>${w.lastSmsLog}</div>
   `;
   toggleAlertFormFields(); toggleSmsPhoneInput(); openModal('alertSettingModal');
+}
+function updateAlertRecCount() {
+  const cnt = document.querySelectorAll('.al-rec-cb:checked').length;
+  const el = document.getElementById('alRecCountText');
+  if (el) el.textContent = `已选 ${cnt} 人`;
+}
+function filterAlertReceivers() {
+  const kw = (document.getElementById('alReceiverSearch')?.value || '').trim().toLowerCase();
+  document.querySelectorAll('.al-rec-item').forEach(el => {
+    el.style.display = (!kw || (el.dataset.kw || '').includes(kw)) ? 'flex' : 'none';
+  });
 }
 function toggleAlertFormFields() {
   const on = document.getElementById('alEnabled').checked;
@@ -2120,10 +2190,10 @@ function getDateBounds() {
   };
 }
 
-function computeWalletReconcile(walletKey, startMs, endExclMs) {
-  const base = INITIAL_LEDGER_BASE[walletKey];
-  const entries = buildWalletLedgerEntries(walletKey);
-  let openBal = base.anchorBal;
+function computeWalletReconcile(walletKey, startMs, endExclMs, shopId) {
+  const targetShop = shopId || 'S301';
+  const entries = buildWalletLedgerEntries(walletKey, targetShop);
+  let openBal = getLedgerAnchorBal(walletKey, targetShop);
   let periodIn = 0, periodOut = 0;
   entries.forEach(e => {
     const tMs = parseBjMs(e.time);
@@ -2164,7 +2234,7 @@ function getFilteredHotBills(isMgr) {
     if (tMs < startMs || tMs >= endExclMs) return false; // 严格左闭右开
     if (b.poolType === 'personal') return false;
     if (isMgr) return view === 'shop' ? (b.shopId === 'S301' && b.poolType === 'shop') : (b.shopId === 'S301' && b.poolType === 'brand');
-    return view === 'brand' ? b.poolType === 'brand' : view === 'shop' ? (b.poolType === 'shop' && b.shopId === 'S301') : true;
+    return view === 'brand' ? b.poolType === 'brand' : view === 'shop' ? (b.poolType === 'shop' && b.shopId === state.billSelectedShopId) : true;
   });
 
   if (state.billStatusFilter !== 'all') {
@@ -2204,6 +2274,9 @@ function getColdDailyRowsForView(isMgr) {
       map[d.date].calls += d.calls; map[d.date].outPts += d.outPts;
     });
     src = Object.values(map).sort((a, b) => b.date.localeCompare(a.date));
+  } else if (scopeKey === 'shop') {
+    const targetShop = isMgr ? 'S301' : state.billSelectedShopId;
+    src = targetShop === 'S301' ? state.coldArchiveByScope.shop : (state.coldArchiveByScope[`shop_${targetShop}`] || []);
   } else {
     src = state.coldArchiveByScope[scopeKey] || [];
   }
@@ -2241,15 +2314,18 @@ function openExportJobsModal(createNew) {
     const coldRowsSnap = JSON.parse(JSON.stringify(getColdDailyRowsForView(isMgr)));
     const showLedger = (!isMgr && (state.billWalletView === 'brand' || state.billWalletView === 'shop')) || (isMgr && state.billWalletView === 'shop');
     const walletKey = state.billWalletView === 'shop' ? 'shop' : 'brand';
-    const reconcileSnap = showLedger ? computeWalletReconcile(walletKey, startMs, endExclMs) : null;
+    const targetShopId = isMgr ? 'S301' : state.billSelectedShopId;
+    const shopMeta = state.dims.shop.find(x => x.id === targetShopId);
+    const activeShopName = shopMeta ? shopMeta.name.replace(/\s*\[.*\]/, '') + ' · 门店自购账户' : '门店自购账户';
+    const reconcileSnap = showLedger ? computeWalletReconcile(walletKey, startMs, endExclMs, targetShopId) : null;
     const confirmedOutSnap = hotRowsSnap.filter(b => !b.isEstimated).reduce((s, b) => s + Math.abs(b.points), 0);
     const estimatedOutSnap = hotRowsSnap.filter(b => b.isEstimated).reduce((s, b) => s + Math.abs(b.points), 0);
-    const viewLbl = state.billWalletView === 'brand' ? '品牌共享账户' : state.billWalletView === 'shop' ? '南京西路直营店自购账户' : state.billWalletView === 'mgr_brand_usage' ? '本店员工使用品牌共享明细(不含品牌余额)' : '全部账户混合';
+    const viewLbl = state.billWalletView === 'brand' ? '品牌共享账户' : state.billWalletView === 'shop' ? activeShopName : state.billWalletView === 'mgr_brand_usage' ? '本店员工使用品牌共享明细(不含品牌余额)' : '全部账户混合';
     state.exportJobs.unshift({
       id: 'EXP-' + Date.now().toString().slice(-8), createdAt: '2026-12-31 09:40',
       scope: `${viewLbl} · ${startStr}~${endStr}${coldRowsSnap.length ? '（含90天前汇总+90天内明细）' : coldExcludedReason ? '（仅90天内筛选明细）' : ''}`,
       rows: hotRowsSnap.length + coldRowsSnap.length, status: '已完成', error: '',
-      snapshot: { viewLbl, walletName: showLedger ? state.wallets[walletKey].name : '', showLedger, reconcileSnap, coldRowsSnap, hotRowsSnap, confirmedOutSnap, estimatedOutSnap, coldExcludedReason }
+      snapshot: { viewLbl, walletName: showLedger ? (walletKey === 'brand' ? state.wallets.brand.name : activeShopName) : '', showLedger, reconcileSnap, coldRowsSnap, hotRowsSnap, confirmedOutSnap, estimatedOutSnap, coldExcludedReason }
     });
     showToast('已按当前条件生成导出任务，可随时下载');
   }
@@ -2332,15 +2408,25 @@ function renderBills(c) {
   const hasHotRange = endExclMs > BOUNDARY_90D_MS;
   const isSplitView = hasCold && hasHotRange;
 
+  const targetShopId = isMgr ? 'S301' : state.billSelectedShopId;
+  const shopKw = state.billShopKw.trim().toLowerCase();
+  const billShopCandidates = state.dims.shop.filter(sh => (state.billAreaFilter === 'all' || sh.area === state.billAreaFilter) && (!shopKw || sh.name.toLowerCase().includes(shopKw)));
+  if (!isMgr && state.billWalletView === 'shop' && billShopCandidates.length && !billShopCandidates.some(sh => sh.id === state.billSelectedShopId)) {
+    state.billSelectedShopId = billShopCandidates[0].id;
+  }
+  const effectiveShopId = isMgr ? 'S301' : state.billSelectedShopId;
+  const selectedShopMeta = state.dims.shop.find(x => x.id === effectiveShopId) || state.dims.shop[0];
+  const activeShopLabel = selectedShopMeta.name.replace(/\s*\[.*\]/, '') + ' · 门店自购账户';
+
   const showWalletLedgerStrip = (!isMgr && (state.billWalletView === 'brand' || state.billWalletView === 'shop')) || (isMgr && state.billWalletView === 'shop');
   const activeWalletKey = state.billWalletView === 'shop' ? 'shop' : 'brand';
-  const activeWallet = state.wallets[activeWalletKey];
-  const rec = showWalletLedgerStrip ? computeWalletReconcile(activeWalletKey, startMs, endExclMs) : null;
+  const activeWalletName = activeWalletKey === 'brand' ? state.wallets.brand.name : activeShopLabel;
+  const rec = showWalletLedgerStrip ? computeWalletReconcile(activeWalletKey, startMs, endExclMs, effectiveShopId) : null;
 
   const filteredConfirmedOut = hotRows.filter(b => !b.isEstimated).reduce((s, b) => s + Math.abs(b.points), 0);
   const filteredEstimatedOut = hotRows.filter(b => b.isEstimated).reduce((s, b) => s + Math.abs(b.points), 0);
   const coldOrders = showWalletLedgerStrip
-    ? state.rechargeOrders.filter(o => o.status === '已到账' && (activeWalletKey === 'brand' ? o.pool === 'brand' : (o.pool === 'shop' && o.shopId === 'S301')) && parseBjMs(o.time) < BOUNDARY_90D_MS && o.time.slice(0, 10) >= startStr && o.time.slice(0, 10) <= endStr)
+    ? state.rechargeOrders.filter(o => o.status === '已到账' && (activeWalletKey === 'brand' ? o.pool === 'brand' : (o.pool === 'shop' && o.shopId === effectiveShopId)) && parseBjMs(o.time) < BOUNDARY_90D_MS && o.time.slice(0, 10) >= startStr && o.time.slice(0, 10) <= endStr)
     : [];
 
   const sumRows = buildBillSummary(hotRows, state.summaryDim);
@@ -2365,10 +2451,10 @@ function renderBills(c) {
         <span class="ctrl-label">查看账户范围：</span>
         ${!isMgr ? `
           <button type="button" class="btn ${state.billWalletView === 'brand' ? 'btn-plain' : 'btn-default'}" onclick="state.billWalletView='brand';state.billSummaryPage=1;state.billDetailPage=1;renderPage()">品牌共享账户（含余额汇总）</button>
-          <button type="button" class="btn ${state.billWalletView === 'shop' ? 'btn-plain' : 'btn-default'}" onclick="state.billWalletView='shop';state.billSummaryPage=1;state.billDetailPage=1;renderPage()">南京西路直营店自购账户（含余额汇总）</button>
+          <button type="button" class="btn ${state.billWalletView === 'shop' ? 'btn-plain' : 'btn-default'}" onclick="state.billWalletView='shop';state.billSummaryPage=1;state.billDetailPage=1;renderPage()">指定门店自购账户（含余额汇总）</button>
           <button type="button" class="btn ${state.billWalletView === 'mixed' ? 'btn-plain' : 'btn-default'}" onclick="state.billWalletView='mixed';state.billSummaryPage=1;state.billDetailPage=1;renderPage()">全部账户混合明细</button>
         ` : `
-          <button type="button" class="btn ${state.billWalletView === 'shop' ? 'btn-plain' : 'btn-default'}" onclick="state.billWalletView='shop';state.billSummaryPage=1;state.billDetailPage=1;renderPage()">南京西路直营店自购账户（含本店余额）</button>
+          <button type="button" class="btn ${state.billWalletView === 'shop' ? 'btn-plain' : 'btn-default'}" onclick="state.billWalletView='shop';state.billSummaryPage=1;state.billDetailPage=1;renderPage()">本店自购账户（含本店余额）</button>
           ${mgrCanSeeBrandUsage
             ? `<button type="button" class="btn ${state.billWalletView === 'mgr_brand_usage' ? 'btn-plain' : 'btn-default'}" onclick="state.billWalletView='mgr_brand_usage';state.billSummaryPage=1;state.billDetailPage=1;renderPage()">本店员工使用品牌共享明细（不含品牌余额）</button>`
             : `<span class="tag tag-gray">未开通「查看本店品牌共享消耗明细」权限</span>`}
@@ -2378,6 +2464,21 @@ function renderBills(c) {
           <button type="button" class="btn btn-plain" onclick="openExportJobsModal(true)">导出账单</button>
         </div>
       </div>
+
+      ${(!isMgr && state.billWalletView === 'shop') ? `
+        <div class="toolbar" style="margin-bottom:10px;padding:8px 12px;background:#fffaf5;border:1px solid var(--brand-plain-bd);border-radius:4px;">
+          <span class="ctrl-label" style="font-weight:500;color:#8c4b00;">按大区 / 门店定位自购账户：</span>
+          <select class="ctrl-select" style="width:185px;" onchange="state.billAreaFilter=this.value;state.billSummaryPage=1;state.billDetailPage=1;renderPage()">
+            <option value="all" ${state.billAreaFilter === 'all' ? 'selected' : ''}>全部大区（${state.dims.shop.length} 家店）</option>
+            ${state.dims.area.map(a => `<option value="${a.id}" ${state.billAreaFilter === a.id ? 'selected' : ''}>${a.name}</option>`).join('')}
+          </select>
+          <input class="ctrl-input" id="billShopKwInput" style="width:155px;" value="${state.billShopKw}" placeholder="搜门店名快速筛选..." oninput="state.billShopKw=this.value;state.billSummaryPage=1;state.billDetailPage=1;renderPage()" />
+          <select class="ctrl-select" style="min-width:260px;" onchange="state.billSelectedShopId=this.value;state.billSummaryPage=1;state.billDetailPage=1;renderPage()">
+            ${billShopCandidates.length ? billShopCandidates.map(sh => `<option value="${sh.id}" ${sh.id === state.billSelectedShopId ? 'selected' : ''}>${sh.name}（当前余额 ${fmt(state.shopWallets[sh.id] || 0)} 点）</option>`).join('') : `<option value="">未找到匹配门店</option>`}
+          </select>
+          <span style="font-size:12px;color:var(--text-muted);">共匹配 ${billShopCandidates.length} 家门店</span>
+        </div>
+      ` : ''}
 
       <div class="toolbar" style="margin-bottom:10px;">
         <span class="ctrl-label">时间范围（北京时间 · 最远查近 365 天）：</span>
@@ -2399,7 +2500,7 @@ function renderBills(c) {
       ` : ''}
 
       ${showWalletLedgerStrip ? `
-        <div style="font-size:12px;color:var(--text-muted);margin-bottom:6px;">账户余额汇总：<strong>${activeWallet.name}</strong>（${startStr} 至 ${endStr}，期初 ${fmt(rec.openBal)} + 入账 ${fmt(rec.periodIn)} − 消耗 ${fmt(rec.periodOut)} = 期末 ${fmt(rec.closeBal)}）</div>
+        <div style="font-size:12px;color:var(--text-muted);margin-bottom:6px;">账户余额汇总：<strong>${activeWalletName}</strong>（${startStr} 至 ${endStr}，期初 ${fmt(rec.openBal)} + 入账 ${fmt(rec.periodIn)} − 消耗 ${fmt(rec.periodOut)} = 期末 ${fmt(rec.closeBal)}）</div>
         <div class="summary-strip">
           <div class="summary-cell"><div class="sl">期初余额（点）</div><div class="sv">${fmt(rec.openBal)}</div></div>
           <div class="summary-cell"><div class="sl">本期入账（点）</div><div class="sv" style="color:var(--success)">+${fmt(rec.periodIn)}</div></div>
@@ -2493,7 +2594,7 @@ function renderBills(c) {
           </div>
           ${showWalletLedgerStrip && coldOrders.length ? `
             <div class="diff-box" style="margin-bottom:16px;">
-              <div style="font-weight:600;margin-bottom:6px;">该时段充值记录（${activeWallet.name}）</div>
+              <div style="font-weight:600;margin-bottom:6px;">该时段充值记录（${activeWalletName}）</div>
               ${coldOrders.map(o => `<div>单号 <code>${o.no}</code> ｜ ${o.time} ｜ ${o.tierName}（实付 ¥${o.saleRmb}） ｜ <strong style="color:var(--success);">+${fmt(o.pts)} 点</strong> <span class="tag tag-ok">${o.status}</span></div>`).join('')}
             </div>
           ` : ''}
@@ -2760,7 +2861,21 @@ function renderPolicy(c) {
   const kw = state.staffCheckKw.trim().toLowerCase();
   const matchedStaff = state.dims.staff.filter(s => !kw || `${s.name} ${s.shopName} ${s.roleName}`.toLowerCase().includes(kw));
   if (matchedStaff.length && !matchedStaff.some(s => s.id === state.staffCheckId)) state.staffCheckId = matchedStaff[0].id;
-  const qList = state.quotaTab === 'role' ? state.quotasRole : state.quotaTab === 'shop' ? state.quotasShopOverride : state.quotaTab === 'staff' ? state.quotasStaffOverride : state.quotasShopPool;
+  const rawQList = state.quotaTab === 'role' ? state.quotasRole
+    : state.quotaTab === 'shop' ? state.quotasShopOverride
+    : state.quotaTab === 'staff' ? state.quotasStaffOverride
+    : state.quotasShopPool.filter(x => x.shopId === state.quotaShopPoolId);
+  const qShopPoolCandidates = state.dims.shop.filter(sh => state.quotaShopAreaFilter === 'all' || sh.area === state.quotaShopAreaFilter);
+  if (state.quotaTab === 'shopPool' && qShopPoolCandidates.length && !qShopPoolCandidates.some(sh => sh.id === state.quotaShopPoolId)) {
+    state.quotaShopPoolId = qShopPoolCandidates[0].id;
+  }
+  const qKw = state.quotaSearch.trim().toLowerCase();
+  const qEntries = rawQList.map(q => ({ q, realIdx: getQuotaListByTab(state.quotaTab).indexOf(q) }))
+    .filter(({ q }) => !qKw || `${q.targetName} ${q.note || ''}`.toLowerCase().includes(qKw));
+  const qTotal = qEntries.length;
+  const qTotalPages = Math.max(1, Math.ceil(qTotal / state.quotaPageSize));
+  if (state.quotaPage > qTotalPages) state.quotaPage = qTotalPages;
+  const qPageEntries = qEntries.slice((state.quotaPage - 1) * state.quotaPageSize, state.quotaPage * state.quotaPageSize);
 
   c.innerHTML = `
     <div class="view-block" style="padding:14px 18px;">
@@ -2802,31 +2917,48 @@ function renderPolicy(c) {
         ${state.quotaTab !== 'role' ? `<button type="button" class="btn btn-primary" onclick="openAddQuotaModal('${state.quotaTab}')">新增${state.quotaTab==='shop'?'门店覆盖':state.quotaTab==='staff'?'员工覆盖':'门店自购单人上限'}</button>` : ''}
       </div>
       <div class="crm-tabs" role="tablist">
-        <button type="button" role="tab" class="crm-tab ${state.quotaTab==='role'?'active':''}" onclick="state.quotaTab='role';renderPage()">角色默认上限</button>
-        <button type="button" role="tab" class="crm-tab ${state.quotaTab==='shop'?'active':''}" onclick="state.quotaTab='shop';renderPage()">门店覆盖上限 (${state.quotasShopOverride.length})</button>
-        <button type="button" role="tab" class="crm-tab ${state.quotaTab==='staff'?'active':''}" onclick="state.quotaTab='staff';renderPage()">员工覆盖上限 (${state.quotasStaffOverride.length})</button>
-        <button type="button" role="tab" class="crm-tab ${state.quotaTab==='shopPool'?'active':''}" onclick="state.quotaTab='shopPool';renderPage()">门店自购账户单人上限 (${state.quotasShopPool.length})</button>
+        <button type="button" role="tab" class="crm-tab ${state.quotaTab==='role'?'active':''}" onclick="state.quotaTab='role';state.quotaSearch='';state.quotaPage=1;renderPage()">角色默认上限</button>
+        <button type="button" role="tab" class="crm-tab ${state.quotaTab==='shop'?'active':''}" onclick="state.quotaTab='shop';state.quotaSearch='';state.quotaPage=1;renderPage()">门店覆盖上限 (${state.quotasShopOverride.length})</button>
+        <button type="button" role="tab" class="crm-tab ${state.quotaTab==='staff'?'active':''}" onclick="state.quotaTab='staff';state.quotaSearch='';state.quotaPage=1;renderPage()">员工覆盖上限 (${state.quotasStaffOverride.length})</button>
+        <button type="button" role="tab" class="crm-tab ${state.quotaTab==='shopPool'?'active':''}" onclick="state.quotaTab='shopPool';state.quotaSearch='';state.quotaPage=1;renderPage()">门店自购账户单人上限 (${state.quotasShopPool.length})</button>
       </div>
+      ${state.quotaTab !== 'role' ? `
+        <div class="toolbar" style="margin-bottom:10px;">
+          ${state.quotaTab === 'shopPool' ? `
+            <span class="ctrl-label">选择门店：</span>
+            <select class="ctrl-select" style="width:170px;" onchange="state.quotaShopAreaFilter=this.value;state.quotaPage=1;renderPage()">
+              <option value="all" ${state.quotaShopAreaFilter === 'all' ? 'selected' : ''}>全部大区</option>
+              ${state.dims.area.map(a => `<option value="${a.id}" ${state.quotaShopAreaFilter === a.id ? 'selected' : ''}>${a.name}</option>`).join('')}
+            </select>
+            <select class="ctrl-select" style="width:230px;" onchange="state.quotaShopPoolId=this.value;state.quotaPage=1;renderPage()">
+              ${qShopPoolCandidates.map(sh => `<option value="${sh.id}" ${sh.id === state.quotaShopPoolId ? 'selected' : ''}>${sh.name}</option>`).join('')}
+            </select>
+          ` : ''}
+          <input class="ctrl-input" id="quotaSearchInput" style="width:210px;" value="${state.quotaSearch}" placeholder="搜索适用对象 / 说明..." oninput="state.quotaSearch=this.value;state.quotaPage=1;renderPage()" />
+          ${state.quotaSearch ? `<button type="button" class="btn btn-default" onclick="state.quotaSearch='';state.quotaPage=1;renderPage()">重置</button>` : ''}
+        </div>
+      ` : ''}
       <div class="table-wrap">
         <table class="crm-table">
           <thead><tr><th>适用对象</th><th class="num" style="width:160px;">单人每日上限</th><th class="num" style="width:160px;">单人每月上限</th><th>规则说明</th><th style="width:160px;">操作</th></tr></thead>
           <tbody>
-            ${qList.map((q, idx) => `
+            ${qPageEntries.length ? qPageEntries.map(({ q, realIdx }) => `
               <tr>
                 <td><strong>${q.targetName}</strong></td>
                 <td class="num">${q.dayLimit !== null ? `<strong>${fmt(q.dayLimit)}</strong> 点` : '<span class="tag tag-gray">不限制</span>'}</td>
                 <td class="num">${q.monthLimit !== null ? `<strong>${fmt(q.monthLimit)}</strong> 点` : '<span class="tag tag-gray">不限制</span>'}</td>
                 <td style="color:var(--text-muted);font-size:12px;">${q.note || '北京时间每日/每月 00:00 重置'}</td>
                 <td>
-                  <button type="button" class="link-btn" onclick="openQuotaModal('${state.quotaTab}', ${idx})">编辑</button>
+                  <button type="button" class="link-btn" onclick="openQuotaModal('${state.quotaTab}', ${realIdx})">编辑</button>
                   ${state.quotaTab === 'shopPool' && q.targetId === 'SHOP_DEFAULT'
-                    ? `<button type="button" class="link-btn warn" onclick="clearShopDefaultQuota(${idx})">清空为不限制</button>`
-                    : (state.quotaTab !== 'role' ? `<button type="button" class="link-btn danger" onclick="deleteQuotaRow('${state.quotaTab}', ${idx})">删除</button>` : '')}
+                    ? `<button type="button" class="link-btn warn" onclick="clearShopDefaultQuota(${realIdx})">清空为不限制</button>`
+                    : (state.quotaTab !== 'role' ? `<button type="button" class="link-btn danger" onclick="deleteQuotaRow('${state.quotaTab}', ${realIdx})">删除</button>` : '')}
                 </td>
               </tr>
-            `).join('')}
+            `).join('') : `<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:20px;">当前门店或筛选条件下暂无上限规则（默认不限制），可点击右上角新增</td></tr>`}
           </tbody>
         </table>
+        ${state.quotaTab !== 'role' ? renderMerchantPager(qTotal, state.quotaPage, state.quotaPageSize, 'quotaPage', 'quotaPageSize') : ''}
       </div>
     </div>
   `;
@@ -2845,7 +2977,7 @@ function renderShopQuotaPage(c) {
         <table class="crm-table">
           <thead><tr><th>适用对象</th><th class="num" style="width:160px;">单人每日上限</th><th class="num" style="width:160px;">单人每月上限</th><th>规则说明</th><th style="width:160px;">操作</th></tr></thead>
           <tbody>
-            ${state.quotasShopPool.map((q, idx) => `
+            ${state.quotasShopPool.map((q, idx) => ({ q, idx })).filter(({ q }) => q.shopId === 'S301').map(({ q, idx }) => `
               <tr>
                 <td><strong>${q.targetName}</strong></td>
                 <td class="num">${q.dayLimit !== null ? `<strong>${fmt(q.dayLimit)}</strong> 点` : '<span class="tag tag-gray">不限制</span>'}</td>
@@ -2874,11 +3006,28 @@ function clearShopDefaultQuota(idx) {
   showToast(`已将「${q.targetName}」清空为不限制`);
 }
 
+function getScopeVisibleItems(kind, activeDim, searchKw) {
+  const kw = (searchKw || '').trim().toLowerCase();
+  const areaF = kind === 'allow' ? state.allowAreaFilter : state.excludeAreaFilter;
+  const shopF = kind === 'allow' ? state.allowShopFilter : state.excludeShopFilter;
+  return state.dims[activeDim].filter(it => {
+    if (activeDim === 'shop' && areaF !== 'all' && it.area !== areaF) return false;
+    if (activeDim === 'staff' && shopF !== 'all' && it.shop !== shopF) return false;
+    return !kw || `${it.name} ${it.shopName || ''}`.toLowerCase().includes(kw);
+  });
+}
+function clearAllScopeChips(kind) {
+  const target = kind === 'allow' ? state.allowScope : state.excludeScope;
+  ['area', 'shop', 'role', 'staff'].forEach(k => target[k] = []);
+  if (kind === 'allow') state.allowAll = false;
+  state.scopeDirty = true; renderPage();
+}
 function renderScopeBox(kind, title, activeDim, scopeObj, searchKw) {
   const isEx = kind === 'exclude';
   const dimMeta = [{ k: 'area', lbl: '按大区' }, { k: 'shop', lbl: '按门店' }, { k: 'role', lbl: '按角色' }, { k: 'staff', lbl: '按员工' }];
-  const kw = (searchKw || '').trim().toLowerCase();
-  const items = state.dims[activeDim].filter(it => !kw || it.name.toLowerCase().includes(kw));
+  const areaF = isEx ? state.excludeAreaFilter : state.allowAreaFilter;
+  const shopF = isEx ? state.excludeShopFilter : state.allowShopFilter;
+  const items = getScopeVisibleItems(kind, activeDim, searchKw);
   const checkedSet = new Set(scopeObj[activeDim]);
   const allChips = [];
   if (!isEx && state.allowAll) allChips.push({ dim: 'all', dimLbl: '全员', id: 'ALL', name: '全运营中心员工（新增员工自动继承）' });
@@ -2889,11 +3038,26 @@ function renderScopeBox(kind, title, activeDim, scopeObj, searchKw) {
       ${!isEx ? `<label style="display:flex;align-items:center;gap:8px;padding:7px 10px;margin-bottom:10px;background:#fff9f2;border:1px solid var(--brand-plain-bd);border-radius:4px;font-size:13px;cursor:pointer;"><input type="checkbox" ${state.allowAll ? 'checked' : ''} onchange="state.allowAll=this.checked;state.scopeDirty=true;renderPage()" /><span><strong>全运营中心员工</strong>（新增员工自动继承，仍受排除名单限制）</span></label>` : ''}
       <div class="dim-pills">${dimMeta.map(d => `<button type="button" class="dim-pill ${activeDim === d.k ? 'active' : ''}" onclick="switchScopeDim('${kind}','${d.k}')">${d.lbl} (${scopeObj[d.k].length})</button>`).join('')}</div>
       <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px;flex-wrap:wrap;">
-        <input class="ctrl-input" id="scopeSearch_${kind}" style="flex:1;min-width:120px;height:28px;font-size:12px;" value="${searchKw || ''}" placeholder="搜索当前维度..." oninput="setScopeSearch('${kind}', this.value)" />
-        <button type="button" class="btn btn-default" style="height:28px;padding:0 8px;font-size:12px;" onclick="batchScopeItems('${kind}','${activeDim}',true)">全选当前 (${items.length})</button>
-        <button type="button" class="btn btn-default" style="height:28px;padding:0 8px;font-size:12px;" onclick="batchScopeItems('${kind}','${activeDim}',false)">清空当前 (${items.length})</button>
+        ${activeDim === 'shop' ? `
+          <select class="ctrl-select" style="width:136px;height:28px;font-size:12px;" onchange="state.${isEx ? 'excludeAreaFilter' : 'allowAreaFilter'}=this.value;renderPage()">
+            <option value="all" ${areaF === 'all' ? 'selected' : ''}>全部大区</option>
+            ${state.dims.area.map(a => `<option value="${a.id}" ${areaF === a.id ? 'selected' : ''}>${a.name.split('（')[0]}</option>`).join('')}
+          </select>
+        ` : activeDim === 'staff' ? `
+          <select class="ctrl-select" style="width:146px;height:28px;font-size:12px;" onchange="state.${isEx ? 'excludeShopFilter' : 'allowShopFilter'}=this.value;renderPage()">
+            <option value="all" ${shopF === 'all' ? 'selected' : ''}>全部门店</option>
+            ${state.dims.shop.map(sh => `<option value="${sh.id}" ${shopF === sh.id ? 'selected' : ''}>${sh.name.replace(/\s*\[.*\]/, '')}</option>`).join('')}
+          </select>
+        ` : ''}
+        <input class="ctrl-input" id="scopeSearch_${kind}" style="flex:1;min-width:110px;height:28px;font-size:12px;" value="${searchKw || ''}" placeholder="搜索当前维度..." oninput="setScopeSearch('${kind}', this.value)" />
+        <button type="button" class="btn btn-default" style="height:28px;padding:0 8px;font-size:12px;" onclick="batchScopeItems('${kind}','${activeDim}',true)">全选 (${items.length})</button>
+        <button type="button" class="btn btn-default" style="height:28px;padding:0 8px;font-size:12px;" onclick="batchScopeItems('${kind}','${activeDim}',false)">清空 (${items.length})</button>
       </div>
-      <div class="check-list">${items.length ? items.map(it => `<label class="check-item"><input type="checkbox" ${checkedSet.has(it.id) ? 'checked' : ''} onchange="toggleScopeItem('${kind}','${activeDim}','${it.id}',this.checked)" /><span>${it.name}</span></label>`).join('') : `<div style="grid-column:1/-1;font-size:12px;color:var(--text-muted);text-align:center;padding:12px;">无匹配项</div>`}</div>
+      <div class="check-list">${items.length ? items.map(it => `<label class="check-item"><input type="checkbox" ${checkedSet.has(it.id) ? 'checked' : ''} onchange="toggleScopeItem('${kind}','${activeDim}','${it.id}',this.checked)" /><span>${it.name}${activeDim === 'staff' ? ` <small style="color:var(--text-muted)">(${it.shopName})</small>` : ''}</span></label>`).join('') : `<div style="grid-column:1/-1;font-size:12px;color:var(--text-muted);text-align:center;padding:12px;">无匹配项</div>`}</div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-top:8px;font-size:12px;color:var(--text-muted);">
+        <span>已选 <strong>${allChips.length}</strong> 项（可滚动查看）</span>
+        ${allChips.length ? `<button type="button" class="link-btn" style="font-size:12px;padding:0;" onclick="clearAllScopeChips('${kind}')">清空已选</button>` : ''}
+      </div>
       <div class="selected-chips">${allChips.length ? allChips.map(ch => `<span class="chip ${isEx ? 'ex' : ''}">[${ch.dimLbl}] ${ch.name} <button type="button" aria-label="移除 ${ch.name}" onclick="removeScopeChip('${kind}','${ch.dim}','${ch.id}')">&times;</button></span>`).join('') : `<span style="font-size:12px;color:var(--text-muted)">暂未勾选</span>`}</div>
     </div>
   `;
@@ -2902,8 +3066,8 @@ function switchScopeDim(kind, dim) { if (kind === 'allow') { state.allowDimTab =
 function setScopeSearch(kind, val) { if (kind === 'allow') state.allowSearch = val; else state.excludeSearch = val; renderPage(); }
 function batchScopeItems(kind, dim, selectAll) {
   const target = kind === 'allow' ? state.allowScope : state.excludeScope;
-  const kw = ((kind === 'allow' ? state.allowSearch : state.excludeSearch) || '').trim().toLowerCase();
-  const visible = state.dims[dim].filter(it => !kw || it.name.toLowerCase().includes(kw));
+  const kw = kind === 'allow' ? state.allowSearch : state.excludeSearch;
+  const visible = getScopeVisibleItems(kind, dim, kw);
   if (selectAll) visible.forEach(it => { if (!target[dim].includes(it.id)) target[dim].push(it.id); });
   else { const ids = new Set(visible.map(it => it.id)); target[dim] = target[dim].filter(id => !ids.has(id)); }
   state.scopeDirty = true; renderPage();
@@ -2981,7 +3145,14 @@ function openAddQuotaModal(tab) {
   let candidates = [];
   if (tab === 'shop') candidates = state.dims.shop.filter(x => !existingIds.has(x.id)).map(x => ({ id: x.id, label: x.name }));
   else if (tab === 'staff') candidates = state.dims.staff.filter(x => !existingIds.has(x.id)).map(x => ({ id: x.id, label: `${x.name}（${x.shopName} · ${x.roleName}）` }));
-  else if (tab === 'shopPool') candidates = state.dims.staff.filter(x => x.shop === 'S301' && !existingIds.has(x.id)).map(x => ({ id: x.id, label: `${x.name}（南京西路直营店 · 单人覆盖）` }));
+  else if (tab === 'shopPool') {
+    const activeShopId = state.persona === 'manager' ? 'S301' : state.quotaShopPoolId;
+    const shObj = state.dims.shop.find(x => x.id === activeShopId);
+    const shName = shObj ? shObj.name.replace(/\s*\[.*\]/, '') : activeShopId;
+    const existingForShop = new Set(list.filter(x => x.shopId === activeShopId).map(x => x.targetId));
+    candidates = state.dims.staff.filter(x => x.shop === activeShopId && !existingForShop.has(x.id)).map(x => ({ id: x.id, label: `${x.name}（${shName} · 单人覆盖）` }));
+    if (!existingForShop.has('SHOP_DEFAULT')) candidates.unshift({ id: 'SHOP_DEFAULT', label: `${shName} · 本店导购默认上限` });
+  }
   if (!candidates.length) { showToast('当前维度下已无未配置的新对象'); return; }
   document.getElementById('quotaEditTab').value = tab;
   document.getElementById('quotaEditIdx').value = '-1';
@@ -3026,7 +3197,7 @@ function saveQuotaModal() {
   if (idx < 0) {
     const sel = document.getElementById('quotaTargetSelect');
     const targetId = sel.value; const targetName = sel.options[sel.selectedIndex].text;
-    list.push({ targetId, shopId: 'S301', targetName, dayLimit: dayVal, monthLimit: monVal, note: '手动新增覆盖规则' });
+    list.push({ targetId, shopId: state.persona === 'manager' ? 'S301' : state.quotaShopPoolId, targetName, dayLimit: dayVal, monthLimit: monVal, note: '手动新增覆盖规则' });
   } else {
     list[idx].dayLimit = dayVal; list[idx].monthLimit = monVal;
   }
