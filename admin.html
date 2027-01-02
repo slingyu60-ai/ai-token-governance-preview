@@ -154,7 +154,7 @@
   table.crm-table thead th { background: var(--table-head); color: var(--text-sub); font-weight: 600; text-align: left; padding: 12px 10px; border: 1px solid var(--border); white-space: nowrap; }
   table.crm-table tbody td { padding: 10px; border: 1px solid var(--border); vertical-align: middle; }
   table.crm-table tbody tr:hover { background: #fafafa; }
-  .num { font-variant-numeric: tabular-nums; text-align: right; }
+  .num, table.crm-table thead th.num { font-variant-numeric: tabular-nums; text-align: right; }
   .table-pager {
     min-height: 46px; padding: 8px 12px; border: 1px solid var(--border); border-top: none;
     background: #fff; display: flex; align-items: center; justify-content: flex-end; gap: 8px; font-size: 13px; color: var(--text-sub);
@@ -357,9 +357,9 @@
           <option value="错充/误赠反向作废">错充/误赠反向作废（支持本钱包线上已到账充值单或人工入账单，不退现金）</option>
         </select>
       </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end;">
         <div class="form-row">
-          <label for="mcRmb">实付人民币金额（元 · 对公采购按合同实付录入）</label>
+          <label for="mcRmb">实付金额（元 · 对公采购填写）</label>
           <input class="ctrl-input" type="number" step="0.01" min="0" id="mcRmb" value="0" oninput="updateMcBalancePreview();markModalDirty()" />
         </div>
         <div class="form-row">
@@ -1793,7 +1793,7 @@ function renderPoolTierSection(poolKey, title, sub) {
         <div class="block-title">${title} <span class="block-sub">${sub}</span></div>
         <button type="button" class="btn btn-primary" onclick="openTierModal('${poolKey}', '')">新增套餐</button>
       </div>
-      <div class="tier-grid">
+      <div class="tier-grid" style="${list.length === 4 ? 'grid-template-columns:repeat(2, 1fr);' : ''}">
         ${list.map((t, i) => `
           <div class="tier-card ${t.enabled?'':'disabled'}">
             <div class="tier-top">
