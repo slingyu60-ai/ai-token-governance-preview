@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>晓柚ROS · 设置 → AI 管理（V1.2 定案版）</title>
+<title>晓柚ROS · 设置 → AI 管理</title>
 <style>
   :root {
     --brand: #fd9026;
@@ -30,6 +30,7 @@
     font-size: 14px; line-height: 1.5; color: var(--text-main); background: var(--bg-page); min-height: 100vh; overflow-x: hidden;
   }
   button, input, select { font-family: inherit; font-size: 14px; }
+  input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); cursor: pointer; }
   button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
 
   .ros-header {
@@ -162,7 +163,7 @@
     background: #fff9f2; border: 1px solid #ffe4c4; color: #8c4b00;
     display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
   }
-  .notice-bar.info { background: #f0f7ff; border-color: #bae0ff; color: #0958d9; }
+  .notice-bar.info { background: var(--brand-plain-bg); border-color: var(--brand-plain-bd); color: #8c4b00; }
   .notice-bar.danger { background: #fff2f0; border-color: #ffccc7; color: #cf1322; }
   .diff-box { padding: 10px 12px; background: #fafafa; border: 1px solid var(--border); border-radius: 4px; font-size: 13px; line-height: 1.75; margin-bottom: 14px; }
 
@@ -223,7 +224,7 @@
   .tag-ok { color: var(--success); background: #f6ffed; border-color: #b7eb8f; }
   .tag-warn { color: #d46b08; background: #fff7e6; border-color: #ffd591; }
   .tag-err { color: var(--danger); background: #fff1f0; border-color: #ffa39e; }
-  .tag-info { color: var(--link); background: #e6f4ff; border-color: #91caff; }
+  .tag-info { color: #d46b08; background: var(--brand-plain-bg); border-color: var(--brand-plain-bd); }
   .tag-gray { color: var(--text-muted); background: #f5f5f5; border-color: #d9d9d9; }
   .dot-on::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--success); margin-right: 6px; vertical-align: middle; }
 
@@ -1916,7 +1917,7 @@ function renderOverview(c) {
           <div class="kpi-meta">${w.balance < 0 ? '当前存在待补扣点数，暂停本账户新使用，下次充值优先抵扣' : '本账户用完仅暂停本账户使用，员工可自动改用其他有余额账户'}</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-label"><span>预计可用天数</span>${!hasDailyAvg ? '<span class="tag tag-gray">不触发天数提醒</span>' : `<span class="tag ${estDays < 7 ? 'tag-err' : 'tag-info'}">${estDays < 7 ? '低于 7 天' : '余额充裕'}</span>`}</div>
+          <div class="kpi-label"><span>预计可用天数</span>${!hasDailyAvg ? '<span class="tag tag-gray">不触发天数提醒</span>' : `<span class="tag ${estDays < 7 ? 'tag-err' : 'tag-ok'}">${estDays < 7 ? '低于 7 天' : '余额充裕'}</span>`}</div>
           <div class="kpi-val" style="font-size:${hasDailyAvg ? '22px' : '16px'};">${hasDailyAvg ? `约 ${estDays} 天` : '暂无足够消耗数据'}</div>
           <div class="kpi-meta">${hasDailyAvg ? `按近 7 天日均消耗 ${fmt(w.dailyAvg)} 点估算` : '近 7 天暂无消耗记录'}</div>
         </div>
@@ -2374,7 +2375,7 @@ function renderBills(c) {
         `}
         <div class="toolbar-right">
           <button type="button" class="btn btn-default" onclick="openExportJobsModal(false)">导出记录 (${state.exportJobs.length})</button>
-          <button type="button" class="btn btn-primary" onclick="openExportJobsModal(true)">导出账单</button>
+          <button type="button" class="btn btn-plain" onclick="openExportJobsModal(true)">导出账单</button>
         </div>
       </div>
 
@@ -3361,9 +3362,9 @@ function renderDwMobile(c) {
               <div style="font-size:13px;font-weight:600;margin-bottom:8px;">我的公司可用额度（不展示公司总余额）</div>
               <div style="font-size:11px;color:var(--text-muted);margin-bottom:6px;">生效规则：${q.source} ｜ 门店自购限额：日 ${sq.day !== null ? fmt(sq.day) : '不限'} / 月 ${sq.month !== null ? fmt(sq.month) : '不限'}</div>
               <div style="font-size:12px;display:flex;justify-content:space-between;margin-bottom:4px;"><span>今日已用 / 今日上限</span><strong>${fmt(u.brandUsedDay)} / ${q.day ? fmt(q.day) + ' 点' : '不限制'}</strong></div>
-              <div style="height:6px;background:#f0f2f5;border-radius:3px;overflow:hidden;margin-bottom:10px;"><div style="width:${dayPct}%;height:100%;background:${dayPct >= 80 ? 'var(--brand)' : 'var(--success)'};"></div></div>
+              <div style="height:6px;background:#f0f2f5;border-radius:3px;overflow:hidden;margin-bottom:10px;"><div style="width:${dayPct}%;height:100%;background:${dayPct >= 80 ? 'var(--danger)' : 'var(--brand)'};"></div></div>
               <div style="font-size:12px;display:flex;justify-content:space-between;margin-bottom:4px;"><span>本月已用 / 本月上限</span><strong>${fmt(u.brandUsedMonth)} / ${q.month ? fmt(q.month) + ' 点' : '不限制'}</strong></div>
-              <div style="height:6px;background:#f0f2f5;border-radius:3px;overflow:hidden;"><div style="width:${monPct}%;height:100%;background:var(--link);"></div></div>
+              <div style="height:6px;background:#f0f2f5;border-radius:3px;overflow:hidden;"><div style="width:${monPct}%;height:100%;background:var(--brand);"></div></div>
             </div>
           ` : ''}
 
