@@ -201,12 +201,13 @@
     cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
   }
   .th-sort-btn:hover { color: var(--brand); }
-  .sort-arrows { display: inline-flex; flex-direction: column; gap: 1px; line-height: 1; }
-  .sort-arrows i { display: block; width: 0; height: 0; border-left: 4px solid transparent; border-right: 4px solid transparent; }
-  .sort-arrows i.up { border-bottom: 5px solid #c0c4cc; }
-  .sort-arrows i.down { border-top: 5px solid #c0c4cc; }
-  .sort-arrows i.up.active { border-bottom-color: var(--brand); }
-  .sort-arrows i.down.active { border-top-color: var(--brand); }
+  .sort-arrows { display: inline-flex; flex-direction: column; gap: 2px; line-height: 1; }
+  .sort-arrows .up, .sort-arrows .dn { display: block; width: 0; height: 0; border-left: 4px solid transparent; border-right: 4px solid transparent; }
+  .sort-arrows .up { border-bottom: 4px solid #c0c4cc; }
+  .sort-arrows .dn { border-top: 4px solid #c0c4cc; }
+  .sort-arrows .up.on { border-bottom-color: var(--brand); }
+  .sort-arrows .dn.on { border-top-color: var(--brand); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
 
   .table-pager {
     min-height: 46px; padding: 8px 12px; border: 1px solid var(--border); border-top: none;
@@ -260,10 +261,14 @@
   .action-popover { margin-top: 6px; margin-left: 24px; padding: 10px 12px; border: 1px solid var(--border); background: #fafafa; border-radius: 4px; display: grid; grid-template-columns: 1fr; gap: 8px; }
 
   .dw-stage { display: flex; gap: 20px; align-items: flex-start; flex-wrap: wrap; }
-  .phone-frame { width: 396px; flex: 0 0 396px; background: #f5f6f8; border: 1px solid #d9dfe6; border-radius: 14px; overflow: hidden; }
-  .phone-nav { height: 48px; background: #fff; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 15px; position: relative; }
+  .phone-frame { width: 408px; flex: 0 0 408px; height: 700px; display: flex; flex-direction: column; background: #f5f6f8; border: 1px solid #d9dfe6; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 16px rgba(0,0,0,.06); }
+  .phone-nav { flex: 0 0 46px; height: 46px; background: #fff; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 15px; position: relative; }
   .phone-nav .sub { position: absolute; left: 12px; font-size: 12px; color: var(--text-muted); font-weight: 400; }
-  .phone-body { padding: 12px; max-height: 690px; overflow-y: auto; }
+  .phone-body { flex: 1; padding: 12px; overflow-y: auto; scrollbar-width: thin; }
+  .phone-body .tier-grid { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .phone-body .tier-card { padding: 9px 7px; }
+  .phone-body .tier-card .tp { font-size: 15px; }
+  .phone-body .tier-badge { margin-left: 0; margin-top: 3px; font-size: 10px; padding: 0 4px; }
   .phone-card { background: #fff; border-radius: 8px; border: 1px solid var(--border); padding: 12px; margin-bottom: 12px; }
   .phone-tabs { height: 50px; background: #fff; border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(5, 1fr); font-size: 11px; color: var(--text-muted); }
   .phone-tab { display: flex; flex-direction: column; align-items: center; justify-content: center; }
@@ -859,7 +864,7 @@ const state = {
   excludeScope: { area: [], shop: ['S303'], role: [], staff: ['E913'] },
   scopeDirty: false,
   allowDimTab: 'area', excludeDimTab: 'shop', allowSearch: '', excludeSearch: '',
-  staffCheckKw: '', staffCheckId: 'E908', staffCheckMode: 'draft',
+  staffCheckKw: '', staffCheckId: 'E908', staffCheckMode: 'draft', staffCheckExpanded: false,
 
   quotaTab: 'role',
   quotasRole: [
@@ -880,9 +885,9 @@ const state = {
   ],
 
   models: [
-    { code: 'model_a_fast', name: '模型 A · 晓柚极速版', tierLevel: '低', tierDesc: '消耗档位：低（适合高频短文本）', enabled: true },
-    { code: 'model_b_std',  name: '模型 B · 晓柚主力版', tierLevel: '中', tierDesc: '消耗档位：中（均衡推荐）', enabled: true },
-    { code: 'model_c_pro',  name: '模型 C · 晓柚深度思考版', tierLevel: '高', tierDesc: '消耗档位：高（适合复杂策略分析）', enabled: true }
+    { code: 'model_a_fast', name: '模型 A · 晓柚极速版', tierLevel: '低', tierDesc: '消耗低 · 适合日常短文案', enabled: true },
+    { code: 'model_b_std',  name: '模型 B · 晓柚主力版', tierLevel: '中', tierDesc: '消耗中 · 均衡推荐', enabled: true },
+    { code: 'model_c_pro',  name: '模型 C · 晓柚深度思考版', tierLevel: '高', tierDesc: '消耗高 · 适合复杂分析', enabled: true }
   ],
   // 每个功能绑定平台允许的可选模型白名单（解决重要 #6）
   features: [
@@ -1627,7 +1632,28 @@ function setHeaderMeta(title, crumb, tip) {
   document.getElementById('bcPopover').textContent = tip;
 }
 
+function renderMerchantPager(total, page, pageSize, pageProp, sizeProp) {
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const nums = []; for (let p = 1; p <= totalPages; p++) nums.push(p);
+  return `
+    <div class="table-pager">
+      <span>共 ${fmt(total)} 条</span>
+      <button type="button" class="pager-btn" ${page <= 1 ? 'disabled' : ''} onclick="state.${pageProp}--;renderPage()">&lt;</button>
+      ${nums.map(p => `<button type="button" class="pager-btn ${p === page ? 'active' : ''}" onclick="state.${pageProp}=${p};renderPage()">${p}</button>`).join('')}
+      <button type="button" class="pager-btn" ${page >= totalPages ? 'disabled' : ''} onclick="state.${pageProp}++;renderPage()">&gt;</button>
+      <select class="ctrl-select" style="width:92px;height:28px;font-size:12px;" aria-label="每页条数" onchange="state.${sizeProp}=parseInt(this.value,10);state.${pageProp}=1;renderPage()">
+        ${[5, 10, 20].map(sz => `<option value="${sz}" ${pageSize === sz ? 'selected' : ''}>${sz} 条/页</option>`).join('')}
+      </select>
+    </div>
+  `;
+}
+
 function renderPage() {
+  const activeEl = document.activeElement;
+  const focusKeepId = (activeEl && activeEl.id && ['staffCheckKwInput', 'scopeSearch_allow', 'scopeSearch_exclude', 'dashSearchInput', 'billSearchInput'].includes(activeEl.id)) ? activeEl.id : null;
+  const selStart = focusKeepId ? activeEl.selectionStart : null;
+  const selEnd = focusKeepId ? activeEl.selectionEnd : null;
+
   syncWalletsFromSources();
   const c = document.getElementById('pageContainer');
   if (state.page === 'overview') renderOverview(c);
@@ -1637,6 +1663,16 @@ function renderPage() {
   else if (state.page === 'features') renderFeatures(c);
   else if (state.page === 'role_perm') renderRolePerm(c);
   else if (state.page === 'dw_home') renderDwMobile(c);
+
+  if (focusKeepId) {
+    const restored = document.getElementById(focusKeepId);
+    if (restored && typeof restored.focus === 'function') {
+      restored.focus();
+      if (selStart !== null && typeof restored.setSelectionRange === 'function') {
+        try { restored.setSelectionRange(selStart, selEnd); } catch (_) {}
+      }
+    }
+  }
 }
 
 // ================= 页面 1：额度总览与同源四维消耗统计（严格先按钱包权限过滤！解决致命 #1） =================
@@ -1991,12 +2027,7 @@ function renderOverview(c) {
             }).join('') : `<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:24px;">当前账户与周期下暂无已确认消耗记录</td></tr>`}
           </tbody>
         </table>
-        <div class="table-pager">
-          <span>共 ${totalCount} 条</span>
-          <button type="button" class="pager-btn" ${state.dashPage <= 1 ? 'disabled' : ''} onclick="state.dashPage--;renderPage()">&lt;</button>
-          ${pageNums.map(p => `<button type="button" class="pager-btn ${p === state.dashPage ? 'active' : ''}" onclick="state.dashPage=${p};renderPage()">${p}</button>`).join('')}
-          <button type="button" class="pager-btn" ${state.dashPage >= totalPages ? 'disabled' : ''} onclick="state.dashPage++;renderPage()">&gt;</button>
-        </div>
+        ${renderMerchantPager(totalCount, state.dashPage, state.dashPageSize, 'dashPage', 'dashPageSize')}
       </div>
     </div>
   `;
@@ -2342,14 +2373,8 @@ function renderBills(c) {
             : `<span class="tag tag-gray">未开通「查看本店品牌共享消耗明细」权限</span>`}
         `}
         <div class="toolbar-right">
-          <select class="ctrl-select" style="width:155px;" aria-label="页面状态示例" onchange="state.billListState=this.value;renderPage()">
-            <option value="normal" ${state.billListState === 'normal' ? 'selected' : ''}>状态示例：正常</option>
-            <option value="loading" ${state.billListState === 'loading' ? 'selected' : ''}>状态示例：加载中</option>
-            <option value="empty" ${state.billListState === 'empty' ? 'selected' : ''}>状态示例：暂无数据</option>
-            <option value="error" ${state.billListState === 'error' ? 'selected' : ''}>状态示例：加载失败</option>
-          </select>
           <button type="button" class="btn btn-default" onclick="openExportJobsModal(false)">导出记录 (${state.exportJobs.length})</button>
-          <button type="button" class="btn btn-plain" onclick="openExportJobsModal(true)">导出账单</button>
+          <button type="button" class="btn btn-primary" onclick="openExportJobsModal(true)">导出账单</button>
         </div>
       </div>
 
@@ -2388,6 +2413,9 @@ function renderBills(c) {
         </div>
       `}
 
+    </div>
+
+    <div class="view-block">
       ${hasHotRange ? `
         <div class="toolbar">
           <select class="ctrl-select" onchange="state.billModuleFilter=this.value;state.billSummaryPage=1;state.billDetailPage=1;renderPage()">
@@ -2510,6 +2538,7 @@ function renderBills(c) {
                   `).join('') : `<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:24px;">当前筛选条件下暂无账单数据</td></tr>`}
                 </tbody>
               </table>
+              ${renderMerchantPager(sumTotal, state.billSummaryPage, state.billSummaryPageSize, 'billSummaryPage', 'billSummaryPageSize')}
             </div>
           ` : `
             <div class="table-wrap">
@@ -2543,10 +2572,20 @@ function renderBills(c) {
                   }).join('') : `<tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:24px;">当前筛选条件下暂无账单明细</td></tr>`}
                 </tbody>
               </table>
+              ${renderMerchantPager(detTotal, state.billDetailPage, state.billDetailPageSize, 'billDetailPage', 'billDetailPageSize')}
             </div>
           `}
         ` : ''}
       `}
+      <div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:12px;padding-top:10px;border-top:1px dashed var(--border);font-size:12px;color:var(--text-muted);">
+        <span>原型状态切换：</span>
+        <select class="ctrl-select" style="width:120px;height:26px;font-size:12px;color:var(--text-sub);" aria-label="页面状态示例" onchange="state.billListState=this.value;renderPage()">
+          <option value="normal" ${state.billListState === 'normal' ? 'selected' : ''}>正常数据</option>
+          <option value="loading" ${state.billListState === 'loading' ? 'selected' : ''}>加载中</option>
+          <option value="empty" ${state.billListState === 'empty' ? 'selected' : ''}>暂无数据</option>
+          <option value="error" ${state.billListState === 'error' ? 'selected' : ''}>加载失败</option>
+        </select>
+      </div>
     </div>
   `;
 }
@@ -2723,29 +2762,32 @@ function renderPolicy(c) {
   const qList = state.quotaTab === 'role' ? state.quotasRole : state.quotaTab === 'shop' ? state.quotasShopOverride : state.quotaTab === 'staff' ? state.quotasStaffOverride : state.quotasShopPool;
 
   c.innerHTML = `
-    <div class="view-block">
-      <div class="block-head">
-        <div class="block-title">员工可用额度自检 <span class="block-sub">快速查询该员工在品牌、门店、个人三个账户的当前可用情况</span></div>
-        <div style="display:flex;gap:6px;">
-          <button type="button" class="btn ${state.staffCheckMode === 'active' ? 'btn-plain' : 'btn-default'}" onclick="state.staffCheckMode='active';runStaffCheck();renderPage()">按已生效规则</button>
-          <button type="button" class="btn ${state.staffCheckMode === 'draft' ? 'btn-plain' : 'btn-default'}" onclick="state.staffCheckMode='draft';runStaffCheck();renderPage()">按待保存草稿</button>
-        </div>
-      </div>
-      <div class="toolbar" style="margin-bottom:10px;">
-        <span class="ctrl-label">查找员工：</span>
-        <input class="ctrl-input" style="width:170px;" placeholder="姓名 / 门店筛选" value="${state.staffCheckKw}" oninput="state.staffCheckKw=this.value;renderPage()" />
-        <select class="ctrl-select" id="checkStaffSelect" style="width:320px;" onchange="state.staffCheckId=this.value;runStaffCheck()">
-          ${matchedStaff.length ? matchedStaff.map(s => `<option value="${s.id}" ${s.id === state.staffCheckId ? 'selected' : ''}>${s.name}（${s.roleName} · ${s.shopName} · ${s.status}）</option>`).join('') : `<option value="">未找到匹配员工</option>`}
+    <div class="view-block" style="padding:14px 18px;">
+      <div class="toolbar" style="margin-bottom:${state.staffCheckExpanded ? '10px' : '0'};">
+        <span style="font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:6px;"><span style="width:3px;height:14px;background:var(--brand);border-radius:2px;display:inline-block;"></span>员工可用额度查询</span>
+        <input class="ctrl-input" id="staffCheckKwInput" style="width:150px;" placeholder="搜姓名 / 门店" value="${state.staffCheckKw}" oninput="state.staffCheckKw=this.value;renderPage()" />
+        <select class="ctrl-select" id="checkStaffSelect" style="width:290px;" onchange="state.staffCheckId=this.value;state.staffCheckExpanded=true;renderPage()">
+          ${matchedStaff.length ? matchedStaff.map(s => `<option value="${s.id}" ${s.id === state.staffCheckId ? 'selected' : ''}>${s.name}（${s.roleName} · ${s.shopName}）</option>`).join('') : `<option value="">未找到匹配员工</option>`}
         </select>
-        <button type="button" class="btn btn-plain" onclick="runStaffCheck()">立即查询</button>
+        <button type="button" class="btn btn-plain" onclick="state.staffCheckExpanded=true;renderPage()">查询额度</button>
+        ${state.staffCheckExpanded ? `
+          <div class="toolbar-right">
+            <button type="button" class="btn ${state.staffCheckMode === 'active' ? 'btn-plain' : 'btn-default'}" style="height:28px;font-size:12px;" onclick="state.staffCheckMode='active';renderPage()">按已生效</button>
+            <button type="button" class="btn ${state.staffCheckMode === 'draft' ? 'btn-plain' : 'btn-default'}" style="height:28px;font-size:12px;" onclick="state.staffCheckMode='draft';renderPage()">按草稿预览</button>
+            <button type="button" class="link-btn" style="font-size:12px;" onclick="state.staffCheckExpanded=false;renderPage()">收起</button>
+          </div>
+        ` : ''}
       </div>
-      <div id="staffCheckResult"></div>
+      <div id="staffCheckResult" style="display:${state.staffCheckExpanded ? 'block' : 'none'};"></div>
     </div>
 
     <div class="view-block">
       <div class="block-head">
-        <div class="block-title">谁可以使用品牌共享账户 <span class="block-sub">同时出现在允许和排除名单时，以「排除名单」为准</span>${state.scopeDirty ? `<span class="tag tag-warn">有未保存草稿</span>` : ''}</div>
-        <button type="button" class="btn btn-primary" onclick="openScopePreviewModal()">保存范围设置</button>
+        <div class="block-title">谁可以使用品牌共享账户 <span class="block-sub">同时出现在允许和排除名单时，以「排除名单」为准</span>${state.scopeDirty ? `<span class="tag tag-warn">有未保存更改</span>` : `<span class="tag tag-ok">已生效</span>`}</div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          ${state.scopeDirty ? `<button type="button" class="btn btn-default" onclick="discardCurrentDirtyPage();renderPage();showToast('已撤销未保存的范围修改')">撤销更改</button>` : ''}
+          <button type="button" class="btn btn-primary" ${!state.scopeDirty ? 'disabled title="修改范围后即可保存"' : ''} onclick="openScopePreviewModal()">保存范围设置</button>
+        </div>
       </div>
       <div class="scope-split">
         ${renderScopeBox('allow', '1. 允许使用的范围', state.allowDimTab, state.allowScope, state.allowSearch)}
@@ -2846,7 +2888,7 @@ function renderScopeBox(kind, title, activeDim, scopeObj, searchKw) {
       ${!isEx ? `<label style="display:flex;align-items:center;gap:8px;padding:7px 10px;margin-bottom:10px;background:#fff9f2;border:1px solid var(--brand-plain-bd);border-radius:4px;font-size:13px;cursor:pointer;"><input type="checkbox" ${state.allowAll ? 'checked' : ''} onchange="state.allowAll=this.checked;state.scopeDirty=true;renderPage()" /><span><strong>全运营中心员工</strong>（新增员工自动继承，仍受排除名单限制）</span></label>` : ''}
       <div class="dim-pills">${dimMeta.map(d => `<button type="button" class="dim-pill ${activeDim === d.k ? 'active' : ''}" onclick="switchScopeDim('${kind}','${d.k}')">${d.lbl} (${scopeObj[d.k].length})</button>`).join('')}</div>
       <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px;flex-wrap:wrap;">
-        <input class="ctrl-input" style="flex:1;min-width:120px;height:28px;font-size:12px;" value="${searchKw || ''}" placeholder="搜索当前维度..." oninput="setScopeSearch('${kind}', this.value)" />
+        <input class="ctrl-input" id="scopeSearch_${kind}" style="flex:1;min-width:120px;height:28px;font-size:12px;" value="${searchKw || ''}" placeholder="搜索当前维度..." oninput="setScopeSearch('${kind}', this.value)" />
         <button type="button" class="btn btn-default" style="height:28px;padding:0 8px;font-size:12px;" onclick="batchScopeItems('${kind}','${activeDim}',true)">全选当前 (${items.length})</button>
         <button type="button" class="btn btn-default" style="height:28px;padding:0 8px;font-size:12px;" onclick="batchScopeItems('${kind}','${activeDim}',false)">清空当前 (${items.length})</button>
       </div>
@@ -3001,12 +3043,15 @@ function renderFeatures(c) {
   c.innerHTML = `
     <div class="view-block">
       <div class="block-head">
-        <div class="block-title">AI 功能开关与模型选择 <span class="block-sub">按功能选择合适模型（消耗档位：低 / 中 / 高），实际消耗以账单为准</span>${state.featuresDirty ? `<span class="tag tag-warn">有未保存更改</span>` : ''}</div>
-        <button type="button" class="btn btn-primary" onclick="saveFeatureConfig()">保存设置</button>
+        <div class="block-title">AI 功能开关与模型选择 <span class="block-sub">按功能选择合适模型（消耗档位：低 / 中 / 高），实际消耗以账单为准</span>${state.featuresDirty ? `<span class="tag tag-warn">有未保存更改</span>` : `<span class="tag tag-ok">已生效</span>`}</div>
+        <div style="display:flex;gap:8px;">
+          ${state.featuresDirty ? `<button type="button" class="btn btn-default" onclick="discardCurrentDirtyPage();renderPage();showToast('已撤销未保存的模型设置')">撤销更改</button>` : ''}
+          <button type="button" class="btn btn-primary" ${!state.featuresDirty ? 'disabled title="修改配置后即可保存"' : ''} onclick="saveFeatureConfig()">保存设置</button>
+        </div>
       </div>
       <div class="table-wrap">
         <table class="crm-table">
-          <thead><tr><th>所属业务板块</th><th>具体 AI 功能</th><th>运行状态 / 计点说明</th><th style="width:330px;">选择模型</th><th style="width:90px;">开关</th></tr></thead>
+          <thead><tr><th>所属业务板块</th><th>具体 AI 功能</th><th>运行状态 / 计点说明</th><th style="width:360px;">选择模型</th><th style="width:80px;">开关</th></tr></thead>
           <tbody>
             ${state.features.map((f, i) => {
               const allowedModels = state.models.filter(m => m.enabled && f.allowedModelCodes.includes(m.code));
@@ -3018,8 +3063,8 @@ function renderFeatures(c) {
                     <div style="font-size:12px;color:var(--text-sub);margin-top:3px;">${f.trigger} · ${f.desc}</div>
                   </td>
                   <td>
-                    <select class="ctrl-select" style="width:310px;" onchange="onFeatureModelChange(${i}, this.value)">
-                      ${allowedModels.map(m => `<option value="${m.code}" ${f.selectedModel === m.code ? 'selected' : ''}>${m.name}（${m.tierDesc}）</option>`).join('')}
+                    <select class="ctrl-select" style="width:100%;max-width:348px;" onchange="onFeatureModelChange(${i}, this.value)">
+                      ${allowedModels.map(m => `<option value="${m.code}" ${f.selectedModel === m.code ? 'selected' : ''}>${m.name} · ${m.tierDesc}</option>`).join('')}
                     </select>
                   </td>
                   <td><label class="switch" aria-label="开关 ${f.name}"><input type="checkbox" ${f.enabled ? 'checked' : ''} onchange="state.features[${i}].enabled=this.checked;state.featuresDirty=true;renderPage()" /><span class="slider"></span></label></td>
@@ -3178,8 +3223,11 @@ function renderRolePerm(c) {
   c.innerHTML = `
     <div class="view-block">
       <div class="block-head">
-        <div class="block-title">角色权限配置 <span class="block-sub">勾选并保存后，切换至「直营店长后台」或「i店务端」即可查看实际效果</span>${state.rolePermDirty ? `<span class="tag tag-warn">有未保存更改</span>` : ''}</div>
-        <button type="button" class="btn btn-primary" onclick="state.savedRoleActions=JSON.parse(JSON.stringify(state.roleActions));state.rolePermDirty=false;renderPage();showToast('角色权限已保存并立即生效')">保存角色权限</button>
+        <div class="block-title">角色权限配置 <span class="block-sub">勾选并保存后，切换至「直营店长后台」或「i店务端」即可查看实际效果</span>${state.rolePermDirty ? `<span class="tag tag-warn">有未保存更改</span>` : `<span class="tag tag-ok">已生效</span>`}</div>
+        <div style="display:flex;gap:8px;">
+          ${state.rolePermDirty ? `<button type="button" class="btn btn-default" onclick="discardCurrentDirtyPage();renderPage();showToast('已撤销未保存的权限修改')">撤销更改</button>` : ''}
+          <button type="button" class="btn btn-primary" ${!state.rolePermDirty ? 'disabled title="修改权限后即可保存"' : ''} onclick="state.savedRoleActions=JSON.parse(JSON.stringify(state.roleActions));state.rolePermDirty=false;renderPage();showToast('角色权限已保存并立即生效')">保存角色权限</button>
+        </div>
       </div>
       <div class="toolbar">
         <span class="ctrl-label">选择角色：</span>
