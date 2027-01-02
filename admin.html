@@ -1498,8 +1498,6 @@ function renderAccounts(c) {
           <span style="margin-left:auto;font-size:12px;color:var(--text-muted);">列表态演示：</span>
           <select class="ctrl-select" style="height:28px;font-size:12px;" aria-label="列表状态演示" onchange="state.listStateDemo=this.value;renderPage()">
             <option value="normal" ${state.listStateDemo==='normal'?'selected':''}>正常数据</option>
-            <option value="loading" ${state.listStateDemo==='loading'?'selected':''}>加载中</option>
-            <option value="empty" ${state.listStateDemo==='empty'?'selected':''}>暂无数据</option>
             <option value="error" ${state.listStateDemo==='error'?'selected':''}>加载失败（含重试）</option>
           </select>
         </div>
@@ -1513,9 +1511,7 @@ function renderAccounts(c) {
               </tr>
             </thead>
             <tbody>
-              ${state.listStateDemo === 'loading' ? `<tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:32px;">正在加载运营中心算力账户数据，请稍候...</td></tr>`
-              : state.listStateDemo === 'error' ? `<tr><td colspan="8" style="text-align:center;color:var(--danger);padding:28px;">列表加载失败（网络超时） <button type="button" class="btn btn-plain" style="margin-left:10px;height:28px;" onclick="state.listStateDemo='normal';renderPage();showToast('重试加载成功')">重新加载</button></td></tr>`
-              : state.listStateDemo === 'empty' ? `<tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:32px;">暂无符合条件的运营中心算力账户</td></tr>`
+              ${state.listStateDemo === 'error' ? `<tr><td colspan="8" style="text-align:center;color:var(--danger);padding:28px;">列表加载失败（网络超时） <button type="button" class="btn btn-plain" style="margin-left:10px;height:28px;" onclick="state.listStateDemo='normal';renderPage();showToast('重试加载成功')">重新加载</button></td></tr>`
               : tRows.length ? tRows.map(t => {
                 const bBal = getTenantPoolSum(t.id, 'brand');
                 const sBal = getTenantPoolSum(t.id, 'shop');
