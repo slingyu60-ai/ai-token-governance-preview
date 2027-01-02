@@ -2720,11 +2720,7 @@ function renderBills(c) {
         </div>
       ` : ''}
 
-      ${state.billListState === 'loading' ? `
-        <div style="text-align:center;padding:42px 16px;color:var(--text-muted);border:1px dashed var(--border);border-radius:4px;">正在按北京时间加载账户流水与明细，请稍候...</div>
-      ` : state.billListState === 'empty' ? `
-        <div style="text-align:center;padding:42px 16px;color:var(--text-muted);border:1px dashed var(--border);border-radius:4px;">暂无账单记录（当前账户尚未产生 AI 使用消耗）</div>
-      ` : state.billListState === 'error' ? `
+      ${state.billListState === 'error' ? `
         <div class="notice-bar danger" style="justify-content:space-between;">
           <span>账单服务加载失败（超时或网络异常），请重试。</span>
           <button type="button" class="btn btn-primary" onclick="state.billListState='normal';renderPage();showToast('已重试并恢复账单列表')">点击重试</button>
@@ -2853,8 +2849,6 @@ function renderBills(c) {
         <span>原型状态切换：</span>
         <select class="ctrl-select" style="width:120px;height:26px;font-size:12px;color:var(--text-sub);" aria-label="页面状态示例" onchange="state.billListState=this.value;renderPage()">
           <option value="normal" ${state.billListState === 'normal' ? 'selected' : ''}>正常数据</option>
-          <option value="loading" ${state.billListState === 'loading' ? 'selected' : ''}>加载中</option>
-          <option value="empty" ${state.billListState === 'empty' ? 'selected' : ''}>暂无数据</option>
           <option value="error" ${state.billListState === 'error' ? 'selected' : ''}>加载失败</option>
         </select>
       </div>
