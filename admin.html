@@ -310,6 +310,14 @@
   .dialog-ft { padding: 14px 24px; background: #fafbfc; border-top: 1px solid #f0f2f6; }
   .diff-box { background: #f8fafc; border: 1px solid #ebeff5; border-radius: 6px; padding: 12px 14px; }
   .toast { border-radius: 8px; padding: 10px 18px; box-shadow: 0 8px 24px rgba(15,23,42,.22); font-weight: 500; }
+.field-err { font-size: 12px; color: var(--danger); margin-top: 4px; display: none; }
+.field-err.show { display: block; }
+.check-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px 12px; padding: 8px 10px; background: #fafafa; border: 1px solid var(--border); border-radius: 6px; max-height: 148px; overflow: auto; }
+.check-grid label { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-main); cursor: pointer; margin: 0; font-weight: 400; }
+.diff-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 10px; }
+.diff-table th, .diff-table td { border: 1px solid var(--border); padding: 6px 8px; text-align: left; }
+.diff-table th { background: #fafafa; color: var(--text-sub); font-weight: 600; }
+.diff-table tr.changed td { background: #fff9f2; }
 </style>
 </head>
 <body>
@@ -458,25 +466,31 @@
         <label for="mcType">3. 操作类型</label>
         <select class="ctrl-select" id="mcType" onchange="onMcWalletOrTypeChange();markModalDirty()">
           <option value="直接给运营中心加点">直接给目标账户加点</option>
-          <option value="对公纯点数采购">对公纯点数采购（手工录入审批点数与实付金额，不强制×1000）</option>
+          <option value="对公纯点数采购">对公纯点数采购（按审批分别录入采购点数与实付金额）</option>
           <option value="官方活动赠送">官方活动赠送</option>
           <option value="系统故障冲正退点">系统故障冲正退点（仅可选本目标钱包原账单，累计退点≤原净扣）</option>
           <option value="错充/误赠反向作废">错充/误赠反向作废（支持本钱包线上已到账充值单或人工入账单，不退现金）</option>
         </select>
       </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end;">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start;">
         <div class="form-row">
           <label for="mcRmb">实付金额（元 · 对公采购填写）</label>
-          <input class="ctrl-input" type="number" step="0.01" min="0" id="mcRmb" value="0" oninput="updateMcBalancePreview();markModalDirty()" />
+          <input class="ctrl-input" type="number" step="0.01" min="0" id="mcRmb" placeholder="对公采购填实付元" oninput="updateMcBalancePreview();markModalDirty()" />
+          <div class="field-err" id="mcRmbErr"></div>
         </div>
         <div class="form-row">
-          <label for="mcPts" id="mcPtsLabel">增加点数（正整数 · 审批确认点数）</label>
-          <input class="ctrl-input" type="number" min="1" id="mcPts" value="50000" oninput="updateMcBalancePreview();markModalDirty()" />
+          <label for="mcPts" id="mcPtsLabel">增加点数（正整数 · 默认留空，须手动核对填写）</label>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <input class="ctrl-input" type="number" min="1" id="mcPts" placeholder="请输入精确正整数点数" style="flex:1;" oninput="updateMcBalancePreview();markModalDirty()" />
+            <button type="button" class="btn btn-plain" id="mcFillMaxBtn" style="display:none;height:32px;padding:0 10px;white-space:nowrap;" onclick="fillAllMcPts()">填入全部</button>
+          </div>
+          <div style="font-size:11px;color:var(--text-muted);margin-top:3px;" id="mcMaxHint"></div>
+          <div class="field-err" id="mcPtsErr"></div>
         </div>
       </div>
       <div class="form-row" id="mcContractRow" style="display:none;">
         <label for="mcContractRef">合同 / 采购审批单号（对公采购必填，与财务回单分别留证）</label>
-        <input class="ctrl-input" id="mcContractRef" placeholder="例如：HT-20261231-088（特批 500 万点协议）" oninput="markModalDirty()" />
+        <input class="ctrl-input" id="mcContractRef" placeholder="例如：HT-20261231-088（特批点数采购协议）" oninput="markModalDirty()" />
       </div>
       <div class="form-row" id="mcRelatedBillRow" style="display:none;">
         <label for="mcRelatedBill">关联原账单号（仅展示归属当前目标钱包且仍有可退余额的原账单）</label>
@@ -505,7 +519,7 @@
 
 <!-- ==================== 新增 / 编辑固定充值套餐弹窗 ==================== -->
 <div class="modal-mask" id="addTierModal" role="dialog" aria-modal="true" aria-labelledby="tierDialogTitle">
-  <div class="crm-dialog" style="width:520px;">
+  <div class="crm-dialog" style="width:540px;">
     <div class="dialog-hd">
       <span id="tierDialogTitle">新增固定充值套餐</span>
       <button type="button" class="dialog-close" aria-label="关闭" onclick="requestCloseModal('addTierModal')">&times;</button>
@@ -516,34 +530,39 @@
         <div class="form-row">
           <label for="newTierPool">适用账户池（三池完全独立）</label>
           <select class="ctrl-select" id="newTierPool" onchange="markModalDirty()">
-            <option value="brand">品牌共享账户（WEB 后台）</option>
-            <option value="shop">门店自购账户（WEB 门店端 &amp; i店务）</option>
-            <option value="personal">个人自购账户（i店务个人中心）</option>
+            <option value="brand">品牌共享账户（WEB 后台微信/支付宝）</option>
+            <option value="shop">门店自购账户（WEB 微信/支付宝 · i店务微信）</option>
+            <option value="personal">个人自购账户（i店务微信）</option>
           </select>
         </div>
         <div class="form-row">
-          <label for="newTierName">套餐名称</label>
-          <input class="ctrl-input" id="newTierName" oninput="markModalDirty()" />
+          <label for="newTierName">套餐名称（必填）</label>
+          <input class="ctrl-input" id="newTierName" placeholder="例如：门店季度包" oninput="clearTierErrors();markModalDirty()" />
+          <div class="field-err" id="errTierName"></div>
         </div>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
         <div class="form-row">
           <label for="newTierBasePts">套餐基础点数（正整数）</label>
-          <input class="ctrl-input" type="number" min="100" id="newTierBasePts" value="10000" oninput="updateTierPreview();markModalDirty()" />
+          <input class="ctrl-input" type="number" min="100" id="newTierBasePts" placeholder="如：10000" oninput="clearTierErrors();updateTierPreview();markModalDirty()" />
+          <div class="field-err" id="errTierBasePts"></div>
         </div>
         <div class="form-row">
           <label for="newTierBonusPts">赠送点数（≥ 0）</label>
-          <input class="ctrl-input" type="number" min="0" id="newTierBonusPts" value="1000" oninput="updateTierPreview();markModalDirty()" />
+          <input class="ctrl-input" type="number" min="0" id="newTierBonusPts" placeholder="如：1000" oninput="clearTierErrors();updateTierPreview();markModalDirty()" />
+          <div class="field-err" id="errTierBonusPts"></div>
         </div>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
         <div class="form-row">
-          <label for="newTierOrigRmb">原价（元 · 划线展示）</label>
-          <input class="ctrl-input" type="number" step="0.01" min="0.01" id="newTierOrigRmb" value="10" oninput="updateTierPreview();markModalDirty()" />
+          <label for="newTierOrigRmb">原价（元 · 划线展示，最多两位小数）</label>
+          <input class="ctrl-input" type="number" step="0.01" min="0.01" id="newTierOrigRmb" placeholder="如：100.00" oninput="clearTierErrors();updateTierPreview();markModalDirty()" />
+          <div class="field-err" id="errTierOrigRmb"></div>
         </div>
         <div class="form-row">
           <label for="newTierSaleRmb">现价（元 · 实付，须 ≤ 原价）</label>
-          <input class="ctrl-input" type="number" step="0.01" min="0.01" id="newTierSaleRmb" value="8.8" oninput="updateTierPreview();markModalDirty()" />
+          <input class="ctrl-input" type="number" step="0.01" min="0.01" id="newTierSaleRmb" placeholder="如：88.00" oninput="clearTierErrors();updateTierPreview();markModalDirty()" />
+          <div class="field-err" id="errTierSaleRmb"></div>
         </div>
       </div>
       <div class="diff-box" id="newTierPreview" style="margin-bottom:0;"></div>
@@ -596,7 +615,10 @@
           <select class="ctrl-select" id="nmFallbackLogical" onchange="markModalDirty()"></select>
         </div>
       </div>
-      <div class="form-row"><label for="nmModules">适用业务板块（逗号分隔）</label><input class="ctrl-input" id="nmModules" value="导购私域工具, C 端会员 AI 穿搭" oninput="markModalDirty()" /></div>
+      <div class="form-row">
+        <label>适用业务板块（至少勾选 1 项）</label>
+        <div class="check-grid" id="nmModulesBox"></div>
+      </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
         <div class="form-row">
           <label for="nmPrimary">主底层物理模型</label>
@@ -633,22 +655,22 @@
 <div class="modal-mask" id="rollbackConfirmModal" role="dialog" aria-modal="true" aria-labelledby="rbDialogTitle">
   <div class="crm-dialog" style="width:580px;">
     <div class="dialog-hd" style="color:var(--danger);">
-      <span id="rbDialogTitle">确认恢复 · 按历史版本配置与原范围回滚</span>
+      <span id="rbDialogTitle">确认撤销此条变更 · 恢复至变更前配置</span>
       <button type="button" class="dialog-close" aria-label="关闭" onclick="requestCloseModal('rollbackConfirmModal')">&times;</button>
     </div>
     <div class="dialog-bd">
       <input type="hidden" id="rbAuditId" />
       <div class="notice-bar danger">
-        <span>恢复操作将完整还原该历史版本的<strong>全部配置</strong>（消耗档位、主/备模型、预设替代、倍率、max_tokens、timeout_ms）并沿用<strong>原生效范围</strong>；正在进行中的任务不受影响。</span>
+        <span>撤销操作将完整恢复该条变更记录的<strong>变更前全部配置</strong>（消耗档位、主/备模型、预设替代、倍率、max_tokens、timeout_ms）并沿用<strong>原生效范围</strong>；正在进行中的任务不受影响。</span>
       </div>
       <div id="rbDiffBox" class="diff-box"></div>
       <div class="form-row" style="margin-bottom:0;">
-        <label for="rbReason">回滚原因（必填 · 追加写入不可篡改审计日志，保留 5 年）</label>
-        <input class="ctrl-input" id="rbReason" placeholder="例如：新通道偶发超时，恢复至上一个稳定版本" oninput="markModalDirty()" />
+        <label for="rbReason">撤销原因（必填 · 追加写入不可篡改审计日志，保留 5 年）</label>
+        <input class="ctrl-input" id="rbReason" placeholder="例如：新通道偶发超时，撤销该次切换并恢复原配置" oninput="markModalDirty()" />
       </div>
     </div>
     <div class="dialog-ft">
-      <button type="button" class="btn btn-danger" onclick="confirmRollbackAudit()">确认按原范围立即回滚</button>
+      <button type="button" class="btn btn-danger" onclick="confirmRollbackAudit()">确认撤销此条变更</button>
       <button type="button" class="btn btn-default" onclick="requestCloseModal('rollbackConfirmModal')">取消</button>
     </div>
   </div>
@@ -672,15 +694,19 @@
             <option value="会员旅程 2.0">会员旅程 2.0</option>
             <option value="AI 定时任务">AI 定时任务</option>
             <option value="C 端会员 AI 穿搭">C 端会员 AI 穿搭</option>
+            <option value="C 端会员 AI 问答">C 端会员 AI 问答</option>
           </select>
         </div>
       </div>
-      <div class="form-row"><label for="nfName">具体 AI 功能名称</label><input class="ctrl-input" id="nfName" oninput="markModalDirty()" /></div>
+      <div class="form-row"><label for="nfName">具体 AI 功能名称</label><input class="ctrl-input" id="nfName" placeholder="例如：导购跟进纪要总结" oninput="markModalDirty()" /></div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
         <div class="form-row"><label for="nfTrigger">触发端类型</label><select class="ctrl-select" id="nfTrigger" onchange="markModalDirty()"><option value="B端人工">B端人工</option><option value="B端定时任务">B端定时任务</option><option value="C端会员">C端会员</option></select></div>
         <div class="form-row"><label for="nfBilling">计费方式</label><select class="ctrl-select" id="nfBilling" onchange="markModalDirty()"><option value="轻量 Redis 软预扣">轻量 Redis 软预扣</option><option value="重任务预扣结算">重任务预扣结算</option></select></div>
       </div>
-      <div class="form-row" style="margin-bottom:0;"><label for="nfModels">开放模型编码白名单（逗号分隔）</label><input class="ctrl-input" id="nfModels" value="model_a_fast, model_b_std" oninput="markModalDirty()" /></div>
+      <div class="form-row" style="margin-bottom:0;">
+        <label>开放模型白名单（至少勾选 1 个对外模型 · 标注当前启停状态）</label>
+        <div class="check-grid" id="nfModelsBox" style="grid-template-columns:1fr;"></div>
+      </div>
     </div>
     <div class="dialog-ft">
       <button type="button" class="btn btn-primary" onclick="confirmAddFeature()">确认注册</button>
@@ -707,8 +733,9 @@
         </select>
       </div>
       <div class="form-row" id="rpCostRmbRow">
-        <label for="rpCostRmb" id="rpCostLabel">核定上游真实成本（人民币，元）</label>
-        <input class="ctrl-input" type="number" step="0.0001" min="0" id="rpCostRmb" oninput="updateRpPreview();markModalDirty()" />
+        <label for="rpCostRmb" id="rpCostLabel">核定上游真实成本（人民币，元 · 默认留空，须按真实账单填写）</label>
+        <input class="ctrl-input" type="number" step="0.0001" min="0" id="rpCostRmb" placeholder="请输入财务核实后的真实成本（精确至 4 位小数）" oninput="updateRpPreview();markModalDirty()" />
+        <div class="field-err" id="rpCostErr"></div>
       </div>
       <div class="form-row" id="rpFreeReasonRow" style="display:none;">
         <label for="rpFreeReason">免单原因分类</label>
@@ -722,6 +749,7 @@
       <div class="form-row">
         <label for="rpNote">财务核对证据 / 凭证说明（必填 · 保留 5 年）</label>
         <input class="ctrl-input" id="rpNote" placeholder="例如：已核对通道商账单结算，单号 VTX-20261229-91" oninput="markModalDirty()" />
+        <div class="field-err" id="rpNoteErr"></div>
       </div>
       <label style="display:flex;align-items:flex-start;gap:8px;font-size:12px;color:#cf1322;background:#fff2f0;border:1px solid #ffccc7;padding:8px 10px;border-radius:4px;cursor:pointer;">
         <input type="checkbox" id="rpSecondCheck" style="margin-top:3px;" onchange="markModalDirty()" />
@@ -813,8 +841,10 @@
 <div class="toast" id="toastBox" role="status" aria-live="polite"></div>
 
 <script>
+const ADMIN_MODULES = ['导购私域工具', '基础文本辅助', '营销画布 2.0', '会员旅程 2.0', 'AI 定时任务', 'C 端会员 AI 穿搭', 'C 端会员 AI 问答'];
 const state = {
   page: 'models',
+  modelTab: 'routes',
   accountTab: 'wallets',
   tenantSearch: '', tenantPage: 1, tenantPageSize: 5,
   creditSearch: '', creditTypeFilter: 'ALL', creditPoolFilter: 'ALL', creditPage: 1, creditPageSize: 5,
@@ -1153,109 +1183,186 @@ function getTenantPoolSum(opId, poolType) {
 }
 function getWalletById(id) { return state.wallets.find(w => w.id === id); }
 
-// ================= 页面 1：模型切换平台 =================
+// ================= 页面 1：模型切换平台（含动态 AI 功能注册表子页） =================
 function renderModels(c) {
-  setBreadcrumb('模型切换', '操作中心 / AI 管理 / 模型切换', '停用模型时逐功能、逐运营中心精确计算受影响范围并逐功能校验替代模型白名单；回滚严格按原快照全部字段（含档位与 timeout_ms）及原生效范围恢复，禁止篡改范围。');
+  setBreadcrumb('模型切换', '操作中心 / AI 管理 / 模型切换', '管理对外逻辑模型与底层通道热切换，并维护动态 AI 功能注册表与模型白名单；停用模型或关闭全局功能前均做影响确认并记入 5 年审计。');
   c.innerHTML = `
-    <div class="view-block">
-      <div class="block-head">
-        <div class="block-title">对外模型与底层通道配置 <span class="block-sub">保存后即时生效；停用时自动按功能支持范围切换替代模型或暂停</span></div>
-        <button type="button" class="btn btn-primary" onclick="openAddModelModal()">新建对外模型</button>
+    <div class="view-block" style="padding-bottom:6px;">
+      <div class="crm-tabs" role="tablist" style="margin-bottom:0;border-bottom:none;">
+        <button type="button" role="tab" class="crm-tab ${state.modelTab==='routes'?'active':''}" onclick="state.modelTab='routes';renderPage()">对外模型与路由配置 (${state.logicalModels.length})</button>
+        <button type="button" role="tab" class="crm-tab ${state.modelTab==='features'?'active':''}" onclick="state.modelTab='features';renderPage()">动态 AI 功能注册表 (${state.featureRegistry.length})</button>
       </div>
-      <div class="notice-bar">
-        <span>说明：商家仅能看到「对外展示名称」与「消耗档位（低 / 中 / 高）」；正在进行中的任务仍按原模型完成，不会中断。</span>
+    </div>
+
+    ${state.modelTab === 'features' ? `
+      <div class="view-block">
+        <div class="block-head">
+          <div class="block-title">动态 AI 功能注册表 <span class="block-sub">维护所属业务板块、具体 AI 功能及允许使用的对外模型白名单；全局关闭前须确认影响</span></div>
+          <button type="button" class="btn btn-primary" onclick="openAddFeatureModal()">新增注册功能</button>
+        </div>
+        <div class="table-wrap">
+          <table class="crm-table">
+            <thead><tr><th>功能编码</th><th>所属业务板块</th><th>具体 AI 功能名称</th><th>触发端类型</th><th>计费方式</th><th>开放模型白名单</th><th>全局启用</th></tr></thead>
+            <tbody>
+              ${state.featureRegistry.length ? state.featureRegistry.map((f, idx) => `
+                <tr>
+                  <td style="font-family:monospace;font-size:12px;">${f.code}</td>
+                  <td><span class="tag tag-info">${f.module}</span></td><td><strong>${f.name}</strong></td>
+                  <td><span class="tag tag-gray">${f.trigger}</span></td><td>${f.billing}</td>
+                  <td>${f.allowedModelCodes.map(mc => {
+                    const mObj = state.logicalModels.find(x => x.code === mc);
+                    const disabledNote = mObj && !mObj.enabled ? ' (已停用)' : '';
+                    return `<span class="tag ${mObj && !mObj.enabled ? 'tag-err' : 'tag-gray'}" style="margin:1px;">${mc}${disabledNote}</span>`;
+                  }).join('')}</td>
+                  <td><label class="switch" aria-label="全局启停 ${f.name}"><input type="checkbox" ${f.status?'checked':''} onchange="handleFeatureSwitch(${idx}, this)" /><span class="slider"></span></label></td>
+                </tr>
+              `).join('') : `<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:24px;">暂无已注册 AI 功能，请点击右上角「新增注册功能」添加</td></tr>`}
+            </tbody>
+          </table>
+        </div>
       </div>
-      <div class="table-wrap">
-        <table class="crm-table">
-          <thead>
-            <tr>
-              <th>对外展示模型（客户可见）</th><th>适用业务板块</th><th>停用预设兼容替代</th>
-              <th>主 / 备物理模型（内部）</th><th class="num">加价倍率</th><th class="num">max_tokens / timeout</th>
-              <th style="width:82px;">状态</th><th style="width:84px;">操作</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${state.logicalModels.map((m, idx) => `
+    ` : `
+      <div class="view-block">
+        <div class="block-head">
+          <div class="block-title">对外模型与底层通道配置 <span class="block-sub">保存后即时生效；停用时自动按功能支持范围切换替代模型或暂停</span></div>
+          <button type="button" class="btn btn-primary" onclick="openAddModelModal()">新建对外模型</button>
+        </div>
+        <div class="notice-bar">
+          <span>说明：商家仅能看到「对外展示名称」与「消耗档位（低 / 中 / 高）」；正在进行中的任务仍按原模型完成，不会中断。</span>
+        </div>
+        <div class="table-wrap">
+          <table class="crm-table">
+            <thead>
               <tr>
-                <td>
-                  <div><strong>${m.name}</strong> <span class="tag ${tierTagClass(m.tierTag)}">消耗档位：${m.tierTag}</span></div>
-                  <div style="font-size:12px;color:var(--text-muted)">${m.code} · ${m.scope === 'canary' ? '<span style="color:var(--brand)">测试品牌灰度 (OP-1001)</span>' : '全网生效'}</div>
-                </td>
-                <td>${m.allowedModules.map(x => `<span class="tag tag-gray" style="margin:2px;">${x}</span>`).join('')}</td>
-                <td style="font-size:12px;">${m.fallbackLogical ? `<span class="tag tag-ok">${getModelName(m.fallbackLogical)}</span>` : '<span class="tag tag-err">无替代（停用将暂停功能）</span>'}</td>
-                <td>
-                  <div><strong>主：</strong>${m.primary}</div>
-                  <div style="font-size:12px;color:var(--text-sub);"><strong>备：</strong>${m.fallback}</div>
-                </td>
-                <td class="num"><strong style="color:var(--danger);">${m.markup.toFixed(1)}x</strong></td>
-                <td class="num"><div>${fmt(m.maxTokens)}</div><div style="font-size:11px;color:var(--text-muted);">${m.timeoutMs} ms</div></td>
-                <td><label class="switch" aria-label="启停 ${m.name}"><input type="checkbox" ${m.enabled?'checked':''} onchange="handleModelSwitch(${idx}, this)" /><span class="slider"></span></label></td>
-                <td><button type="button" class="link-btn" onclick="openRouteEdit('${m.code}')">热切换</button></td>
+                <th>对外展示模型（客户可见）</th><th>适用业务板块</th><th>停用预设兼容替代</th>
+                <th>主 / 备物理模型（内部）</th><th class="num">加价倍率</th><th class="num">max_tokens / timeout</th>
+                <th style="width:82px;">状态</th><th style="width:84px;">操作</th>
               </tr>
-            `).join('')}
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-    <div class="view-block">
-      <div class="block-head">
-        <div class="block-title">各运营中心功能模型绑定与停用处置实时状态 <span class="block-sub">停用对外模型后，此处实时更新各功能「自动切换」或「已暂停」状态</span></div>
-      </div>
-      <div class="table-wrap">
-        <table class="crm-table">
-          <thead><tr><th>运营中心</th><th>所属板块 / 具体功能</th><th>当前绑定对外模型</th><th>运行状态</th><th>处置说明</th></tr></thead>
-          <tbody>
-            ${state.tenantModelBindings.map(b => {
-              const f = state.featureRegistry.find(x => x.code === b.featureCode) || { module: '-', name: b.featureCode };
-              const statusTag = b.status === '正常' ? 'tag-ok' : b.status.includes('切') ? 'tag-info' : 'tag-err';
-              return `
+            </thead>
+            <tbody>
+              ${state.logicalModels.length ? state.logicalModels.map((m, idx) => `
                 <tr>
-                  <td><strong>${b.opName}</strong> <span style="font-size:12px;color:var(--text-muted)">(${b.opId})</span></td>
-                  <td><span class="tag tag-gray">${f.module}</span> ${f.name}</td>
-                  <td><strong>${getModelName(b.modelCode)}</strong></td>
-                  <td><span class="tag ${statusTag}">${b.status}</span></td>
-                  <td style="font-size:12px;color:var(--text-sub);">${b.note || '正常使用中'}</td>
+                  <td>
+                    <div><strong>${m.name}</strong> <span class="tag ${tierTagClass(m.tierTag)}">消耗档位：${m.tierTag}</span></div>
+                    <div style="font-size:12px;color:var(--text-muted)">${m.code} · ${m.scope === 'canary' ? '<span style="color:var(--brand)">测试品牌灰度 (OP-1001)</span>' : '全网生效'}</div>
+                  </td>
+                  <td>${m.allowedModules.map(x => `<span class="tag tag-gray" style="margin:2px;">${x}</span>`).join('')}</td>
+                  <td style="font-size:12px;">${m.fallbackLogical ? `<span class="tag tag-ok">${getModelName(m.fallbackLogical)}</span>` : '<span class="tag tag-err">无替代（停用将暂停功能）</span>'}</td>
+                  <td>
+                    <div><strong>主：</strong>${m.primary}</div>
+                    <div style="font-size:12px;color:var(--text-sub);"><strong>备：</strong>${m.fallback}</div>
+                  </td>
+                  <td class="num"><strong style="color:var(--danger);">${m.markup.toFixed(1)}x</strong></td>
+                  <td class="num"><div>${fmt(m.maxTokens)}</div><div style="font-size:11px;color:var(--text-muted);">${m.timeoutMs} ms</div></td>
+                  <td><label class="switch" aria-label="启停 ${m.name}"><input type="checkbox" ${m.enabled?'checked':''} onchange="handleModelSwitch(${idx}, this)" /><span class="slider"></span></label></td>
+                  <td><button type="button" class="link-btn" onclick="openRouteEdit('${m.code}')">热切换</button></td>
                 </tr>
-              `;
-            }).join('')}
-          </tbody>
-        </table>
+              `).join('') : `<tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:24px;">暂无对外逻辑模型，请点击右上角「新建对外模型」发布</td></tr>`}
+            </tbody>
+          </table>
+        </div>
       </div>
-    </div>
 
-    <div class="view-block">
-      <div class="block-head"><div class="block-title">模型配置变更记录 <span class="block-sub">保留 5 年 · 支持按原配置与原范围一键恢复</span></div></div>
-      <div class="table-wrap">
-        <table class="crm-table">
-          <thead><tr><th>记录编号</th><th>北京时间 / 操作人</th><th>对外模型</th><th>变更前配置</th><th>变更后配置</th><th>生效范围</th><th>变更原因</th><th style="width:94px;">操作</th></tr></thead>
-          <tbody>
-            ${state.routeAudits.map(a => {
-              const effScope = a.effectiveScope || a.beforeSnap.scope;
-              return `
-                <tr>
-                  <td style="font-family:monospace;font-size:12px;">${a.id}</td>
-                  <td><div>${a.time}</div><div style="font-size:12px;color:var(--text-muted)">${a.operator}</div></td>
-                  <td>${a.model}</td>
-                  <td style="font-size:12px;color:var(--text-muted)">
-                    档位:${a.beforeSnap.tierTag} ｜ 主:${a.beforeSnap.primary.split(' ')[0]} ｜ ${a.beforeSnap.markup.toFixed(1)}x<br/>
-                    备:${a.beforeSnap.fallback.split(' ')[0]} ｜ 替代:${getModelName(a.beforeSnap.fallbackLogical)} ｜ max=${a.beforeSnap.maxTokens} ｜ ${a.beforeSnap.timeoutMs}ms
-                  </td>
-                  <td style="font-size:12px;">
-                    <strong>档位:${a.afterSnap.tierTag} ｜ 主:${a.afterSnap.primary.split(' ')[0]} ｜ ${a.afterSnap.markup.toFixed(1)}x</strong><br/>
-                    备:${a.afterSnap.fallback.split(' ')[0]} ｜ 替代:${getModelName(a.afterSnap.fallbackLogical)} ｜ max=${a.afterSnap.maxTokens} ｜ ${a.afterSnap.timeoutMs}ms
-                  </td>
-                  <td><span class="tag tag-info">${effScope === 'canary' ? '测试品牌灰度 (OP-1001)' : '全网生效'}</span></td>
-                  <td>${a.reason}</td>
-                  <td><button type="button" class="link-btn danger" onclick="openRollbackModal('${a.id}')">恢复此版本</button></td>
-                </tr>
-              `;
-            }).join('')}
-          </tbody>
-        </table>
+      <div class="view-block">
+        <div class="block-head">
+          <div class="block-title">各运营中心功能模型绑定与停用处置实时状态 <span class="block-sub">停用对外模型或关闭全局功能后，此处实时更新各功能运行状态</span></div>
+        </div>
+        <div class="table-wrap">
+          <table class="crm-table">
+            <thead><tr><th>运营中心</th><th>所属板块 / 具体功能</th><th>当前绑定对外模型</th><th>运行状态</th><th>处置说明</th></tr></thead>
+            <tbody>
+              ${state.tenantModelBindings.length ? state.tenantModelBindings.map(b => {
+                const f = state.featureRegistry.find(x => x.code === b.featureCode) || { module: '-', name: b.featureCode };
+                const statusTag = b.status === '正常' ? 'tag-ok' : b.status.includes('切') ? 'tag-info' : 'tag-err';
+                return `
+                  <tr>
+                    <td><strong>${b.opName}</strong> <span style="font-size:12px;color:var(--text-muted)">(${b.opId})</span></td>
+                    <td><span class="tag tag-gray">${f.module}</span> ${f.name}</td>
+                    <td><strong>${getModelName(b.modelCode)}</strong></td>
+                    <td><span class="tag ${statusTag}">${b.status}</span></td>
+                    <td style="font-size:12px;color:var(--text-sub);">${b.note || '正常使用中'}</td>
+                  </tr>
+                `;
+              }).join('') : `<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:24px;">暂无运营中心功能模型绑定记录</td></tr>`}
+            </tbody>
+          </table>
+        </div>
       </div>
-    </div>
+
+      <div class="view-block">
+        <div class="block-head"><div class="block-title">模型配置变更记录 <span class="block-sub">保留 5 年 · 支持按原生效范围撤销指定变更</span></div></div>
+        <div class="table-wrap">
+          <table class="crm-table">
+            <thead><tr><th>记录编号</th><th>北京时间 / 操作人</th><th>对外模型</th><th>变更前配置</th><th>变更后配置</th><th>生效范围</th><th>变更原因</th><th style="width:108px;">操作</th></tr></thead>
+            <tbody>
+              ${state.routeAudits.length ? state.routeAudits.map(a => {
+                const effScope = a.effectiveScope || a.beforeSnap.scope;
+                return `
+                  <tr>
+                    <td style="font-family:monospace;font-size:12px;">${a.id}</td>
+                    <td><div>${a.time}</div><div style="font-size:12px;color:var(--text-muted)">${a.operator}</div></td>
+                    <td>${a.model}</td>
+                    <td style="font-size:12px;color:var(--text-muted)">
+                      档位:${a.beforeSnap.tierTag} ｜ 主:${a.beforeSnap.primary.split(' ')[0]} ｜ ${a.beforeSnap.markup.toFixed(1)}x<br/>
+                      备:${a.beforeSnap.fallback.split(' ')[0]} ｜ 替代:${getModelName(a.beforeSnap.fallbackLogical)} ｜ max=${a.beforeSnap.maxTokens} ｜ ${a.beforeSnap.timeoutMs}ms
+                    </td>
+                    <td style="font-size:12px;">
+                      <strong>档位:${a.afterSnap.tierTag} ｜ 主:${a.afterSnap.primary.split(' ')[0]} ｜ ${a.afterSnap.markup.toFixed(1)}x</strong><br/>
+                      备:${a.afterSnap.fallback.split(' ')[0]} ｜ 替代:${getModelName(a.afterSnap.fallbackLogical)} ｜ max=${a.afterSnap.maxTokens} ｜ ${a.afterSnap.timeoutMs}ms
+                    </td>
+                    <td><span class="tag tag-info">${effScope === 'canary' ? '测试品牌灰度 (OP-1001)' : '全网生效'}</span></td>
+                    <td>${a.reason}</td>
+                    <td><button type="button" class="link-btn danger" onclick="openRollbackModal('${a.id}')">撤销此条变更</button></td>
+                  </tr>
+                `;
+              }).join('') : `<tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:24px;">暂无模型配置变更记录</td></tr>`}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `}
   `;
+}
+
+function handleFeatureSwitch(idx, checkbox) {
+  const f = state.featureRegistry[idx];
+  if (!f) return;
+  const affectedBindings = state.tenantModelBindings.filter(b => b.featureCode === f.code);
+  const affectedOps = [...new Set(affectedBindings.map(b => b.opName))];
+  if (!checkbox.checked) {
+    checkbox.checked = true;
+    openDangerConfirm(
+      `确认全局停用 AI 功能 · ${f.name}`,
+      `<div><strong>目标功能：</strong>${f.module} / ${f.name}（<code>${f.code}</code>）</div>
+       <div style="margin-top:6px;"><strong>受影响品牌与绑定：</strong>共 <strong>${affectedOps.length}</strong> 家运营中心、<strong>${affectedBindings.length}</strong> 条生效配置${affectedOps.length ? `（${affectedOps.join('、')}）` : ''}；关闭后全网商家端将暂停该功能新调用。</div>
+       <div style="margin-top:6px;"><strong>在途任务处置：</strong>所有已发起的进行中任务继续正常完成结算，不中断、不丢账。</div>
+       <div style="margin-top:6px;"><strong>恢复方式：</strong>重新打开全局开关后，各运营中心原配置自动恢复可用。</div>`,
+      '确认全局停用',
+      () => {
+        f.status = false;
+        affectedBindings.forEach(b => { b.status = '全局功能已关闭'; b.note = `${nowBJ()} 平台已全局停用功能【${f.name}】`; });
+        state.globalAudits.unshift({
+          id: 'GA-' + Date.now().toString().slice(-8), time: nowBJ(), date: todayBJ(), operator: 'admin (平台超管)',
+          target: `${f.code} (${f.name})`, action: '全局停用注册功能', scope: `影响 ${affectedOps.length} 家品牌 / ${affectedBindings.length} 项配置`,
+          reason: 'Admin 全局功能开关确认关闭', ref: f.code,
+          beforeJson: { featureCode: f.code, enabled: true }, afterJson: { featureCode: f.code, enabled: false }
+        });
+        renderPage();
+        showToast(`已全局停用【${f.name}】（影响 ${affectedOps.length} 家品牌，已记入审计）`);
+      }
+    );
+  } else {
+    f.status = true;
+    affectedBindings.forEach(b => { if (b.status === '全局功能已关闭') { b.status = '正常'; b.note = `${nowBJ()} 平台已恢复全局启用【${f.name}】`; } });
+    state.globalAudits.unshift({
+      id: 'GA-' + Date.now().toString().slice(-8), time: nowBJ(), date: todayBJ(), operator: 'admin (平台超管)',
+      target: `${f.code} (${f.name})`, action: '全局恢复启用注册功能', scope: '恢复全网商家原配置',
+      reason: 'Admin 手动恢复启用', ref: f.code,
+      beforeJson: { featureCode: f.code, enabled: false }, afterJson: { featureCode: f.code, enabled: true }
+    });
+    renderPage();
+    showToast(`已恢复全局启用【${f.name}】，各运营中心原配置已恢复`);
+  }
 }
 
 function populateFallbackLogicalSelect(selectId, excludeCode, selectedVal) {
@@ -1272,7 +1379,6 @@ function handleModelSwitch(idx, checkbox) {
   if (!checkbox.checked) {
     checkbox.checked = true;
     const alt = m.fallbackLogical ? state.logicalModels.find(x => x.code === m.fallbackLogical && x.enabled) : null;
-    // 精确计算实际选用该模型的绑定（不再用全网开通数替代）
     const actualBindings = state.tenantModelBindings.filter(b => b.modelCode === m.code);
     const affectedOpNames = [...new Set(actualBindings.map(b => b.opName))];
     const switchBindings = [];
@@ -1299,7 +1405,6 @@ function handleModelSwitch(idx, checkbox) {
       () => {
         const beforeSnap = { ...m };
         m.enabled = false;
-        // 真实落盘受影响功能的切换或暂停状态（解决终审重要 #6 & L11 & I5）
         switchBindings.forEach(({ b }) => {
           b.modelCode = alt.code;
           b.status = '已自动切替代';
@@ -1339,7 +1444,9 @@ function openAddModelModal() {
   document.getElementById('nmName').value = '';
   document.getElementById('nmCode').value = '';
   document.getElementById('nmTag').value = '中';
-  document.getElementById('nmModules').value = '导购私域工具, C 端会员 AI 穿搭';
+  document.getElementById('nmModulesBox').innerHTML = ADMIN_MODULES.map((mod, i) => `
+    <label><input type="checkbox" name="nmModChk" value="${mod}" ${i === 0 ? 'checked' : ''} onchange="markModalDirty()" /> <span>${mod}</span></label>
+  `).join('');
   document.getElementById('nmMarkup').value = '1.5';
   document.getElementById('nmMaxTokens').value = '4096';
   document.getElementById('nmTimeoutMs').value = '30000';
@@ -1352,16 +1459,17 @@ function confirmAddModel() {
   const code = document.getElementById('nmCode').value.trim();
   const tierTag = document.getElementById('nmTag').value;
   const fallbackLogical = document.getElementById('nmFallbackLogical').value;
-  const mods = document.getElementById('nmModules').value.split(/[,，]/).map(s => s.trim()).filter(Boolean);
+  const mods = [...document.querySelectorAll('input[name="nmModChk"]:checked')].map(el => el.value);
   const primary = document.getElementById('nmPrimary').value;
   const fallback = document.getElementById('nmFallback').value;
   const markup = parseFloat(document.getElementById('nmMarkup').value) || 1.5;
   const maxTokens = parseInt(document.getElementById('nmMaxTokens').value, 10) || 4096;
   const timeoutMs = parseInt(document.getElementById('nmTimeoutMs').value, 10) || 30000;
   if (!name || !code) { showToast('请填写对外展示名称与唯一逻辑编码'); return; }
+  if (!mods.length) { showToast('请至少勾选 1 个适用业务板块'); return; }
   if (state.logicalModels.some(x => x.code === code)) { showToast(`编码 ${code} 已存在`); return; }
   state.logicalModels.push({
-    code, name, tierTag, allowedModules: mods.length ? mods : ['导购私域工具'],
+    code, name, tierTag, allowedModules: mods,
     fallbackLogical, primary, fallback, markup, maxTokens, timeoutMs, scope: 'all', enabled: true
   });
   const snap = { tierTag, primary, fallback, fallbackLogical, markup, maxTokens, timeoutMs, scope: 'all', effectiveScope: 'all' };
@@ -1500,7 +1608,6 @@ function renderAccounts(c) {
       <div class="crm-tabs" role="tablist">
         <button type="button" role="tab" class="crm-tab ${state.accountTab==='wallets'?'active':''}" onclick="state.accountTab='wallets';renderPage()">运营中心三池总览与加点</button>
         <button type="button" role="tab" class="crm-tab ${state.accountTab==='credits'?'active':''}" onclick="state.accountTab='credits';renderPage()">资金调整与加点台账 (${state.manualCredits.length})</button>
-        <button type="button" role="tab" class="crm-tab ${state.accountTab==='features'?'active':''}" onclick="state.accountTab='features';renderPage()">动态 AI 功能注册表</button>
         <button type="button" role="tab" class="crm-tab ${state.accountTab==='audits'?'active':''}" onclick="state.accountTab='audits';renderPage()">全局高危操作审计 (${state.globalAudits.length})</button>
       </div>
 
@@ -1580,7 +1687,7 @@ function renderAccounts(c) {
                   <td class="num"><strong style="color:${mc.pts<0?'var(--danger)':'var(--success)'}">${mc.pts>0?'+':''}${fmt(mc.pts)}</strong></td>
                   <td class="num">${fmt(mc.balBefore)}</td>
                   <td class="num"><strong>${fmt(mc.balAfter)}</strong></td>
-                  <td class="num">¥${fmt(mc.rmb)}</td>
+                  <td class="num">¥${Number(mc.rmb || 0).toFixed(2)}</td>
                   <td>
                     ${mc.contractRef && mc.contractRef !== '—' ? `<span class="tag tag-ok">合同:${mc.contractRef}</span> ` : ''}
                     ${mc.related && mc.related !== '—' ? `<span class="tag tag-gray">关联:${mc.related}</span> ` : ''}
@@ -1591,27 +1698,6 @@ function renderAccounts(c) {
             </tbody>
           </table>
           ${renderPager(filteredCredits.length, state.creditPage, state.creditPageSize, 'creditPage', 'creditPageSize')}
-        </div>
-      ` : state.accountTab === 'features' ? `
-        <div class="toolbar">
-          <span style="font-size:13px;color:var(--text-sub);">动态功能注册表：维护所属板块、具体功能及允许使用的对外模型白名单（用于停用模型逐功能校验）。</span>
-          <div class="toolbar-right"><button type="button" class="btn btn-primary" onclick="openAddFeatureModal()">新增注册功能</button></div>
-        </div>
-        <div class="table-wrap">
-          <table class="crm-table">
-            <thead><tr><th>功能编码</th><th>所属业务板块</th><th>具体 AI 功能名称</th><th>触发端类型</th><th>计费方式</th><th>模型白名单</th><th>全局启用</th></tr></thead>
-            <tbody>
-              ${state.featureRegistry.map((f, idx) => `
-                <tr>
-                  <td style="font-family:monospace;font-size:12px;">${f.code}</td>
-                  <td><span class="tag tag-info">${f.module}</span></td><td><strong>${f.name}</strong></td>
-                  <td><span class="tag tag-gray">${f.trigger}</span></td><td>${f.billing}</td>
-                  <td>${f.allowedModelCodes.map(mc => `<span class="tag tag-gray" style="margin:1px;">${mc}</span>`).join('')}</td>
-                  <td><label class="switch" aria-label="启用 ${f.name}"><input type="checkbox" ${f.status?'checked':''} onchange="state.featureRegistry[${idx}].status=this.checked;showToast('已更新该功能全局启用状态')" /><span class="slider"></span></label></td>
-                </tr>
-              `).join('')}
-            </tbody>
-          </table>
         </div>
       ` : `
         <div class="toolbar">
@@ -1633,7 +1719,7 @@ function renderAccounts(c) {
                   <td>${a.time}</td><td>${a.operator}</td><td><strong>${a.target}</strong></td>
                   <td><span class="tag tag-warn">${a.action}</span></td><td>${a.scope}</td>
                   <td>${a.reason} <span class="tag tag-gray">${a.ref}</span></td>
-                  <td><button type="button" class="link-btn" onclick="openAuditSnapModal('${a.id}')">查看详情</button></td>
+                  <td><button type="button" class="link-btn" onclick="openAuditSnapModal('${a.id}')">查看变更对比</button></td>
                 </tr>
               `).join('') : `<tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:24px;">该时间范围内无匹配的审计记录</td></tr>`}
             </tbody>
@@ -1645,25 +1731,67 @@ function renderAccounts(c) {
   `;
 }
 
+const AUDIT_FIELD_LABELS = {
+  walletId: '目标钱包 ID', balance: '钱包余额（点）', pointsDelta: '本次点数变动', paidRmb: '实付金额（元）',
+  contractRef: '合同/审批单号', related: '关联原单号', aiOpen: 'AI 商业化总开关',
+  featureCode: '功能编码', enabled: '全局启用状态', tierTag: '对外消耗档位',
+  primary: '主底层物理模型', fallback: '容灾备物理模型', fallbackLogical: '兼容替代逻辑模型',
+  markup: '加价倍率', maxTokens: 'max_tokens', timeoutMs: '超时 (ms)', scope: '生效范围',
+  effectiveScope: '实际生效范围', taskId: '任务编号', costStatus: '成本核算状态',
+  preholdPts: '暂显预估点数', finalPts: '核定结算点数', diff: '退补差额（点）',
+  walletBalance: '原钱包余额（点）', orderNo: '关联充值单号', switchedFeatures: '自动切换替代的功能',
+  pausedFeatures: '暂停待重选的功能'
+};
+function formatAuditVal(v) {
+  if (v === undefined || v === null || v === '') return '—';
+  if (typeof v === 'boolean') return v ? '开启 / 是' : '关闭 / 否';
+  if (Array.isArray(v)) return v.length ? v.join('；') : '无';
+  if (typeof v === 'number') return Number.isInteger(v) ? fmt(v) : String(v);
+  return String(v);
+}
+
 function openAuditSnapModal(auditId) {
   const a = state.globalAudits.find(x => x.id === auditId);
   if (!a) return;
+  const beforeObj = a.beforeJson || {};
+  const afterObj = a.afterJson || {};
+  const allKeys = [...new Set([...Object.keys(beforeObj), ...Object.keys(afterObj)])];
+  const diffRows = allKeys.map(k => {
+    const bv = formatAuditVal(beforeObj[k]);
+    const av = formatAuditVal(afterObj[k]);
+    const changed = bv !== av;
+    return `
+      <tr class="${changed ? 'diff-changed' : ''}">
+        <td><strong>${AUDIT_FIELD_LABELS[k] || k}</strong></td>
+        <td style="color:var(--text-muted);">${bv}</td>
+        <td><strong>${av}</strong>${changed ? ' <span class="tag tag-warn" style="margin-left:4px;">变更</span>' : ''}</td>
+      </tr>
+    `;
+  }).join('');
   document.getElementById('auditSnapBody').innerHTML = `
     <div class="diff-box">
       <div>审计编号：<code>${a.id}</code> ｜ 北京时间：<strong>${a.time}</strong> ｜ 操作人：<strong>${a.operator}</strong></div>
       <div>操作对象：<strong>${a.target}</strong> ｜ 动作：<strong>${a.action}</strong> ｜ 范围：${a.scope}</div>
       <div>原因与关联单号：${a.reason}（<code>${a.ref}</code>）</div>
     </div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
-      <div>
-        <div style="font-weight:600;margin-bottom:6px;font-size:13px;">变更前配置</div>
-        <pre class="json-pre">${JSON.stringify(a.beforeJson || {}, null, 2)}</pre>
+    <div style="font-weight:600;margin-bottom:6px;font-size:13px;">变更字段对比</div>
+    <table class="diff-table">
+      <thead><tr><th style="width:170px;">字段</th><th>变更前</th><th>变更后</th></tr></thead>
+      <tbody>${diffRows || '<tr><td colspan="3" style="text-align:center;color:var(--text-muted);">无结构化字段变更</td></tr>'}</tbody>
+    </table>
+    <details style="margin-top:12px;">
+      <summary style="cursor:pointer;font-size:12px;color:var(--text-sub);user-select:none;">查看原始审计快照（JSON）</summary>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px;">
+        <div>
+          <div style="font-weight:600;margin-bottom:4px;font-size:12px;">变更前 JSON</div>
+          <pre class="json-pre">${JSON.stringify(beforeObj, null, 2)}</pre>
+        </div>
+        <div>
+          <div style="font-weight:600;margin-bottom:4px;font-size:12px;">变更后 JSON</div>
+          <pre class="json-pre">${JSON.stringify(afterObj, null, 2)}</pre>
+        </div>
       </div>
-      <div>
-        <div style="font-weight:600;margin-bottom:6px;font-size:13px;">变更后配置</div>
-        <pre class="json-pre">${JSON.stringify(a.afterJson || {}, null, 2)}</pre>
-      </div>
-    </div>
+    </details>
   `;
   openModal('auditSnapModal');
 }
@@ -1692,18 +1820,26 @@ function handleTenantGateSwitch(opId, checkbox) {
   }
 }
 
-// 唯一目标钱包选择与同钱包原单联动（解决阻塞 4 + 新拍板 #3 A）
+// 唯一目标钱包选择与同钱包原单联动（必-8：点数与实付默认留空、冲正/作废显示可退上限并提供“填入全部”按钮）
+let currentMcMaxPts = null;
+
+function clearMcErrors() {
+  const e1 = document.getElementById('mcPtsErr'); if (e1) e1.textContent = '';
+  const e2 = document.getElementById('mcRmbErr'); if (e2) e2.textContent = '';
+}
+
 function openManualCredit(opId) {
   const t = state.tenants.find(x => x.id === opId);
   document.getElementById('mcOpId').value = opId;
   document.getElementById('mcOpName').textContent = `${t.company} (${t.id})`;
   document.getElementById('mcPool').value = 'brand';
   document.getElementById('mcType').value = '直接给运营中心加点';
-  document.getElementById('mcRmb').value = 0;
-  document.getElementById('mcPts').value = 5000;
+  document.getElementById('mcRmb').value = '';
+  document.getElementById('mcPts').value = '';
   document.getElementById('mcContractRef').value = '';
   document.getElementById('mcRef').value = '';
   document.getElementById('mcPassword').value = '';
+  clearMcErrors();
   const ws = document.getElementById('mcWalletSearch'); if (ws) ws.value = '';
   onMcPoolChange();
   openModal('manualCreditModal');
@@ -1727,6 +1863,8 @@ function onMcPoolChange() {
 }
 
 function onMcWalletOrTypeChange() {
+  clearMcErrors();
+  currentMcMaxPts = null;
   const walletId = document.getElementById('mcTargetWallet').value;
   const w = getWalletById(walletId);
   const type = document.getElementById('mcType').value;
@@ -1741,18 +1879,22 @@ function onMcWalletOrTypeChange() {
 
   const rmbEl = document.getElementById('mcRmb');
   const ptsEl = document.getElementById('mcPts');
-  // 对公纯点数采购分别录入审批点数与实付金额，绝不强制×100
+  const fillBtn = document.getElementById('mcFillMaxBtn');
+  const maxHint = document.getElementById('mcMaxHint');
   rmbEl.disabled = !isPaid;
   rmbEl.style.background = isPaid ? '#fff' : '#f5f5f5';
-  if (!isPaid) rmbEl.value = 0;
+  if (!isPaid) rmbEl.value = '';
   ptsEl.readOnly = false;
   ptsEl.style.background = '#fff';
+  ptsEl.value = '';
+  fillBtn.style.display = 'none';
+  maxHint.textContent = '';
 
   document.getElementById('mcPtsLabel').textContent = isVoid
-    ? '作废扣回点数（须 ≤ 原入账单剩余可作废点数）'
-    : isRefund ? '本次冲正退点（须 ≤ 原账单剩余可退点数）'
-    : isPaid ? '审批确认采购点数（人工录入，不写死元×100）'
-    : '增加点数（正整数）';
+    ? '作废扣回点数（手动录入，须 ≤ 原单剩余可作废点数）'
+    : isRefund ? '本次冲正退点（手动录入，须 ≤ 原账单剩余可退点数）'
+    : isPaid ? '审批确认采购点数（分别录入点数与实付金额，不自动换算）'
+    : '增加点数（正整数 · 默认留空，须手动核对填写）';
 
   let canSubmit = !!w;
   if (isRefund) {
@@ -1805,44 +1947,109 @@ function findVoidableSource(walletId, key) {
 
 function onMcRelatedBillChange() {
   const b = state.refundableBills.find(x => x.billNo === document.getElementById('mcRelatedBill').value);
-  if (b) document.getElementById('mcPts').value = Math.max(1, b.netPts - b.refundedPts);
+  const fillBtn = document.getElementById('mcFillMaxBtn');
+  const maxHint = document.getElementById('mcMaxHint');
+  if (b) {
+    currentMcMaxPts = Math.max(0, b.netPts - b.refundedPts);
+    maxHint.innerHTML = `原账单 <code>${b.billNo}</code> 最多可退 <strong>${fmt(currentMcMaxPts)} 点</strong>（请手动录入，或点击右侧「填入全部」）`;
+    fillBtn.style.display = currentMcMaxPts > 0 ? 'inline-flex' : 'none';
+  } else {
+    currentMcMaxPts = null;
+    maxHint.textContent = '';
+    fillBtn.style.display = 'none';
+  }
+  document.getElementById('mcPts').value = '';
   updateMcBalancePreview();
 }
+
 function onMcRelatedRecordChange() {
   const walletId = document.getElementById('mcTargetWallet').value;
   const src = findVoidableSource(walletId, document.getElementById('mcRelatedRecord').value);
-  if (src) document.getElementById('mcPts').value = Math.max(1, src.origPts - (src.obj.voidedPts || 0));
+  const fillBtn = document.getElementById('mcFillMaxBtn');
+  const maxHint = document.getElementById('mcMaxHint');
+  if (src) {
+    currentMcMaxPts = Math.max(0, src.origPts - (src.obj.voidedPts || 0));
+    maxHint.innerHTML = `原单 <code>${src.refNo}</code> 最多可作废 <strong>${fmt(currentMcMaxPts)} 点</strong>（请手动录入，或点击右侧「填入全部」）`;
+    fillBtn.style.display = currentMcMaxPts > 0 ? 'inline-flex' : 'none';
+  } else {
+    currentMcMaxPts = null;
+    maxHint.textContent = '';
+    fillBtn.style.display = 'none';
+  }
+  document.getElementById('mcPts').value = '';
   updateMcBalancePreview();
 }
+
+function fillAllMcPts() {
+  if (currentMcMaxPts && currentMcMaxPts > 0) {
+    document.getElementById('mcPts').value = currentMcMaxPts;
+    clearMcErrors();
+    markModalDirty();
+    updateMcBalancePreview();
+  }
+}
+
 function updateMcBalancePreview() {
+  clearMcErrors();
   const w = getWalletById(document.getElementById('mcTargetWallet').value);
   const box = document.getElementById('mcBalPreview');
   if (!w) { box.innerHTML = `<span style="color:var(--danger);">请先选择有效的唯一目标钱包</span>`; return; }
   const type = document.getElementById('mcType').value;
-  const rawPts = Math.max(0, parseInt(document.getElementById('mcPts').value, 10) || 0);
+  const rawStr = document.getElementById('mcPts').value.trim();
+  const rawPts = parseInt(rawStr, 10);
+  const hasValidPts = rawStr !== '' && Number.isInteger(rawPts) && rawPts > 0;
+  let refSummary = '无关联原单';
+  if (type === '系统故障冲正退点') refSummary = `关联原账单：${document.getElementById('mcRelatedBill').value || '未选择'}`;
+  else if (type === '错充/误赠反向作废') refSummary = `关联原入账单：${document.getElementById('mcRelatedRecord').value || '未选择'}`;
+  else if (type === '对公纯点数采购') {
+    const rmbStr = document.getElementById('mcRmb').value.trim();
+    refSummary = `实付金额：${rmbStr ? '¥' + (parseFloat(rmbStr) || 0).toFixed(2) : '待填写'}`;
+  }
+  if (!hasValidPts) {
+    box.innerHTML = `
+      <div><strong>执行前核对摘要：</strong>目标钱包 <strong>${w.name}</strong>（<code>${w.id}</code>）｜ 操作类型：<strong>${type}</strong> ｜ ${refSummary}</div>
+      <div style="margin-top:4px;color:var(--text-muted);">操作前余额：<strong>${fmt(w.balance)} 点</strong> ｜ 请输入精确正整数点数以预览变动后余额</div>
+    `;
+    return;
+  }
   const delta = type === '错充/误赠反向作废' ? -rawPts : rawPts;
   const after = w.balance + delta;
+  if (currentMcMaxPts !== null && rawPts > currentMcMaxPts) {
+    document.getElementById('mcPtsErr').textContent = `超出上限：最多允许 ${fmt(currentMcMaxPts)} 点`;
+  }
   box.innerHTML = `
-    <div>锁定唯一目标钱包：<strong>${w.name}</strong>（<code>${w.id}</code>） ｜ 操作前余额：<strong>${fmt(w.balance)} 点</strong></div>
-    <div>本次变动：<strong style="color:${delta<0?'var(--danger)':'var(--success)'}">${delta>=0?'+':''}${fmt(delta)} 点</strong> → 操作后预计余额：<strong style="color:${after<0?'var(--danger)':'var(--brand)'}">${fmt(after)} 点</strong>${after<0?'（允许形成待补扣负余额）':''}</div>
+    <div><strong>执行前核对摘要：</strong>目标钱包 <strong>${w.name}</strong>（<code>${w.id}</code>）｜ 操作类型：<strong>${type}</strong> ｜ ${refSummary}</div>
+    <div style="margin-top:4px;">操作前余额：<strong>${fmt(w.balance)} 点</strong> ｜ 本次精确变动：<strong style="color:${delta<0?'var(--danger)':'var(--success)'}">${delta>=0?'+':''}${fmt(delta)} 点</strong> → 预计操作后余额：<strong style="color:${after<0?'var(--danger)':'var(--brand)'}">${fmt(after)} 点</strong>${after<0?'（允许形成待补扣负余额）':''}</div>
   `;
 }
 
 function confirmManualCredit() {
+  clearMcErrors();
   const opId = document.getElementById('mcOpId').value;
   const walletId = document.getElementById('mcTargetWallet').value;
   const w = getWalletById(walletId);
   if (!w) { showToast('未选择有效的唯一目标钱包'); return; }
   const type = document.getElementById('mcType').value;
-  const rmb = type === '对公纯点数采购' ? (parseFloat(document.getElementById('mcRmb').value) || 0) : 0;
-  const rawPts = parseInt(document.getElementById('mcPts').value, 10) || 0;
+  const rmbStr = document.getElementById('mcRmb').value.trim();
+  const rmb = type === '对公纯点数采购' ? (parseFloat(rmbStr) || 0) : 0;
+  const rawStr = document.getElementById('mcPts').value.trim();
+  const rawPts = parseInt(rawStr, 10) || 0;
   const contractRef = type === '对公纯点数采购' ? document.getElementById('mcContractRef').value.trim() : '—';
   const ref = document.getElementById('mcRef').value.trim();
   const pwd = document.getElementById('mcPassword').value.trim();
 
-  if (rawPts <= 0) { showToast('请输入大于 0 的整数点数'); return; }
-  if (type === '对公纯点数采购' && (rmb <= 0 || !contractRef)) { showToast('对公纯点数采购须同时填写实付金额与合同/审批单凭证号'); return; }
-  if (!ref) { showToast('请填写原因说明与财务回单凭证'); return; }
+  let hasErr = false;
+  if (!rawStr || rawPts <= 0 || String(rawPts) !== rawStr) {
+    document.getElementById('mcPtsErr').textContent = '请输入大于 0 的精确正整数点数';
+    hasErr = true;
+  }
+  if (type === '对公纯点数采购' && (!rmbStr || rmb <= 0)) {
+    document.getElementById('mcRmbErr').textContent = '对公采购须填写大于 0 的实付金额（元）';
+    hasErr = true;
+  }
+  if (hasErr) { showToast('请先修正表单中的红字提示项'); return; }
+  if (type === '对公纯点数采购' && !contractRef) { showToast('对公纯点数采购须填写合同 / 采购审批单号'); return; }
+  if (!ref) { showToast('请填写操作原因 / 财务收款回单凭证'); return; }
   if (!pwd) { showToast('执行前必须输入管理员确认密码'); return; }
 
   let related = '—';
@@ -1851,7 +2058,10 @@ function confirmManualCredit() {
     const b = state.refundableBills.find(x => x.billNo === billNo && x.walletId === walletId);
     if (!b) { showToast('必须选择归属同一目标钱包的原任务账单'); return; }
     const rem = b.netPts - b.refundedPts;
-    if (rawPts > rem) { showToast(`超额拦截：原账单 ${billNo} 剩余可退上限为 ${rem} 点`); return; }
+    if (rawPts > rem) {
+      document.getElementById('mcPtsErr').textContent = `超额拦截：原账单 ${billNo} 剩余可退上限为 ${fmt(rem)} 点`;
+      return;
+    }
     b.refundedPts += rawPts;
     related = billNo;
   } else if (type === '错充/误赠反向作废') {
@@ -1859,7 +2069,10 @@ function confirmManualCredit() {
     const src = findVoidableSource(walletId, key);
     if (!src) { showToast('该唯一目标钱包无可作废的线上充值单或人工正向入账单，禁止提交'); return; }
     const rem = src.origPts - (src.obj.voidedPts || 0);
-    if (rawPts > rem) { showToast(`超额拦截：原单 ${src.refNo} 剩余可作废上限为 ${fmt(rem)} 点`); return; }
+    if (rawPts > rem) {
+      document.getElementById('mcPtsErr').textContent = `超额拦截：原单 ${src.refNo} 剩余可作废上限为 ${fmt(rem)} 点`;
+      return;
+    }
     src.obj.voidedPts = (src.obj.voidedPts || 0) + rawPts;
     related = `${src.kind === 'ONLINE_RECHARGE' ? '[线上]' : '[人工]'}${src.refNo}`;
   }
@@ -1886,7 +2099,16 @@ function confirmManualCredit() {
 function openAddFeatureModal() {
   document.getElementById('nfCode').value = '';
   document.getElementById('nfName').value = '';
-  document.getElementById('nfModels').value = 'model_a_fast, model_b_std';
+  const box = document.getElementById('nfModelsBox');
+  if (!state.logicalModels.length) {
+    box.innerHTML = `<div style="font-size:12px;color:var(--danger);">当前尚未发布任何对外模型，请先在「对外模型与路由配置」中新建对外模型。</div>`;
+  } else {
+    box.innerHTML = state.logicalModels.map((m, i) => `
+      <label><input type="checkbox" name="nfModelChk" value="${m.code}" ${i < 2 && m.enabled ? 'checked' : ''} onchange="markModalDirty()" />
+        <span>${m.name}（<code>${m.code}</code> · ${m.enabled ? '<span style="color:var(--success)">启用</span>' : '<span style="color:var(--danger)">已停用</span>'}）</span>
+      </label>
+    `).join('');
+  }
   openModal('addFeatureModal');
 }
 function confirmAddFeature() {
@@ -1895,14 +2117,17 @@ function confirmAddFeature() {
   const name = document.getElementById('nfName').value.trim();
   const trigger = document.getElementById('nfTrigger').value;
   const billing = document.getElementById('nfBilling').value;
-  const allowedModelCodes = document.getElementById('nfModels').value.split(/[,，]/).map(s => s.trim()).filter(Boolean);
+  const allowedModelCodes = [...document.querySelectorAll('input[name="nfModelChk"]:checked')].map(el => el.value);
   if (!code || !name) { showToast('请填写功能编码与功能名称'); return; }
+  if (!allowedModelCodes.length) { showToast('请至少勾选 1 个允许使用的对外模型'); return; }
   if (state.featureRegistry.some(f => f.code === code)) { showToast(`功能编码 ${code} 已存在`); return; }
-  state.featureRegistry.push({ code, module, name, trigger, billing, allowedModelCodes: allowedModelCodes.length ? allowedModelCodes : ['model_a_fast'], status: true });
+  state.featureRegistry.push({ code, module, name, trigger, billing, allowedModelCodes, status: true });
   closeModal('addFeatureModal'); renderPage(); showToast(`已注册新功能【${module} · ${name}】`);
 }
 
 // ================= 页面 3：充值套餐 =================
+const POOL_LABELS = { brand: '品牌共享账户', shop: '门店自购账户', personal: '个人自购账户' };
+
 function renderPoolTierSection(poolKey, title, sub) {
   const list = state.tiers[poolKey];
   return `
@@ -1918,8 +2143,8 @@ function renderPoolTierSection(poolKey, title, sub) {
               <div>
                 <div style="font-size:13px;font-weight:600;margin-bottom:4px;">${t.name} ${t.bonusPts > 0 ? `<span class="tier-bonus">送 ${fmtCompactHtml(t.bonusPts, ' 点')}</span>` : ''}</div>
                 <div class="tier-price-row">
-                  <span class="tier-sale">¥${t.saleRmb}</span>
-                  ${t.origRmb > t.saleRmb ? `<span class="tier-orig">原价 ¥${t.origRmb}</span>` : ''}
+                  <span class="tier-sale">¥${Number(t.saleRmb).toFixed(2)}</span>
+                  ${t.origRmb > t.saleRmb ? `<span class="tier-orig">原价 ¥${Number(t.origRmb).toFixed(2)}</span>` : ''}
                 </div>
               </div>
               <label class="switch" aria-label="上下架 ${t.name}"><input type="checkbox" ${t.enabled?'checked':''} onchange="toggleTier('${poolKey}',${i},this)" /><span class="slider"></span></label>
@@ -1929,9 +2154,10 @@ function renderPoolTierSection(poolKey, title, sub) {
               <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">正常在用无有效期 · 不退现金 · 到账点数以下单套餐为准</div>
             </div>
             <div class="tier-foot">
-              <div style="display:flex;gap:4px;">
-                <button type="button" class="btn btn-default btn-xs" ${i===0?'disabled':''} onclick="moveTier('${poolKey}',${i},-1)" title="前移">↑</button>
-                <button type="button" class="btn btn-default btn-xs" ${i===list.length-1?'disabled':''} onclick="moveTier('${poolKey}',${i},1)" title="后移">↓</button>
+              <div style="display:flex;gap:4px;align-items:center;">
+                <span style="font-size:11px;color:var(--text-muted);">展示顺序：</span>
+                <button type="button" class="btn btn-default btn-xs" ${i===0?'disabled':''} onclick="moveTier('${poolKey}',${i},-1)" title="前移展示顺序" aria-label="前移 ${t.name}">↑</button>
+                <button type="button" class="btn btn-default btn-xs" ${i===list.length-1?'disabled':''} onclick="moveTier('${poolKey}',${i},1)" title="后移展示顺序" aria-label="后移 ${t.name}">↓</button>
               </div>
               <div>
                 <button type="button" class="link-btn" style="font-size:12px;" onclick="openTierModal('${poolKey}','${t.id}')">编辑</button>
@@ -1952,20 +2178,23 @@ function renderTiers(c) {
       <span>说明：消费基准口径为 1 元 = 100 点（1 点 = 1 分钱，单次有效收费最低 1 点）；线上充值到账点数以下单时的套餐内容为准，每类账户至少保留 1 个上架中的套餐。</span>
     </div>
     ${renderPoolTierSection('brand', '品牌共享账户 · 固定充值套餐（WEB 后台微信/支付宝扫码）', '运营中心大额共享充值（≥10,000 点自动紧凑显示为 w，悬停可查精确值）')}
-    ${renderPoolTierSection('shop', '门店自购账户 · 固定充值套餐（WEB 门店端 & i店务微信支付）', '门店独立采购')}
-    ${renderPoolTierSection('personal', '个人自购账户 · 固定充值套餐（i店务个人中心微信支付）', '员工小额自购（示例：充 1,000 送 100，原价 ¥10 现价 ¥8.8）')}
+    ${renderPoolTierSection('shop', '门店自购账户 · 固定充值套餐（WEB 后台微信/支付宝扫码 · i店务微信支付）', '门店独立采购（WEB 门店端与 i店务双端同步展示）')}
+    ${renderPoolTierSection('personal', '个人自购账户 · 固定充值套餐（i店务个人中心微信支付）', '员工小额自购（示例：充 1,000 送 100，原价 ¥10.00 现价 ¥8.80）')}
   `;
 }
 
 function moveTier(pool, idx, dir) {
   const list = state.tiers[pool]; const target = idx + dir;
   if (target < 0 || target >= list.length) return;
-  [list[idx], list[target]] = [list[target], list[idx]]; renderPage(); showToast('已调整套餐展示排序');
+  [list[idx], list[target]] = [list[target], list[idx]]; renderPage();
+  showToast(`已调整【${POOL_LABELS[pool]}】套餐展示顺序`);
 }
 function toggleTier(pool, idx, checkbox) {
   const list = state.tiers[pool];
   if (!checkbox.checked && list.filter(x => x.enabled).length <= 1) { checkbox.checked = true; showToast('按规则每个账户池至少保留 1 个上架中套餐'); return; }
-  list[idx].enabled = checkbox.checked; renderPage();
+  list[idx].enabled = checkbox.checked;
+  renderPage();
+  showToast(`已${checkbox.checked ? '上架' : '下架'}【${POOL_LABELS[pool]}】套餐「${list[idx].name}」`);
 }
 function confirmDeleteTier(pool, id) {
   const list = state.tiers[pool]; const t = list.find(x => x.id === id);
@@ -1975,17 +2204,24 @@ function confirmDeleteTier(pool, id) {
     state.tiers[pool] = state.tiers[pool].filter(x => x.id !== id); renderPage(); showToast(`已删除套餐【${t.name}】`);
   });
 }
+function clearTierErrors() {
+  ['errTierName', 'errTierBasePts', 'errTierBonusPts', 'errTierOrigRmb', 'errTierSaleRmb'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = '';
+  });
+}
 function openTierModal(pool, id) {
   const existing = id ? state.tiers[pool].find(x => x.id === id) : null;
+  clearTierErrors();
   document.getElementById('tierDialogTitle').textContent = existing ? '编辑固定充值套餐' : '新增固定充值套餐';
   document.getElementById('editTierId').value = existing ? existing.id : '';
   document.getElementById('newTierPool').value = pool;
   document.getElementById('newTierPool').disabled = !!existing;
-  document.getElementById('newTierName').value = existing ? existing.name : '精选套餐';
-  document.getElementById('newTierBasePts').value = existing ? existing.basePts : (pool === 'brand' ? 200000 : pool === 'shop' ? 20000 : 1000);
-  document.getElementById('newTierBonusPts').value = existing ? existing.bonusPts : (pool === 'brand' ? 20000 : pool === 'shop' ? 2000 : 100);
-  document.getElementById('newTierOrigRmb').value = existing ? existing.origRmb : (pool === 'brand' ? 2000 : pool === 'shop' ? 200 : 10);
-  document.getElementById('newTierSaleRmb').value = existing ? existing.saleRmb : (pool === 'brand' ? 1880 : pool === 'shop' ? 178 : 8.8);
+  document.getElementById('newTierName').value = existing ? existing.name : '';
+  document.getElementById('newTierBasePts').value = existing ? existing.basePts : '';
+  document.getElementById('newTierBonusPts').value = existing ? existing.bonusPts : '0';
+  document.getElementById('newTierOrigRmb').value = existing ? Number(existing.origRmb).toFixed(2) : '';
+  document.getElementById('newTierSaleRmb').value = existing ? Number(existing.saleRmb).toFixed(2) : '';
   updateTierPreview(); openModal('addTierModal');
 }
 function updateTierPreview() {
@@ -1994,26 +2230,60 @@ function updateTierPreview() {
   const orig = parseFloat(document.getElementById('newTierOrigRmb').value) || 0;
   const sale = parseFloat(document.getElementById('newTierSaleRmb').value) || 0;
   const total = base + bonus;
-  document.getElementById('newTierPreview').innerHTML = `<div>预览：<strong style="color:var(--brand);font-size:16px;">¥${sale}</strong> ${orig>sale?`<span style="text-decoration:line-through;color:var(--text-muted);margin-left:6px;">原价 ¥${orig}</span>`:''} ｜ 到账总计 <strong>${fmtCompact(total)} 点</strong>${total>=10000?`（精确 ${fmt(total)} 点）`:''}</div>`;
+  document.getElementById('newTierPreview').innerHTML = `<div>预览：<strong style="color:var(--brand);font-size:16px;">¥${sale.toFixed(2)}</strong> ${orig>sale?`<span style="text-decoration:line-through;color:var(--text-muted);margin-left:6px;">原价 ¥${orig.toFixed(2)}</span>`:''} ｜ 到账总计 <strong>${fmtCompact(total)} 点</strong>${total>=10000?`（精确 ${fmt(total)} 点）`:''}</div>`;
 }
 function confirmSaveTier() {
+  clearTierErrors();
   const pool = document.getElementById('newTierPool').value;
   const editId = document.getElementById('editTierId').value;
   const name = document.getElementById('newTierName').value.trim();
-  const basePts = parseInt(document.getElementById('newTierBasePts').value, 10) || 0;
-  const bonusPts = Math.max(0, parseInt(document.getElementById('newTierBonusPts').value, 10) || 0);
-  const origRmb = parseFloat(document.getElementById('newTierOrigRmb').value) || 0;
-  const saleRmb = parseFloat(document.getElementById('newTierSaleRmb').value) || 0;
-  if (!name || basePts <= 0 || origRmb <= 0 || saleRmb <= 0) { showToast('请填写完整有效套餐信息'); return; }
-  if (saleRmb > origRmb) { showToast('现价不可高于原价'); return; }
-  if (editId) { Object.assign(state.tiers[pool].find(x => x.id === editId), { name, basePts, bonusPts, origRmb, saleRmb }); }
-  else { state.tiers[pool].push({ id: 'T' + Date.now(), name, basePts, bonusPts, origRmb, saleRmb, enabled: true }); }
-  closeModal('addTierModal'); renderPage(); showToast(`已保存套餐【${name}】`);
+  const baseStr = document.getElementById('newTierBasePts').value.trim();
+  const bonusStr = document.getElementById('newTierBonusPts').value.trim();
+  const origStr = document.getElementById('newTierOrigRmb').value.trim();
+  const saleStr = document.getElementById('newTierSaleRmb').value.trim();
+  const basePts = parseInt(baseStr, 10);
+  const bonusPts = bonusStr === '' ? 0 : parseInt(bonusStr, 10);
+  const origRmb = parseFloat(origStr);
+  const saleRmb = parseFloat(saleStr);
+
+  let ok = true;
+  if (!name) { document.getElementById('errTierName').textContent = '请填写套餐名称'; ok = false; }
+  if (!baseStr || !Number.isInteger(basePts) || basePts <= 0) { document.getElementById('errTierBasePts').textContent = '基础点数须为大于 0 的整数'; ok = false; }
+  if (Number.isNaN(bonusPts) || bonusPts < 0) { document.getElementById('errTierBonusPts').textContent = '赠送点数须为 ≥ 0 的整数'; ok = false; }
+  if (!origStr || Number.isNaN(origRmb) || origRmb <= 0) { document.getElementById('errTierOrigRmb').textContent = '请填写大于 0 的原价金额'; ok = false; }
+  if (!saleStr || Number.isNaN(saleRmb) || saleRmb <= 0) { document.getElementById('errTierSaleRmb').textContent = '请填写大于 0 的现价金额'; ok = false; }
+  else if (!Number.isNaN(origRmb) && origRmb > 0 && saleRmb > origRmb) { document.getElementById('errTierSaleRmb').textContent = '现价不可高于原价'; ok = false; }
+  if (!ok) { showToast('请先修正表单中的红字校验提示'); return; }
+
+  const cleanOrig = Math.round(origRmb * 100) / 100;
+  const cleanSale = Math.round(saleRmb * 100) / 100;
+  if (editId) { Object.assign(state.tiers[pool].find(x => x.id === editId), { name, basePts, bonusPts, origRmb: cleanOrig, saleRmb: cleanSale }); }
+  else { state.tiers[pool].push({ id: 'T' + Date.now(), name, basePts, bonusPts, origRmb: cleanOrig, saleRmb: cleanSale, enabled: true }); }
+  closeModal('addTierModal'); renderPage(); showToast(`已保存【${POOL_LABELS[pool]}】套餐「${name}」`);
 }
 
 // ================= 页面 4：成本、满 72h 核结与对账差异 =================
+function jumpToCostPending() {
+  state.pendingStatusFilter = '待人工';
+  state.pendingPage = 1;
+  renderPage();
+  setTimeout(() => document.getElementById('costPendingSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30);
+}
+function jumpToCostDiff() {
+  state.diffStatusFilter = '待处理';
+  state.diffPage = 1;
+  renderPage();
+  setTimeout(() => document.getElementById('costDiffSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30);
+}
+function triggerFxRecollect() {
+  showToast(`已于 ${nowBJ()} 触发当日美元渠道报价采集，当前最新折算率 7.185 保持有效`);
+}
+function triggerPendingRecheck(taskId) {
+  showToast(`已于 ${nowBJ()} 向渠道商重查 ${taskId}，上游暂未返回最终账单`);
+}
+
 function renderCost(c) {
-  setBreadcrumb('成本与待查', '操作中心 / AI 管理 / 成本与待查', '内部核算参考（按 1 元 = 100 点基准折算，区分实收现金营收）；美元通道按任务锁定折算率计费且超 7 日无有效记录自动熔断；延迟待查严格满 72h 才开放人工核结。');
+  setBreadcrumb('成本与待查', '操作中心 / AI 管理 / 成本与待查', '待办优先：先处理满 72h 延迟人工核结与充值对账差异，再查阅每日美元成本折算率台账；美元通道按任务锁定折算率计费且超 7 日无有效记录自动熔断。');
 
   const fxTotal = state.fxRates.length;
   const fxRows = state.fxRates.slice((state.fxPage - 1) * state.fxPageSize, state.fxPage * state.fxPageSize);
@@ -2033,35 +2303,13 @@ function renderCost(c) {
     <div class="kpi-grid">
       <div class="kpi-card"><div class="kpi-label"><span>本月已结算点数基准折算值</span><span class="tag tag-info">内部参考</span></div><div class="kpi-val brand">¥18,642.50</div><div class="kpi-meta" title="精确：1,864,250 点">对应 <strong>186.43w</strong> 点（精确 1,864,250 点 · 非实收现金营收）</div></div>
       <div class="kpi-card"><div class="kpi-label"><span>本月上游供应商实扣成本</span></div><div class="kpi-val">¥11,480.20</div><div class="kpi-meta">人民币直计 + 美元按任务锁定折算率归集（已扣退款）</div></div>
-      <div class="kpi-card clickable" onclick="document.getElementById('costPendingSection')?.scrollIntoView({behavior:'smooth',block:'start'})"><div class="kpi-label"><span>满 72h 待人工核结任务</span><span class="tag ${openPending72?'tag-err':'tag-ok'}">${openPending72?'点击去处理 →':'已清零'}</span></div><div class="kpi-val" style="color:${openPending72?'var(--danger)':'var(--success)'}">${openPending72} 笔</div><div class="kpi-meta">未满 72h 仅可重查，满 72h 开放人工核结</div></div>
-      <div class="kpi-card clickable" onclick="document.getElementById('costDiffSection')?.scrollIntoView({behavior:'smooth',block:'start'})"><div class="kpi-label"><span>每日充值对账差异待处理</span><span class="tag ${openDiffCount?'tag-err':'tag-ok'}">${openDiffCount?'点击去补点 →':'已平账'}</span></div><div class="kpi-val" style="color:${openDiffCount?'var(--danger)':'var(--success)'}">${openDiffCount} 笔</div><div class="kpi-meta">核实补点严格入订单原目标钱包</div></div>
-    </div>
-
-    <div class="view-block">
-      <div class="block-head">
-        <div class="block-title">每日美元成本折算率台账 <span class="block-sub">渠道充值/结算折算口径（非官方牌价）· 发起时锁定不跨天换价 · 采集失败 7 日沿用告警，超 7 日熔断美元新调用</span></div>
-        <div style="display:flex;gap:10px;">
-          <button type="button" class="btn btn-plain" onclick="showToast('已触发当日美元渠道报价采集')">手动重新采集</button>
-          <button type="button" class="btn btn-primary" onclick="openModal('fxAddModal')">人工核实补录</button>
-        </div>
-      </div>
-      <div class="notice-bar info" style="margin-bottom:12px;">
-        <span>防误算铁律：人民币渠道不乘汇率；美元渠道乘任务首次发起时锁定的当日折算率，同任务链跨天与重试不换价；<strong>其他外币（欧元/港币/日元等）严禁套用美元折算率</strong>；客户线上套餐充值与美元折算率彻底解耦。</span>
-      </div>
-      <div class="table-wrap">
-        <table class="crm-table">
-          <thead><tr><th>北京日期</th><th class="num">基准美元</th><th class="num">应付人民币</th><th class="num">当日折算率</th><th>来源</th><th>状态</th><th>操作人</th></tr></thead>
-          <tbody>
-            ${fxRows.map(r => `<tr><td>${r.date}</td><td class="num">$${r.usd}</td><td class="num">¥${r.rmb.toFixed(2)}</td><td class="num"><strong>${r.rate.toFixed(3)}</strong></td><td>${r.source}</td><td><span class="tag ${r.status==='正常'?'tag-ok':'tag-warn'}">${r.status}</span></td><td>${r.operator}</td></tr>`).join('')}
-          </tbody>
-        </table>
-        ${renderPager(fxTotal, state.fxPage, state.fxPageSize, 'fxPage', 'fxPageSize')}
-      </div>
+      <div class="kpi-card clickable" onclick="jumpToCostPending()"><div class="kpi-label"><span>满 72h 待人工核结任务</span><span class="tag ${openPending72?'tag-err':'tag-ok'}">${openPending72?'点击筛选待处理 →':'已清零'}</span></div><div class="kpi-val" style="color:${openPending72?'var(--danger)':'var(--success)'}">${openPending72} 笔</div><div class="kpi-meta">未满 72h 仅可重查，满 72h 开放人工核结</div></div>
+      <div class="kpi-card clickable" onclick="jumpToCostDiff()"><div class="kpi-label"><span>每日充值对账差异待处理</span><span class="tag ${openDiffCount?'tag-err':'tag-ok'}">${openDiffCount?'点击筛选待补点 →':'已平账'}</span></div><div class="kpi-val" style="color:${openDiffCount?'var(--danger)':'var(--success)'}">${openDiffCount} 笔</div><div class="kpi-meta">核实补点严格入订单原目标钱包</div></div>
     </div>
 
     <div class="view-block" id="costPendingSection">
       <div class="block-head">
-        <div class="block-title">上游费用延迟待查与满 72h 人工核结清单 <span class="block-sub">未满 72h 仅支持重查；满 72h 人工核结支持人民币直算或美元乘锁定折算率计算（×100 向上取整），核结后迟到账单仅作复核不再扣退</span></div>
+        <div class="block-title">上游费用延迟待查与满 72h 人工核结清单 <span class="block-sub">优先待办 · 未满 72h 仅支持重查；满 72h 人工核结须手工核对录入真实成本，核结后迟到账单仅作复核不再扣退</span></div>
       </div>
       <div class="toolbar">
         <input class="ctrl-input" style="width:220px;" id="pendingSearchInput" value="${state.pendingSearch}" placeholder="搜任务号 / 运营中心 / 钱包" onkeydown="if(event.key==='Enter'){state.pendingSearch=this.value;state.pendingPage=1;renderPage();}" />
@@ -2097,7 +2345,7 @@ function renderCost(c) {
                 </td>
                 <td>
                   ${p.status === '已人工核结' ? '<span style="font-size:12px;color:var(--text-muted);">已完成</span>' : `
-                    <button type="button" class="link-btn" onclick="showToast('已向渠道商重新拉取 ${p.taskId} 真实成本')">重查</button>
+                    <button type="button" class="link-btn" onclick="triggerPendingRecheck('${p.taskId}')">重查</button>
                     ${p.hours >= 72
                       ? `<button type="button" class="link-btn warn" onclick="openResolvePending('${p.taskId}')">人工核结</button>`
                       : `<span style="font-size:11px;color:var(--text-muted);">未满72h</span>`}
@@ -2113,7 +2361,7 @@ function renderCost(c) {
 
     <div class="view-block" id="costDiffSection">
       <div class="block-head">
-        <div class="block-title">每日充值对账差异待处理清单（北京时间 02:00 自动核对） <span class="block-sub">核实补点严格入订单绑定的唯一原目标钱包（支持品牌/门店/个人三池）</span></div>
+        <div class="block-title">每日充值对账差异待处理清单（北京时间 02:00 自动核对） <span class="block-sub">优先待办 · 核实补点严格入订单绑定的唯一原目标钱包（支持品牌/门店/个人三池）</span></div>
       </div>
       <div class="toolbar">
         <input class="ctrl-input" style="width:240px;" id="diffSearchInput" value="${state.diffSearch}" placeholder="搜单号 / 渠道交易号 / 钱包" onkeydown="if(event.key==='Enter'){state.diffSearch=this.value;state.diffPage=1;renderPage();}" />
@@ -2134,7 +2382,7 @@ function renderCost(c) {
                 <td>${d.bizDate}</td>
                 <td style="font-family:monospace;font-size:12px;"><div>${d.orderNo}</div><div style="color:var(--text-muted)">${d.channelNo}</div></td>
                 <td><div><strong>${d.pool}</strong></div><div style="font-size:11px;color:var(--text-muted)">${d.walletId}</div></td>
-                <td class="num">¥${d.saleRmb}</td>
+                <td class="num">¥${Number(d.saleRmb).toFixed(2)}</td>
                 <td class="num"><strong style="color:var(--brand)">+${fmt(d.expectedPts)} 点</strong></td>
                 <td><span class="tag ${d.status==='待处理'?'tag-err':'tag-ok'}">${d.status}</span><div style="font-size:12px;color:var(--text-sub);margin-top:3px;">${d.handledInfo || d.reason}</div></td>
                 <td>${d.status === '待处理' ? `<button type="button" class="link-btn warn" onclick="openDiffSupplement('${d.id}')">核实补入原钱包</button>` : '<span style="font-size:12px;color:var(--text-muted);">已闭环</span>'}</td>
@@ -2143,6 +2391,28 @@ function renderCost(c) {
           </tbody>
         </table>
         ${renderPager(filteredDiffs.length, state.diffPage, state.diffPageSize, 'diffPage', 'diffPageSize')}
+      </div>
+    </div>
+
+    <div class="view-block" id="costFxSection">
+      <div class="block-head">
+        <div class="block-title">每日美元成本折算率台账 <span class="block-sub">基础配置参考 · 渠道充值/结算折算口径（非官方牌价）· 采集失败 7 日沿用告警，超 7 日熔断美元新调用</span></div>
+        <div style="display:flex;gap:10px;">
+          <button type="button" class="btn btn-plain" onclick="triggerFxRecollect()">手动重新采集</button>
+          <button type="button" class="btn btn-primary" onclick="openModal('fxAddModal')">人工核实补录</button>
+        </div>
+      </div>
+      <div class="notice-bar info" style="margin-bottom:12px;">
+        <span>防误算铁律：人民币渠道不乘汇率；美元渠道乘任务首次发起时锁定的当日折算率，同任务链跨天与重试不换价；<strong>其他外币（欧元/港币/日元等）严禁套用美元折算率</strong>；客户线上套餐充值与美元折算率彻底解耦。</span>
+      </div>
+      <div class="table-wrap">
+        <table class="crm-table">
+          <thead><tr><th>北京日期</th><th class="num">基准美元</th><th class="num">应付人民币</th><th class="num">当日折算率</th><th>来源</th><th>状态</th><th>操作人</th></tr></thead>
+          <tbody>
+            ${fxRows.map(r => `<tr><td>${r.date}</td><td class="num">$${r.usd}</td><td class="num">¥${r.rmb.toFixed(2)}</td><td class="num"><strong>${r.rate.toFixed(3)}</strong></td><td>${r.source}</td><td><span class="tag ${r.status==='正常'?'tag-ok':'tag-warn'}">${r.status}</span></td><td>${r.operator}</td></tr>`).join('')}
+          </tbody>
+        </table>
+        ${renderPager(fxTotal, state.fxPage, state.fxPageSize, 'fxPage', 'fxPageSize')}
       </div>
     </div>
   `;
@@ -2157,10 +2427,15 @@ function confirmAddFx() {
   state.fxPage = 1; closeModal('fxAddModal'); renderPage(); showToast('美元成本折算率人工补录成功');
 }
 
+function clearRpErrors() {
+  const e1 = document.getElementById('rpCostErr'); if (e1) e1.textContent = '';
+  const e2 = document.getElementById('rpNoteErr'); if (e2) e2.textContent = '';
+}
 function openResolvePending(taskId) {
   const p = state.pendingCosts.find(x => x.taskId === taskId);
   if (!p) return;
   if (p.hours < 72) { showToast('该任务延迟未满 72 小时，暂不可执行人工核结'); return; }
+  clearRpErrors();
   document.getElementById('rpTaskId').value = taskId;
   const isUsd = p.currency === 'USD';
   document.getElementById('rpInfoBox').innerHTML = `
@@ -2169,17 +2444,15 @@ function openResolvePending(taskId) {
   `;
   document.getElementById('rpMode').value = 'actual';
   document.getElementById('rpCostLabel').textContent = isUsd
-    ? `核定上游真实成本（美元 $ · 将自动乘发起时锁定折算率 ${p.lockedFx.toFixed(3)} 折合人民币）`
-    : '核定上游真实成本（人民币，元）';
-  const defaultOrig = isUsd
-    ? (Math.max(1, p.preholdPts - 5) / (p.lockedMarkup * 100 * p.lockedFx)).toFixed(4)
-    : (Math.max(1, p.preholdPts - 2) / (p.lockedMarkup * 100)).toFixed(4);
-  document.getElementById('rpCostRmb').value = defaultOrig;
+    ? `核定上游真实成本（美元 $ · 默认留空，须按财务账单手工录入，乘锁定折算率 ${p.lockedFx.toFixed(3)} 折合人民币）`
+    : '核定上游真实成本（人民币，元 · 默认留空，须按财务账单手工录入）';
+  document.getElementById('rpCostRmb').value = '';
   document.getElementById('rpNote').value = '';
   document.getElementById('rpSecondCheck').checked = false;
   onRpModeChange(); openModal('resolvePendingModal');
 }
 function onRpModeChange() {
+  clearRpErrors();
   const mode = document.getElementById('rpMode').value;
   document.getElementById('rpCostRmbRow').style.display = mode === 'actual' ? 'block' : 'none';
   document.getElementById('rpFreeReasonRow').style.display = mode === 'free' ? 'block' : 'none';
@@ -2187,18 +2460,26 @@ function onRpModeChange() {
 }
 function calcRpFinalPts(p) {
   if (document.getElementById('rpMode').value === 'free') return 0;
-  const orig = Math.max(0, parseFloat(document.getElementById('rpCostRmb').value) || 0);
-  if (orig <= 0) return 0;
+  const raw = document.getElementById('rpCostRmb').value.trim();
+  const orig = parseFloat(raw);
+  if (!raw || Number.isNaN(orig) || orig <= 0) return null;
   const rmb = p.currency === 'USD' ? orig * p.lockedFx : orig;
-  return Math.ceil(rmb * p.lockedMarkup * 100);
+  return Math.max(1, Math.ceil(rmb * p.lockedMarkup * 100));
 }
 function updateRpPreview() {
+  clearRpErrors();
   const p = state.pendingCosts.find(x => x.taskId === document.getElementById('rpTaskId').value);
   if (!p) return;
   const mode = document.getElementById('rpMode').value;
-  const orig = Math.max(0, parseFloat(document.getElementById('rpCostRmb').value) || 0);
-  const rmb = p.currency === 'USD' ? orig * p.lockedFx : orig;
   const finalPts = calcRpFinalPts(p);
+  if (mode === 'actual' && finalPts === null) {
+    document.getElementById('rpDeltaPreview').innerHTML = `
+      <div style="color:var(--text-muted);">请根据上游账单手工输入真实成本金额（须大于 0），系统将自动按锁定参数计算最终点数与退补差额；若确认为免单，请切换上方「核结方式」为“确认免单”。</div>
+    `;
+    return;
+  }
+  const orig = parseFloat(document.getElementById('rpCostRmb').value) || 0;
+  const rmb = p.currency === 'USD' ? orig * p.lockedFx : orig;
   const diff = p.preholdPts - finalPts;
   const formulaLine = mode === 'free'
     ? '按 0 点免单处理，全额退还暂显预估点数'
@@ -2211,13 +2492,23 @@ function updateRpPreview() {
   `;
 }
 function confirmResolvePending() {
+  clearRpErrors();
   const p = state.pendingCosts.find(x => x.taskId === document.getElementById('rpTaskId').value);
   if (!p || p.hours < 72) { showToast('未满 72 小时禁止核结'); return; }
-  const note = document.getElementById('rpNote').value.trim();
-  if (!note) { showToast('请填写财务核对证据'); return; }
-  if (!document.getElementById('rpSecondCheck').checked) { showToast('请先勾选二次确认框'); return; }
   const mode = document.getElementById('rpMode').value;
   const finalPts = calcRpFinalPts(p);
+  const note = document.getElementById('rpNote').value.trim();
+  let hasErr = false;
+  if (mode === 'actual' && finalPts === null) {
+    document.getElementById('rpCostErr').textContent = '请先输入大于 0 的上游真实成本金额；如需按 0 点免单，请切换核结方式为「确认免单」';
+    hasErr = true;
+  }
+  if (!note) {
+    document.getElementById('rpNoteErr').textContent = '请填写财务账单号或供应商核对证据';
+    hasErr = true;
+  }
+  if (hasErr) { showToast('请先补全核结必填项'); return; }
+  if (!document.getElementById('rpSecondCheck').checked) { showToast('请先勾选二次确认框'); return; }
   const diff = p.preholdPts - finalPts;
   const w = getWalletById(p.walletId);
   const balBefore = w ? w.balance : 0;
