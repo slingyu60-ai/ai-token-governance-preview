@@ -350,7 +350,7 @@
           <option value="对公纯点数采购">对公纯点数采购（手工录入审批点数与实付金额，不强制×1000）</option>
           <option value="官方活动赠送">官方活动赠送</option>
           <option value="系统故障冲正退点">系统故障冲正退点（仅可选本目标钱包原账单，累计退点≤原净扣）</option>
-          <option value="错充/误赠反向作废">错充/误赠反向作废（仅可选本目标钱包原正向入账单，不退现金）</option>
+          <option value="错充/误赠反向作废">错充/误赠反向作废（支持本钱包线上已到账充值单或人工入账单，不退现金）</option>
         </select>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
@@ -372,7 +372,7 @@
         <select class="ctrl-select" id="mcRelatedBill" onchange="onMcRelatedBillChange();markModalDirty()"></select>
       </div>
       <div class="form-row" id="mcRelatedRecordRow" style="display:none;">
-        <label for="mcRelatedRecord">关联原入账单号（仅展示归属当前目标钱包且可作废的正向入账单）</label>
+        <label for="mcRelatedRecord">关联原正向入账单号（含同钱包「线上已到账充值单」与「人工正向入账单」）</label>
         <select class="ctrl-select" id="mcRelatedRecord" onchange="onMcRelatedRecordChange();markModalDirty()"></select>
       </div>
       <div class="diff-box" id="mcBalPreview"></div>
@@ -739,26 +739,29 @@ const state = {
       markup: 1.6, maxTokens: 8192, timeoutMs: 60000, scope: 'all', enabled: true
     }
   ],
-  // 真实租户当前选用映射（停用模型时逐功能逐运营中心精确计算影响）
+  // 真实租户当前选用映射（停用模型时逐功能逐运营中心精确计算影响并实际落盘切换或暂停状态）
   tenantModelBindings: [
-    { opId: 'OP-101', opName: '示范服饰集团 A', featureCode: 'guide_script_polish', modelCode: 'model_a_fast' },
-    { opId: 'OP-101', opName: '示范服饰集团 A', featureCode: 'guide_moments_copy', modelCode: 'model_b_std' },
-    { opId: 'OP-101', opName: '示范服饰集团 A', featureCode: 'canvas_ai_advice', modelCode: 'model_b_std' },
-    { opId: 'OP-102', opName: '示范轻奢女装 B', featureCode: 'cron_ai_refresh', modelCode: 'model_b_std' },
-    { opId: 'OP-104', opName: '示范运动鞋服 D', featureCode: 'canvas_ai_advice', modelCode: 'model_c_pro' }
+    { opId: 'OP-101', opName: '示范服饰集团 A', featureCode: 'guide_script_polish', modelCode: 'model_a_fast', status: '正常', note: '' },
+    { opId: 'OP-101', opName: '示范服饰集团 A', featureCode: 'guide_moments_copy', modelCode: 'model_b_std', status: '正常', note: '' },
+    { opId: 'OP-101', opName: '示范服饰集团 A', featureCode: 'canvas_ai_advice', modelCode: 'model_b_std', status: '正常', note: '' },
+    { opId: 'OP-102', opName: '示范轻奢女装 B', featureCode: 'cron_ai_refresh', modelCode: 'model_b_std', status: '正常', note: '' },
+    { opId: 'OP-104', opName: '示范运动鞋服 D', featureCode: 'canvas_ai_advice', modelCode: 'model_c_pro', status: '正常', note: '' }
   ],
+  listStateDemo: 'normal',
   routeAudits: [
     {
       id: 'AUD-20261229-02', time: '2026-12-29 18:20', operator: 'admin', modelCode: 'model_a_fast', model: '模型 A · 晓柚极速版',
+      effectiveScope: 'all',
       beforeSnap: { tierTag: '低', primary: 'qwen-turbo-2025 (阿里云通道)', fallback: 'deepseek-chat (火山引擎通道)', fallbackLogical: 'model_b_std', markup: 1.5, maxTokens: 2048, timeoutMs: 30000, scope: 'all' },
       afterSnap: { tierTag: '低', primary: 'qwen-flash-2026 (阿里云通道)', fallback: 'deepseek-chat (火山引擎通道)', fallbackLogical: 'model_b_std', markup: 1.5, maxTokens: 2048, timeoutMs: 25000, scope: 'all' },
       scope: '全网生效', reason: '新版延迟降低 30% 且通道底价下降'
     },
     {
       id: 'AUD-20261225-01', time: '2026-12-25 14:05', operator: 'admin', modelCode: 'model_b_std', model: '模型 B · 晓柚主力版',
+      effectiveScope: 'canary',
       beforeSnap: { tierTag: '中', primary: 'deepseek-v3.0 (火山引擎通道)', fallback: 'qwen-max-latest (阿里云通道)', fallbackLogical: 'model_a_fast', markup: 1.5, maxTokens: 4096, timeoutMs: 40000, scope: 'canary' },
-      afterSnap: { tierTag: '中', primary: 'deepseek-v3.2 (火山引擎通道)', fallback: 'qwen-max-latest (阿里云通道)', fallbackLogical: 'model_a_fast', markup: 1.5, maxTokens: 4096, timeoutMs: 35000, scope: 'all' },
-      scope: '测试品牌灰度 (OP-1001)', reason: '主力模型灰度验证配置留存'
+      afterSnap: { tierTag: '中', primary: 'deepseek-v3.2 (火山引擎通道)', fallback: 'qwen-max-latest (阿里云通道)', fallbackLogical: 'model_a_fast', markup: 1.5, maxTokens: 4096, timeoutMs: 35000, scope: 'canary' },
+      scope: '测试品牌灰度 (OP-1001)', reason: '主力模型在灰度运营中心升级验证（变更前后同属灰度范围）'
     }
   ],
   tenants: [
@@ -787,6 +790,14 @@ const state = {
     { id: 'W-OP107-BRAND', opId: 'OP-107', poolType: 'brand', name: '品牌共享账户（示范户外装备 G）', balance: 342000 },
     { id: 'W-OP1001-BRAND', opId: 'OP-1001', poolType: 'brand', name: '品牌共享账户（内部灰度测试运营中心）', balance: 880000 }
   ],
+  // 线上已到账充值原单（按唯一 walletId 归属，纳入「错充/误赠/重复到账反向作废」候选，严格按套餐 base+bonus 快照）
+  onlineRechargeOrders: [
+    { orderNo: 'RC-20261115-01', walletId: 'W-OP101-BRAND', tierName: '品牌标准包（100万+送8万）', saleRmb: 950, totalPts: 1080000, voidedPts: 0, payChannel: '微信支付', paidAt: '2026-11-15 10:00' },
+    { orderNo: 'RC-20260928-01', walletId: 'W-OP101-BRAND', tierName: '品牌体验包（50万+送2万）', saleRmb: 480, totalPts: 520000, voidedPts: 0, payChannel: '支付宝', paidAt: '2026-09-28 10:00' },
+    { orderNo: 'RC-20260928-05', walletId: 'W-OP101-S301', tierName: '门店月度包（10万+送1万）', saleRmb: 88, totalPts: 110000, voidedPts: 0, payChannel: '微信支付', paidAt: '2026-09-28 14:00' },
+    { orderNo: 'RC-20261226-08', walletId: 'W-OP101-E908', tierName: '个人常用包（3万+送4千）', saleRmb: 26.8, totalPts: 34000, voidedPts: 0, payChannel: '微信支付(i店务)', paidAt: '2026-12-26 11:20' },
+    { orderNo: 'RC-20261218-02', walletId: 'W-OP102-BRAND', tierName: '品牌体验包（50万+送2万）', saleRmb: 480, totalPts: 520000, voidedPts: 0, payChannel: '微信支付', paidAt: '2026-12-18 16:05' }
+  ],
   // 归属具体唯一钱包的原任务账单（含已累计退点，防超额冲正）
   refundableBills: [
     { billNo: 'BL-20261230-008', walletId: 'W-OP101-BRAND', feature: '画布 AI 结论生成', netPts: 208, refundedPts: 0 },
@@ -813,8 +824,8 @@ const state = {
     {
       id: 'GA-20261229-05', time: '2026-12-29 18:20', date: '2026-12-29', operator: 'admin (平台超管)',
       target: 'model_a_fast', action: '模型路由热切换', scope: '全网生效', reason: '新版延迟降低 30% 且通道底价下降', ref: 'AUD-20261229-02',
-      beforeJson: { tierTag: '低', primary: 'qwen-turbo-2025', fallback: 'deepseek-chat', markup: 1.5, maxTokens: 2048, timeoutMs: 30000, scope: 'all' },
-      afterJson: { tierTag: '低', primary: 'qwen-flash-2026', fallback: 'deepseek-chat', markup: 1.5, maxTokens: 2048, timeoutMs: 25000, scope: 'all' }
+      beforeJson: { tierTag: '低', primary: 'qwen-turbo-2025', fallback: 'deepseek-chat', fallbackLogical: 'model_b_std', markup: 1.5, maxTokens: 2048, timeoutMs: 30000, effectiveScope: 'all' },
+      afterJson: { tierTag: '低', primary: 'qwen-flash-2026', fallback: 'deepseek-chat', fallbackLogical: 'model_b_std', markup: 1.5, maxTokens: 2048, timeoutMs: 25000, effectiveScope: 'all' }
     },
     {
       id: 'GA-20261229-04', time: '2026-12-29 17:45', date: '2026-12-29', operator: 'admin (平台超管)',
@@ -1061,29 +1072,58 @@ function renderModels(c) {
     </div>
 
     <div class="view-block">
-      <div class="block-head"><div class="block-title">模型路由完整快照审计日志 <span class="block-sub">保留 5 年 · 回滚严格锁定原快照生效范围，恢复全部字段</span></div></div>
+      <div class="block-head">
+        <div class="block-title">各运营中心功能模型绑定与停用处置实时状态 <span class="block-sub">停用对外模型确认后，此处实时落盘「自动切替代」或「功能已暂停」实际状态</span></div>
+      </div>
       <div class="table-wrap">
         <table class="crm-table">
-          <thead><tr><th>审计编号</th><th>北京时间 / 操作人</th><th>对外模型</th><th>变更前完整快照</th><th>变更后完整快照</th><th>原生效范围</th><th>变更原因</th><th style="width:94px;">操作</th></tr></thead>
+          <thead><tr><th>运营中心</th><th>所属板块 / 具体功能</th><th>当前绑定对外模型</th><th>运行状态</th><th>处置说明</th></tr></thead>
           <tbody>
-            ${state.routeAudits.map(a => `
-              <tr>
-                <td style="font-family:monospace;font-size:12px;">${a.id}</td>
-                <td><div>${a.time}</div><div style="font-size:12px;color:var(--text-muted)">${a.operator}</div></td>
-                <td>${a.model}</td>
-                <td style="font-size:12px;color:var(--text-muted)">
-                  档位:${a.beforeSnap.tierTag} ｜ 主:${a.beforeSnap.primary.split(' ')[0]} ｜ ${a.beforeSnap.markup.toFixed(1)}x<br/>
-                  备:${a.beforeSnap.fallback.split(' ')[0]} ｜ max=${a.beforeSnap.maxTokens} ｜ ${a.beforeSnap.timeoutMs}ms
-                </td>
-                <td style="font-size:12px;">
-                  <strong>档位:${a.afterSnap.tierTag} ｜ 主:${a.afterSnap.primary.split(' ')[0]} ｜ ${a.afterSnap.markup.toFixed(1)}x</strong><br/>
-                  备:${a.afterSnap.fallback.split(' ')[0]} ｜ max=${a.afterSnap.maxTokens} ｜ ${a.afterSnap.timeoutMs}ms
-                </td>
-                <td><span class="tag tag-info">${a.beforeSnap.scope === 'canary' ? '测试品牌灰度 (OP-1001)' : '全网生效'}</span></td>
-                <td>${a.reason}</td>
-                <td><button type="button" class="link-btn danger" onclick="openRollbackModal('${a.id}')">按快照回滚</button></td>
-              </tr>
-            `).join('')}
+            ${state.tenantModelBindings.map(b => {
+              const f = state.featureRegistry.find(x => x.code === b.featureCode) || { module: '-', name: b.featureCode };
+              const statusTag = b.status === '正常' ? 'tag-ok' : b.status.includes('切') ? 'tag-info' : 'tag-err';
+              return `
+                <tr>
+                  <td><strong>${b.opName}</strong> <span style="font-size:12px;color:var(--text-muted)">(${b.opId})</span></td>
+                  <td><span class="tag tag-gray">${f.module}</span> ${f.name}</td>
+                  <td><strong>${getModelName(b.modelCode)}</strong></td>
+                  <td><span class="tag ${statusTag}">${b.status}</span></td>
+                  <td style="font-size:12px;color:var(--text-sub);">${b.note || '按白名单正常调用'}</td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="view-block">
+      <div class="block-head"><div class="block-title">模型路由完整快照审计日志 <span class="block-sub">保留 5 年 · 单条变更归属同一生效范围，回滚严格锁定该原范围撤销本次变更</span></div></div>
+      <div class="table-wrap">
+        <table class="crm-table">
+          <thead><tr><th>审计编号</th><th>北京时间 / 操作人</th><th>对外模型</th><th>变更前完整快照</th><th>变更后完整快照</th><th>生效范围（变更前后一致）</th><th>变更原因</th><th style="width:94px;">操作</th></tr></thead>
+          <tbody>
+            ${state.routeAudits.map(a => {
+              const effScope = a.effectiveScope || a.beforeSnap.scope;
+              return `
+                <tr>
+                  <td style="font-family:monospace;font-size:12px;">${a.id}</td>
+                  <td><div>${a.time}</div><div style="font-size:12px;color:var(--text-muted)">${a.operator}</div></td>
+                  <td>${a.model}</td>
+                  <td style="font-size:12px;color:var(--text-muted)">
+                    档位:${a.beforeSnap.tierTag} ｜ 主:${a.beforeSnap.primary.split(' ')[0]} ｜ ${a.beforeSnap.markup.toFixed(1)}x<br/>
+                    备:${a.beforeSnap.fallback.split(' ')[0]} ｜ 替代:${getModelName(a.beforeSnap.fallbackLogical)} ｜ max=${a.beforeSnap.maxTokens} ｜ ${a.beforeSnap.timeoutMs}ms
+                  </td>
+                  <td style="font-size:12px;">
+                    <strong>档位:${a.afterSnap.tierTag} ｜ 主:${a.afterSnap.primary.split(' ')[0]} ｜ ${a.afterSnap.markup.toFixed(1)}x</strong><br/>
+                    备:${a.afterSnap.fallback.split(' ')[0]} ｜ 替代:${getModelName(a.afterSnap.fallbackLogical)} ｜ max=${a.afterSnap.maxTokens} ｜ ${a.afterSnap.timeoutMs}ms
+                  </td>
+                  <td><span class="tag tag-info">${effScope === 'canary' ? '测试品牌灰度 (OP-1001)' : '全网生效'}</span></td>
+                  <td>${a.reason}</td>
+                  <td><button type="button" class="link-btn danger" onclick="openRollbackModal('${a.id}')">按快照回滚</button></td>
+                </tr>
+              `;
+            }).join('')}
           </tbody>
         </table>
       </div>
@@ -1108,21 +1148,21 @@ function handleModelSwitch(idx, checkbox) {
     // 精确计算实际选用该模型的绑定（不再用全网开通数替代）
     const actualBindings = state.tenantModelBindings.filter(b => b.modelCode === m.code);
     const affectedOpNames = [...new Set(actualBindings.map(b => b.opName))];
-    const switchList = [];
-    const pauseList = [];
+    const switchBindings = [];
+    const pauseBindings = [];
     actualBindings.forEach(b => {
       const f = state.featureRegistry.find(x => x.code === b.featureCode);
       if (!f) return;
       const altFitsFeature = alt && f.allowedModelCodes.includes(alt.code) && alt.allowedModules.includes(f.module);
       const label = `${b.opName} · ${f.name}（${f.module}）`;
-      if (altFitsFeature) switchList.push(label);
-      else pauseList.push(label);
+      if (altFitsFeature) switchBindings.push({ b, label });
+      else pauseBindings.push({ b, label });
     });
 
     const impactHtml = `
       <div><strong>精确受影响运营中心（${affectedOpNames.length} 家）：</strong>${affectedOpNames.length ? affectedOpNames.join('、') : '当前暂无运营中心选用该模型'}</div>
-      ${switchList.length ? `<div style="margin-top:6px;color:#07B32F;"><strong>① 命中白名单 → 自动切换至兼容替代【${alt.name}】并通知管理员（${switchList.length} 项）：</strong><br/>${switchList.join('；')}</div>` : ''}
-      ${pauseList.length ? `<div style="margin-top:6px;color:#cf1322;"><strong>${switchList.length ? '②' : '①'} 无兼容替代或替代未命中功能白名单 → 暂停功能并通知管理员重新选型（${pauseList.length} 项）：</strong><br/>${pauseList.join('；')}</div>` : ''}
+      ${switchBindings.length ? `<div style="margin-top:6px;color:#07B32F;"><strong>① 命中白名单 → 自动切换至兼容替代【${alt.name}】并通知管理员（${switchBindings.length} 项）：</strong><br/>${switchBindings.map(x => x.label).join('；')}</div>` : ''}
+      ${pauseBindings.length ? `<div style="margin-top:6px;color:#cf1322;"><strong>${switchBindings.length ? '②' : '①'} 无兼容替代或替代未命中功能白名单 → 暂停功能并通知管理员重新选型（${pauseBindings.length} 项）：</strong><br/>${pauseBindings.map(x => x.label).join('；')}</div>` : ''}
       <div style="margin-top:6px;"><strong>在途任务保障：</strong>所有已发起的在途任务继续按原模型完成结算，绝不中途切换。</div>
     `;
     openDangerConfirm(
@@ -1132,16 +1172,27 @@ function handleModelSwitch(idx, checkbox) {
       () => {
         const beforeSnap = { ...m };
         m.enabled = false;
+        // 真实落盘受影响功能的切换或暂停状态（解决终审重要 #6 & L11 & I5）
+        switchBindings.forEach(({ b }) => {
+          b.modelCode = alt.code;
+          b.status = '已自动切替代';
+          b.note = `${nowBJ()} 原模型【${m.name}】停用，已按白名单自动切至【${alt.name}】并通知管理员`;
+        });
+        pauseBindings.forEach(({ b }) => {
+          b.status = '已暂停（待重选模型）';
+          b.note = `${nowBJ()} 原模型【${m.name}】停用且无命中白名单的兼容替代，功能已暂停并通知管理员重选`;
+        });
         const afterSnap = { ...m };
         state.globalAudits.unshift({
           id: 'GA-' + Date.now().toString().slice(-8), time: nowBJ(), date: todayBJ(), operator: 'admin (平台超管)',
           target: `${m.code} (${m.name})`, action: '停用对外模型',
-          scope: `受影响 ${affectedOpNames.length} 家：切替代 ${switchList.length} 项 / 暂停 ${pauseList.length} 项`,
-          reason: 'Admin 停用模型（方案 C 逐功能白名单校验）', ref: m.code,
-          beforeJson: beforeSnap, afterJson: afterSnap
+          scope: `受影响 ${affectedOpNames.length} 家：切替代 ${switchBindings.length} 项 / 暂停 ${pauseBindings.length} 项`,
+          reason: 'Admin 停用模型（方案 C 逐功能白名单校验并实际更新功能状态）', ref: m.code,
+          beforeJson: beforeSnap,
+          afterJson: { ...afterSnap, switchedFeatures: switchBindings.map(x => x.label), pausedFeatures: pauseBindings.map(x => x.label) }
         });
         renderPage();
-        showToast(`已停用【${m.name}】：切替代 ${switchList.length} 项、暂停 ${pauseList.length} 项并通知管理员`);
+        showToast(`已停用【${m.name}】：实际切替代 ${switchBindings.length} 项、置暂停 ${pauseBindings.length} 项并通知管理员`);
       }
     );
   } else {
@@ -1153,7 +1204,7 @@ function handleModelSwitch(idx, checkbox) {
       beforeJson: beforeSnap, afterJson: { ...m }
     });
     renderPage();
-    showToast(`已重新启用对外模型【${m.name}】`);
+    showToast(`已重新启用对外模型【${m.name}】（此前已暂停的功能可由品牌管理员重选或恢复）`);
   }
 }
 
@@ -1186,9 +1237,9 @@ function confirmAddModel() {
     code, name, tierTag, allowedModules: mods.length ? mods : ['导购私域工具'],
     fallbackLogical, primary, fallback, markup, maxTokens, timeoutMs, scope: 'all', enabled: true
   });
-  const snap = { tierTag, primary, fallback, fallbackLogical, markup, maxTokens, timeoutMs, scope: 'all' };
+  const snap = { tierTag, primary, fallback, fallbackLogical, markup, maxTokens, timeoutMs, scope: 'all', effectiveScope: 'all' };
   const audId = 'AUD-' + Date.now().toString().slice(-8);
-  state.routeAudits.unshift({ id: audId, time: nowBJ(), operator: 'admin', modelCode: code, model: name, beforeSnap: snap, afterSnap: snap, scope: '全网生效', reason: '新建对外逻辑模型' });
+  state.routeAudits.unshift({ id: audId, time: nowBJ(), operator: 'admin', modelCode: code, model: name, effectiveScope: 'all', beforeSnap: snap, afterSnap: snap, scope: '全网生效', reason: '新建对外逻辑模型' });
   state.globalAudits.unshift({ id: 'GA-' + Date.now().toString().slice(-8), time: nowBJ(), date: todayBJ(), operator: 'admin (平台超管)', target: code, action: '新建对外逻辑模型', scope: '全网生效', reason: '新建发布', ref: audId, beforeJson: null, afterJson: snap });
   closeModal('addModelModal'); renderPage(); showToast(`已发布对外模型【${name}】`);
 }
@@ -1214,8 +1265,10 @@ function saveRouteEdit() {
   const m = state.logicalModels.find(x => x.code === code);
   const reason = document.getElementById('editReason').value.trim();
   if (!reason) { showToast('请填写变更原因以写入不可篡改审计日志'); return; }
-  const beforeSnap = { tierTag: m.tierTag, primary: m.primary, fallback: m.fallback, fallbackLogical: m.fallbackLogical, markup: m.markup, maxTokens: m.maxTokens, timeoutMs: m.timeoutMs, scope: m.scope };
-  m.scope = document.getElementById('editRouteScope').value;
+  const targetScope = document.getElementById('editRouteScope').value;
+  // 单条审计变更前后归属同一 effectiveScope（消除跨范围回滚歧义）
+  const beforeSnap = { tierTag: m.tierTag, primary: m.primary, fallback: m.fallback, fallbackLogical: m.fallbackLogical, markup: m.markup, maxTokens: m.maxTokens, timeoutMs: m.timeoutMs, scope: targetScope, effectiveScope: targetScope };
+  m.scope = targetScope;
   m.tierTag = document.getElementById('editTierTag').value;
   m.fallbackLogical = document.getElementById('editFallbackLogical').value;
   m.primary = document.getElementById('editPrimaryModel').value;
@@ -1223,26 +1276,27 @@ function saveRouteEdit() {
   m.markup = parseFloat(document.getElementById('editMarkup').value) || 1.5;
   m.maxTokens = parseInt(document.getElementById('editMaxTokens').value, 10) || 4096;
   m.timeoutMs = parseInt(document.getElementById('editTimeoutMs').value, 10) || 30000;
-  const afterSnap = { tierTag: m.tierTag, primary: m.primary, fallback: m.fallback, fallbackLogical: m.fallbackLogical, markup: m.markup, maxTokens: m.maxTokens, timeoutMs: m.timeoutMs, scope: m.scope };
+  const afterSnap = { tierTag: m.tierTag, primary: m.primary, fallback: m.fallback, fallbackLogical: m.fallbackLogical, markup: m.markup, maxTokens: m.maxTokens, timeoutMs: m.timeoutMs, scope: targetScope, effectiveScope: targetScope };
   const audId = 'AUD-' + Date.now().toString().slice(-8);
-  const scopeLabel = m.scope === 'canary' ? '测试品牌灰度 (OP-1001)' : '全网生效';
-  state.routeAudits.unshift({ id: audId, time: nowBJ(), operator: 'admin', modelCode: code, model: m.name, beforeSnap, afterSnap, scope: scopeLabel, reason });
+  const scopeLabel = targetScope === 'canary' ? '测试品牌灰度 (OP-1001)' : '全网生效';
+  state.routeAudits.unshift({ id: audId, time: nowBJ(), operator: 'admin', modelCode: code, model: m.name, effectiveScope: targetScope, beforeSnap, afterSnap, scope: scopeLabel, reason });
   state.globalAudits.unshift({ id: 'GA-' + Date.now().toString().slice(-8), time: nowBJ(), date: todayBJ(), operator: 'admin (平台超管)', target: `${m.code} (${m.name})`, action: '模型路由热切换', scope: scopeLabel, reason, ref: audId, beforeJson: beforeSnap, afterJson: afterSnap });
-  closeModal('routeEditModal'); renderPage(); showToast('模型映射完整配置已热生效并记录全字段快照');
+  closeModal('routeEditModal'); renderPage(); showToast(`模型映射完整配置已热生效（生效范围：${scopeLabel}）并记录全字段快照`);
 }
 
 function openRollbackModal(auditId) {
   const a = state.routeAudits.find(x => x.id === auditId);
   if (!a) return;
   const m = state.logicalModels.find(x => x.code === a.modelCode);
-  const origScopeLabel = a.beforeSnap.scope === 'canary' ? '测试品牌灰度 (OP-1001)' : '全网生效';
+  const effScope = a.effectiveScope || a.beforeSnap.scope;
+  const origScopeLabel = effScope === 'canary' ? '测试品牌灰度 (OP-1001)' : '全网生效';
   document.getElementById('rbAuditId').value = auditId;
   document.getElementById('rbReason').value = '';
   document.getElementById('rbDiffBox').innerHTML = `
-    <div>目标对外模型：<strong>${a.model}</strong>（关联审计号 <code>${a.id}</code>）</div>
+    <div>目标对外模型：<strong>${a.model}</strong>（撤销审计号 <code>${a.id}</code> 的变更）</div>
     <div style="margin-top:4px;color:var(--text-muted);">当前生效：档位 ${m.tierTag} ｜ 主 ${m.primary} ｜ 备 ${m.fallback} ｜ 替代 ${getModelName(m.fallbackLogical)} ｜ ${m.markup.toFixed(1)}x ｜ max=${m.maxTokens} ｜ timeout=${m.timeoutMs}ms</div>
     <div style="margin-top:4px;color:var(--danger);">回滚恢复为：档位 <strong>${a.beforeSnap.tierTag}</strong> ｜ 主 <strong>${a.beforeSnap.primary}</strong> ｜ 备 ${a.beforeSnap.fallback} ｜ 替代 ${getModelName(a.beforeSnap.fallbackLogical)} ｜ ${a.beforeSnap.markup.toFixed(1)}x ｜ max=${a.beforeSnap.maxTokens} ｜ timeout=${a.beforeSnap.timeoutMs}ms</div>
-    <div style="margin-top:6px;">锁定恢复范围（只读，严格按原快照恢复，不可篡改）：<span class="tag tag-info">${origScopeLabel}</span></div>
+    <div style="margin-top:6px;">锁定恢复范围（只读，撤销本次变更并严格按同一原生效范围恢复，不可篡改）：<span class="tag tag-info">${origScopeLabel}</span></div>
   `;
   openModal('rollbackConfirmModal');
 }
@@ -1253,15 +1307,16 @@ function confirmRollbackAudit() {
   if (!reason) { showToast('请填写回滚原因以留存不可篡改审计记录'); return; }
   const a = state.routeAudits.find(x => x.id === auditId);
   const m = state.logicalModels.find(x => x.code === a.modelCode);
-  const curSnap = { tierTag: m.tierTag, primary: m.primary, fallback: m.fallback, fallbackLogical: m.fallbackLogical, markup: m.markup, maxTokens: m.maxTokens, timeoutMs: m.timeoutMs, scope: m.scope };
-  const restoredSnap = { ...a.beforeSnap }; // 严格锁原 scope，不改范围
+  const effScope = a.effectiveScope || a.beforeSnap.scope;
+  const curSnap = { tierTag: m.tierTag, primary: m.primary, fallback: m.fallback, fallbackLogical: m.fallbackLogical, markup: m.markup, maxTokens: m.maxTokens, timeoutMs: m.timeoutMs, scope: effScope, effectiveScope: effScope };
+  const restoredSnap = { ...a.beforeSnap, scope: effScope, effectiveScope: effScope };
   Object.assign(m, restoredSnap);
   const rbId = 'RB-' + Date.now().toString().slice(-8);
-  const origScopeLabel = restoredSnap.scope === 'canary' ? '测试品牌灰度 (OP-1001)' : '全网生效';
-  state.routeAudits.unshift({ id: rbId, time: nowBJ(), operator: 'admin', modelCode: a.modelCode, model: a.model, beforeSnap: curSnap, afterSnap: restoredSnap, scope: origScopeLabel, reason: `[回滚至 ${auditId}] ${reason}` });
+  const origScopeLabel = effScope === 'canary' ? '测试品牌灰度 (OP-1001)' : '全网生效';
+  state.routeAudits.unshift({ id: rbId, time: nowBJ(), operator: 'admin', modelCode: a.modelCode, model: a.model, effectiveScope: effScope, beforeSnap: curSnap, afterSnap: restoredSnap, scope: origScopeLabel, reason: `[回滚撤销 ${auditId}] ${reason}` });
   state.globalAudits.unshift({ id: 'GA-' + Date.now().toString().slice(-8), time: nowBJ(), date: todayBJ(), operator: 'admin (平台超管)', target: `${a.modelCode} (${a.model})`, action: '按原完整快照回滚路由', scope: origScopeLabel, reason: `[${auditId}] ${reason}`, ref: rbId, beforeJson: curSnap, afterJson: restoredSnap });
   closeModal('rollbackConfirmModal'); renderPage();
-  showToast(`已按快照 ${auditId} 完整恢复（原生效范围：${origScopeLabel}）`);
+  showToast(`已按快照 ${auditId} 撤销变更并完整恢复（锁定范围：${origScopeLabel}）`);
 }
 
 // ================= 页面 2：算力账户 =================
@@ -1325,9 +1380,16 @@ function renderAccounts(c) {
       ${state.accountTab === 'wallets' ? `
         <div class="toolbar">
           <span class="ctrl-label">运营中心/公司：</span>
-          <input class="ctrl-input" style="width:230px;" id="tenantSearchInput" value="${state.tenantSearch}" placeholder="输入公司名称 / 代码 / 运营中心 ID" onkeydown="if(event.key==='Enter'){state.tenantSearch=this.value;state.tenantPage=1;renderPage();}" />
+          <input class="ctrl-input" style="width:220px;" id="tenantSearchInput" value="${state.tenantSearch}" placeholder="输入公司名称 / 代码 / 运营中心 ID" onkeydown="if(event.key==='Enter'){state.tenantSearch=this.value;state.tenantPage=1;renderPage();}" />
           <button type="button" class="btn btn-plain" onclick="state.tenantSearch=document.getElementById('tenantSearchInput').value;state.tenantPage=1;renderPage()">搜索</button>
           <button type="button" class="btn btn-default" onclick="state.tenantSearch='';state.tenantPage=1;renderPage()">重置</button>
+          <span style="margin-left:auto;font-size:12px;color:var(--text-muted);">列表态演示：</span>
+          <select class="ctrl-select" style="height:28px;font-size:12px;" aria-label="列表状态演示" onchange="state.listStateDemo=this.value;renderPage()">
+            <option value="normal" ${state.listStateDemo==='normal'?'selected':''}>正常数据</option>
+            <option value="loading" ${state.listStateDemo==='loading'?'selected':''}>加载中</option>
+            <option value="empty" ${state.listStateDemo==='empty'?'selected':''}>无业务数据空态</option>
+            <option value="error" ${state.listStateDemo==='error'?'selected':''}>加载失败（含重试）</option>
+          </select>
         </div>
         <div class="table-wrap">
           <table class="crm-table">
@@ -1339,7 +1401,10 @@ function renderAccounts(c) {
               </tr>
             </thead>
             <tbody>
-              ${tRows.length ? tRows.map(t => {
+              ${state.listStateDemo === 'loading' ? `<tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:32px;">正在加载运营中心算力账户数据，请稍候...</td></tr>`
+              : state.listStateDemo === 'error' ? `<tr><td colspan="8" style="text-align:center;color:var(--danger);padding:28px;">列表加载失败（网络超时） <button type="button" class="btn btn-plain" style="margin-left:10px;height:28px;" onclick="state.listStateDemo='normal';renderPage();showToast('重试加载成功')">重新加载</button></td></tr>`
+              : state.listStateDemo === 'empty' ? `<tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:32px;">暂无符合条件的运营中心算力账户</td></tr>`
+              : tRows.length ? tRows.map(t => {
                 const bBal = getTenantPoolSum(t.id, 'brand');
                 const sBal = getTenantPoolSum(t.id, 'shop');
                 const pBal = getTenantPoolSum(t.id, 'personal');
@@ -1358,7 +1423,7 @@ function renderAccounts(c) {
               }).join('') : `<tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:24px;">无匹配结果的运营中心</td></tr>`}
             </tbody>
           </table>
-          ${renderPager(filteredTenants.length, state.tenantPage, state.tenantPageSize, 'tenantPage', 'tenantPageSize')}
+          ${state.listStateDemo === 'normal' ? renderPager(filteredTenants.length, state.tenantPage, state.tenantPageSize, 'tenantPage', 'tenantPageSize') : ''}
         </div>
       ` : state.accountTab === 'credits' ? `
         <div class="toolbar">
@@ -1580,18 +1645,40 @@ function onMcWalletOrTypeChange() {
     }
   }
   if (isVoid) {
-    const recs = state.manualCredits.filter(mc => mc.walletId === walletId && mc.pts > 0 && (mc.pts - (mc.voidedPts || 0)) > 0);
+    const onlineOpts = state.onlineRechargeOrders
+      .filter(o => o.walletId === walletId && (o.totalPts - (o.voidedPts || 0)) > 0)
+      .map(o => ({ key: 'ONLINE:' + o.orderNo, label: `[线上充值] ${o.orderNo}（${o.tierName} · 原到账 +${fmt(o.totalPts)} / 已作废 ${fmt(o.voidedPts || 0)} / 可作废 ${fmt(o.totalPts - (o.voidedPts || 0))} 点）` }));
+    const manualOpts = state.manualCredits
+      .filter(mc => mc.walletId === walletId && mc.pts > 0 && (mc.pts - (mc.voidedPts || 0)) > 0)
+      .map(mc => ({ key: 'MANUAL:' + mc.no, label: `[人工入账] ${mc.no}（${mc.type} · 原入 +${fmt(mc.pts)} / 已作废 ${fmt(mc.voidedPts || 0)} / 可作废 ${fmt(mc.pts - (mc.voidedPts || 0))} 点）` }));
+    const allOpts = [...onlineOpts, ...manualOpts];
     const rSel = document.getElementById('mcRelatedRecord');
-    if (!recs.length) {
-      rSel.innerHTML = `<option value="">该唯一目标钱包无可作废的正向入账单（禁止提交）</option>`;
+    if (!allOpts.length) {
+      rSel.innerHTML = `<option value="">该唯一目标钱包无可作废的线上充值单或人工正向入账单（禁止提交）</option>`;
       canSubmit = false;
     } else {
-      rSel.innerHTML = recs.map(mc => `<option value="${mc.no}">${mc.no}（${mc.type} · 原入 +${fmt(mc.pts)} / 已作废 ${fmt(mc.voidedPts || 0)} / 可作废 ${fmt(mc.pts - (mc.voidedPts || 0))} 点）</option>`).join('');
+      rSel.innerHTML = allOpts.map(x => `<option value="${x.key}">${x.label}</option>`).join('');
+      rSel.value = allOpts[0].key;
       onMcRelatedRecordChange();
     }
   }
   document.getElementById('mcSubmitBtn').disabled = !canSubmit;
   updateMcBalancePreview();
+}
+
+function findVoidableSource(walletId, key) {
+  if (!key) return null;
+  if (key.startsWith('ONLINE:')) {
+    const orderNo = key.slice(7);
+    const o = state.onlineRechargeOrders.find(x => x.orderNo === orderNo && x.walletId === walletId);
+    return o ? { kind: 'ONLINE_RECHARGE', refNo: o.orderNo, origPts: o.totalPts, obj: o } : null;
+  }
+  if (key.startsWith('MANUAL:')) {
+    const recNo = key.slice(7);
+    const r = state.manualCredits.find(x => x.no === recNo && x.walletId === walletId && x.pts > 0);
+    return r ? { kind: 'MANUAL_CREDIT', refNo: r.no, origPts: r.pts, obj: r } : null;
+  }
+  return null;
 }
 
 function onMcRelatedBillChange() {
@@ -1600,8 +1687,9 @@ function onMcRelatedBillChange() {
   updateMcBalancePreview();
 }
 function onMcRelatedRecordChange() {
-  const r = state.manualCredits.find(x => x.no === document.getElementById('mcRelatedRecord').value);
-  if (r) document.getElementById('mcPts').value = Math.max(1, r.pts - (r.voidedPts || 0));
+  const walletId = document.getElementById('mcTargetWallet').value;
+  const src = findVoidableSource(walletId, document.getElementById('mcRelatedRecord').value);
+  if (src) document.getElementById('mcPts').value = Math.max(1, src.origPts - (src.obj.voidedPts || 0));
   updateMcBalancePreview();
 }
 function updateMcBalancePreview() {
@@ -1645,13 +1733,13 @@ function confirmManualCredit() {
     b.refundedPts += rawPts;
     related = billNo;
   } else if (type === '错充/误赠反向作废') {
-    const recNo = document.getElementById('mcRelatedRecord').value;
-    const orig = state.manualCredits.find(x => x.no === recNo && x.walletId === walletId && x.pts > 0);
-    if (!orig) { showToast('该唯一目标钱包无可作废的正向入账单，禁止提交'); return; }
-    const rem = orig.pts - (orig.voidedPts || 0);
-    if (rawPts > rem) { showToast(`超额拦截：原入账单 ${recNo} 剩余可作废上限为 ${fmt(rem)} 点`); return; }
-    orig.voidedPts = (orig.voidedPts || 0) + rawPts;
-    related = recNo;
+    const key = document.getElementById('mcRelatedRecord').value;
+    const src = findVoidableSource(walletId, key);
+    if (!src) { showToast('该唯一目标钱包无可作废的线上充值单或人工正向入账单，禁止提交'); return; }
+    const rem = src.origPts - (src.obj.voidedPts || 0);
+    if (rawPts > rem) { showToast(`超额拦截：原单 ${src.refNo} 剩余可作废上限为 ${fmt(rem)} 点`); return; }
+    src.obj.voidedPts = (src.obj.voidedPts || 0) + rawPts;
+    related = `${src.kind === 'ONLINE_RECHARGE' ? '[线上]' : '[人工]'}${src.refNo}`;
   }
 
   const t = state.tenants.find(x => x.id === opId);
