@@ -234,7 +234,7 @@
         <div class="bc-popover" id="bcPopover" role="tooltip"></div>
         <span class="bc-crumb" id="bcCrumb">操作中心 / AI 管理 / 模型切换</span>
       </div>
-      <span class="bc-tag">内部经营与网关治理后台 · 客户侧完全不可见</span>
+      <span class="bc-tag">平台内部管理后台 · 商家不可见</span>
     </div>
 
     <div class="router-view-inner" id="pageContainer"></div>
@@ -305,7 +305,7 @@
         </div>
       </div>
       <div class="form-row" style="margin-bottom:0;">
-        <label for="editReason">变更原因（必填 · 写入全字段快照审计日志，保留 5 年）</label>
+        <label for="editReason">变更原因（必填 · 记入操作日志，保留 5 年）</label>
         <input class="ctrl-input" id="editReason" placeholder="例如：新模型单价降 35%，测试品牌验证通过切全量" oninput="markModalDirty()" />
       </div>
     </div>
@@ -485,7 +485,7 @@
           <select class="ctrl-select" id="nmFallbackLogical" onchange="markModalDirty()"></select>
         </div>
       </div>
-      <div class="form-row"><label for="nmModules">适用板块白名单（逗号分隔）</label><input class="ctrl-input" id="nmModules" value="导购私域工具, C 端会员 AI 穿搭" oninput="markModalDirty()" /></div>
+      <div class="form-row"><label for="nmModules">适用业务板块（逗号分隔）</label><input class="ctrl-input" id="nmModules" value="导购私域工具, C 端会员 AI 穿搭" oninput="markModalDirty()" /></div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
         <div class="form-row">
           <label for="nmPrimary">主底层物理模型</label>
@@ -522,18 +522,18 @@
 <div class="modal-mask" id="rollbackConfirmModal" role="dialog" aria-modal="true" aria-labelledby="rbDialogTitle">
   <div class="crm-dialog" style="width:580px;">
     <div class="dialog-hd" style="color:var(--danger);">
-      <span id="rbDialogTitle">高危操作确认 · 按原完整快照与原生效范围回滚</span>
+      <span id="rbDialogTitle">确认恢复 · 按历史版本配置与原范围回滚</span>
       <button type="button" class="dialog-close" aria-label="关闭" onclick="requestCloseModal('rollbackConfirmModal')">&times;</button>
     </div>
     <div class="dialog-bd">
       <input type="hidden" id="rbAuditId" />
       <div class="notice-bar danger">
-        <span>回滚将严格恢复原快照中的<strong>全部字段</strong>（消耗档位、主/备模型、预设兼容替代、倍率、max_tokens、timeout_ms）及<strong>原生效范围（锁定不可修改）</strong>；在途任务不受影响。</span>
+        <span>恢复操作将完整还原该历史版本的<strong>全部配置</strong>（消耗档位、主/备模型、预设替代、倍率、max_tokens、timeout_ms）并沿用<strong>原生效范围</strong>；正在进行中的任务不受影响。</span>
       </div>
       <div id="rbDiffBox" class="diff-box"></div>
       <div class="form-row" style="margin-bottom:0;">
         <label for="rbReason">回滚原因（必填 · 追加写入不可篡改审计日志，保留 5 年）</label>
-        <input class="ctrl-input" id="rbReason" placeholder="例如：新通道偶发超时，按原快照与原范围恢复" oninput="markModalDirty()" />
+        <input class="ctrl-input" id="rbReason" placeholder="例如：新通道偶发超时，恢复至上一个稳定版本" oninput="markModalDirty()" />
       </div>
     </div>
     <div class="dialog-ft">
@@ -610,7 +610,7 @@
       <div id="rpDeltaPreview" class="diff-box"></div>
       <div class="form-row">
         <label for="rpNote">财务核对证据 / 凭证说明（必填 · 保留 5 年）</label>
-        <input class="ctrl-input" id="rpNote" placeholder="例如：已对接通道商账单核销，单号 VTX-20261229-91" oninput="markModalDirty()" />
+        <input class="ctrl-input" id="rpNote" placeholder="例如：已核对通道商账单结算，单号 VTX-20261229-91" oninput="markModalDirty()" />
       </div>
       <label style="display:flex;align-items:flex-start;gap:8px;font-size:12px;color:#cf1322;background:#fff2f0;border:1px solid #ffccc7;padding:8px 10px;border-radius:4px;cursor:pointer;">
         <input type="checkbox" id="rpSecondCheck" style="margin-top:3px;" onchange="markModalDirty()" />
@@ -636,7 +636,7 @@
       <div id="dsInfoBox" class="diff-box"></div>
       <div class="form-row">
         <label for="dsNote">核实说明（必填）</label>
-        <input class="ctrl-input" id="dsNote" placeholder="例如：已核对微信商户平台流水，确系回调超时漏入账，按原套餐快照补入原钱包" oninput="markModalDirty()" />
+        <input class="ctrl-input" id="dsNote" placeholder="例如：已核对微信商户平台流水，确系漏入账，按原下单套餐补入原账户" oninput="markModalDirty()" />
       </div>
       <div class="form-row" style="margin-bottom:0;">
         <label for="dsPassword" style="color:var(--danger);">管理员确认密码（必填 · 原型演示校验非空，生产对接服务端验密）</label>
@@ -654,7 +654,7 @@
 <div class="modal-mask" id="auditSnapModal" role="dialog" aria-modal="true" aria-labelledby="asTitle">
   <div class="crm-dialog" style="width:660px;">
     <div class="dialog-hd">
-      <span id="asTitle">完整审计快照详情（保留 5 年）</span>
+      <span id="asTitle">配置变更详情（保留 5 年）</span>
       <button type="button" class="dialog-close" aria-label="关闭" onclick="closeModal('auditSnapModal')">&times;</button>
     </div>
     <div class="dialog-bd" id="auditSnapBody"></div>
@@ -1032,17 +1032,17 @@ function renderModels(c) {
   c.innerHTML = `
     <div class="view-block">
       <div class="block-head">
-        <div class="block-title">对外逻辑模型 ↔ 底层物理模型热切换 <span class="block-sub">全网秒级生效；停用时逐功能校验预设兼容替代模型白名单</span></div>
+        <div class="block-title">对外模型与底层通道配置 <span class="block-sub">保存后即时生效；停用时自动按功能支持范围切换替代模型或暂停</span></div>
         <button type="button" class="btn btn-primary" onclick="openAddModelModal()">新建对外模型</button>
       </div>
       <div class="notice-bar">
-        <span>隔离红线：客户侧仅见「对外展示名称」与「消耗档位：低 / 中 / 高」；在途任务锁定原模型不中断。</span>
+        <span>说明：商家仅能看到「对外展示名称」与「消耗档位（低 / 中 / 高）」；正在进行中的任务仍按原模型完成，不会中断。</span>
       </div>
       <div class="table-wrap">
         <table class="crm-table">
           <thead>
             <tr>
-              <th>对外展示模型（客户可见）</th><th>适用板块白名单</th><th>停用预设兼容替代</th>
+              <th>对外展示模型（客户可见）</th><th>适用业务板块</th><th>停用预设兼容替代</th>
               <th>主 / 备物理模型（内部）</th><th class="num">加价倍率</th><th class="num">max_tokens / timeout</th>
               <th style="width:82px;">状态</th><th style="width:84px;">操作</th>
             </tr>
@@ -1073,7 +1073,7 @@ function renderModels(c) {
 
     <div class="view-block">
       <div class="block-head">
-        <div class="block-title">各运营中心功能模型绑定与停用处置实时状态 <span class="block-sub">停用对外模型确认后，此处实时落盘「自动切替代」或「功能已暂停」实际状态</span></div>
+        <div class="block-title">各运营中心功能模型绑定与停用处置实时状态 <span class="block-sub">停用对外模型后，此处实时更新各功能「自动切换」或「已暂停」状态</span></div>
       </div>
       <div class="table-wrap">
         <table class="crm-table">
@@ -1088,7 +1088,7 @@ function renderModels(c) {
                   <td><span class="tag tag-gray">${f.module}</span> ${f.name}</td>
                   <td><strong>${getModelName(b.modelCode)}</strong></td>
                   <td><span class="tag ${statusTag}">${b.status}</span></td>
-                  <td style="font-size:12px;color:var(--text-sub);">${b.note || '按白名单正常调用'}</td>
+                  <td style="font-size:12px;color:var(--text-sub);">${b.note || '正常使用中'}</td>
                 </tr>
               `;
             }).join('')}
@@ -1098,10 +1098,10 @@ function renderModels(c) {
     </div>
 
     <div class="view-block">
-      <div class="block-head"><div class="block-title">模型路由完整快照审计日志 <span class="block-sub">保留 5 年 · 单条变更归属同一生效范围，回滚严格锁定该原范围撤销本次变更</span></div></div>
+      <div class="block-head"><div class="block-title">模型配置变更记录 <span class="block-sub">保留 5 年 · 支持按原配置与原范围一键恢复</span></div></div>
       <div class="table-wrap">
         <table class="crm-table">
-          <thead><tr><th>审计编号</th><th>北京时间 / 操作人</th><th>对外模型</th><th>变更前完整快照</th><th>变更后完整快照</th><th>生效范围（变更前后一致）</th><th>变更原因</th><th style="width:94px;">操作</th></tr></thead>
+          <thead><tr><th>记录编号</th><th>北京时间 / 操作人</th><th>对外模型</th><th>变更前配置</th><th>变更后配置</th><th>生效范围</th><th>变更原因</th><th style="width:94px;">操作</th></tr></thead>
           <tbody>
             ${state.routeAudits.map(a => {
               const effScope = a.effectiveScope || a.beforeSnap.scope;
@@ -1120,7 +1120,7 @@ function renderModels(c) {
                   </td>
                   <td><span class="tag tag-info">${effScope === 'canary' ? '测试品牌灰度 (OP-1001)' : '全网生效'}</span></td>
                   <td>${a.reason}</td>
-                  <td><button type="button" class="link-btn danger" onclick="openRollbackModal('${a.id}')">按快照回滚</button></td>
+                  <td><button type="button" class="link-btn danger" onclick="openRollbackModal('${a.id}')">恢复此版本</button></td>
                 </tr>
               `;
             }).join('')}
@@ -1163,7 +1163,7 @@ function handleModelSwitch(idx, checkbox) {
       <div><strong>精确受影响运营中心（${affectedOpNames.length} 家）：</strong>${affectedOpNames.length ? affectedOpNames.join('、') : '当前暂无运营中心选用该模型'}</div>
       ${switchBindings.length ? `<div style="margin-top:6px;color:#07B32F;"><strong>① 命中白名单 → 自动切换至兼容替代【${alt.name}】并通知管理员（${switchBindings.length} 项）：</strong><br/>${switchBindings.map(x => x.label).join('；')}</div>` : ''}
       ${pauseBindings.length ? `<div style="margin-top:6px;color:#cf1322;"><strong>${switchBindings.length ? '②' : '①'} 无兼容替代或替代未命中功能白名单 → 暂停功能并通知管理员重新选型（${pauseBindings.length} 项）：</strong><br/>${pauseBindings.map(x => x.label).join('；')}</div>` : ''}
-      <div style="margin-top:6px;"><strong>在途任务保障：</strong>所有已发起的在途任务继续按原模型完成结算，绝不中途切换。</div>
+      <div style="margin-top:6px;"><strong>在途任务保障：</strong>所有正在进行中的任务仍按原模型完成，不会中途中断。</div>
     `;
     openDangerConfirm(
       `确认停用对外模型 · ${m.name}`,
@@ -1187,7 +1187,7 @@ function handleModelSwitch(idx, checkbox) {
           id: 'GA-' + Date.now().toString().slice(-8), time: nowBJ(), date: todayBJ(), operator: 'admin (平台超管)',
           target: `${m.code} (${m.name})`, action: '停用对外模型',
           scope: `受影响 ${affectedOpNames.length} 家：切替代 ${switchBindings.length} 项 / 暂停 ${pauseBindings.length} 项`,
-          reason: 'Admin 停用模型（方案 C 逐功能白名单校验并实际更新功能状态）', ref: m.code,
+          reason: '平台停用模型（按功能支持范围自动切换替代模型或暂停）', ref: m.code,
           beforeJson: beforeSnap,
           afterJson: { ...afterSnap, switchedFeatures: switchBindings.map(x => x.label), pausedFeatures: pauseBindings.map(x => x.label) }
         });
@@ -1281,7 +1281,7 @@ function saveRouteEdit() {
   const scopeLabel = targetScope === 'canary' ? '测试品牌灰度 (OP-1001)' : '全网生效';
   state.routeAudits.unshift({ id: audId, time: nowBJ(), operator: 'admin', modelCode: code, model: m.name, effectiveScope: targetScope, beforeSnap, afterSnap, scope: scopeLabel, reason });
   state.globalAudits.unshift({ id: 'GA-' + Date.now().toString().slice(-8), time: nowBJ(), date: todayBJ(), operator: 'admin (平台超管)', target: `${m.code} (${m.name})`, action: '模型路由热切换', scope: scopeLabel, reason, ref: audId, beforeJson: beforeSnap, afterJson: afterSnap });
-  closeModal('routeEditModal'); renderPage(); showToast(`模型映射完整配置已热生效（生效范围：${scopeLabel}）并记录全字段快照`);
+  closeModal('routeEditModal'); renderPage(); showToast(`模型映射完整配置已热生效（生效范围：${scopeLabel}）并记入变更记录`);
 }
 
 function openRollbackModal(auditId) {
@@ -1316,7 +1316,7 @@ function confirmRollbackAudit() {
   state.routeAudits.unshift({ id: rbId, time: nowBJ(), operator: 'admin', modelCode: a.modelCode, model: a.model, effectiveScope: effScope, beforeSnap: curSnap, afterSnap: restoredSnap, scope: origScopeLabel, reason: `[回滚撤销 ${auditId}] ${reason}` });
   state.globalAudits.unshift({ id: 'GA-' + Date.now().toString().slice(-8), time: nowBJ(), date: todayBJ(), operator: 'admin (平台超管)', target: `${a.modelCode} (${a.model})`, action: '按原完整快照回滚路由', scope: origScopeLabel, reason: `[${auditId}] ${reason}`, ref: rbId, beforeJson: curSnap, afterJson: restoredSnap });
   closeModal('rollbackConfirmModal'); renderPage();
-  showToast(`已按快照 ${auditId} 撤销变更并完整恢复（锁定范围：${origScopeLabel}）`);
+  showToast(`已按记录 ${auditId} 恢复原配置（生效范围：${origScopeLabel}）`);
 }
 
 // ================= 页面 2：算力账户 =================
@@ -1387,7 +1387,7 @@ function renderAccounts(c) {
           <select class="ctrl-select" style="height:28px;font-size:12px;" aria-label="列表状态演示" onchange="state.listStateDemo=this.value;renderPage()">
             <option value="normal" ${state.listStateDemo==='normal'?'selected':''}>正常数据</option>
             <option value="loading" ${state.listStateDemo==='loading'?'selected':''}>加载中</option>
-            <option value="empty" ${state.listStateDemo==='empty'?'selected':''}>无业务数据空态</option>
+            <option value="empty" ${state.listStateDemo==='empty'?'selected':''}>暂无数据</option>
             <option value="error" ${state.listStateDemo==='error'?'selected':''}>加载失败（含重试）</option>
           </select>
         </div>
@@ -1516,7 +1516,7 @@ function renderAccounts(c) {
                   <td>${a.time}</td><td>${a.operator}</td><td><strong>${a.target}</strong></td>
                   <td><span class="tag tag-warn">${a.action}</span></td><td>${a.scope}</td>
                   <td>${a.reason} <span class="tag tag-gray">${a.ref}</span></td>
-                  <td><button type="button" class="link-btn" onclick="openAuditSnapModal('${a.id}')">查看完整快照</button></td>
+                  <td><button type="button" class="link-btn" onclick="openAuditSnapModal('${a.id}')">查看详情</button></td>
                 </tr>
               `).join('') : `<tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:24px;">该时间范围内无匹配的审计记录</td></tr>`}
             </tbody>
@@ -1539,11 +1539,11 @@ function openAuditSnapModal(auditId) {
     </div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
       <div>
-        <div style="font-weight:600;margin-bottom:6px;font-size:13px;">变更前完整快照（before_json）</div>
+        <div style="font-weight:600;margin-bottom:6px;font-size:13px;">变更前配置</div>
         <pre class="json-pre">${JSON.stringify(a.beforeJson || {}, null, 2)}</pre>
       </div>
       <div>
-        <div style="font-weight:600;margin-bottom:6px;font-size:13px;">变更后完整快照（after_json）</div>
+        <div style="font-weight:600;margin-bottom:6px;font-size:13px;">变更后配置</div>
         <pre class="json-pre">${JSON.stringify(a.afterJson || {}, null, 2)}</pre>
       </div>
     </div>
@@ -1804,7 +1804,7 @@ function renderPoolTierSection(poolKey, title, sub) {
             </div>
             <div class="tier-pts">
               <div>到账总计：<strong style="color:var(--brand);">${fmt(t.basePts + t.bonusPts)} 点</strong>（基础 ${fmt(t.basePts)} + 赠送 ${fmt(t.bonusPts)}）</div>
-              <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">正常在用无有效期 · 不退现金 · 下单冻结套餐快照</div>
+              <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">正常在用无有效期 · 不退现金 · 到账点数以下单套餐为准</div>
             </div>
             <div class="tier-foot">
               <div style="display:flex;gap:4px;">
@@ -1827,7 +1827,7 @@ function renderTiers(c) {
   setBreadcrumb('充值套餐', '操作中心 / AI 管理 / 充值套餐', 'Admin 仅维护套餐配置，用户在晓柚系统付费；三池完全独立，每池按 PRD 规则保底至少保留 1 个上架中套餐，下架不影响有效期内已创建订单。');
   c.innerHTML = `
     <div class="notice-bar info">
-      <span>规则定案：线上充值严格以下单套餐快照为准；每个账户池至少保留 1 个上架中的套餐，禁止下架或删除最后一个上架套餐。</span>
+      <span>说明：线上充值到账点数以下单时的套餐内容为准；每类账户至少需保留 1 个上架中的套餐。</span>
     </div>
     ${renderPoolTierSection('brand', '品牌共享账户 · 固定充值套餐（WEB 后台微信/支付宝扫码）', '运营中心大额共享充值')}
     ${renderPoolTierSection('shop', '门店自购账户 · 固定充值套餐（WEB 门店端 & i店务微信支付）', '门店独立采购')}
@@ -2094,7 +2094,7 @@ function openDiffSupplement(diffId) {
   document.getElementById('dsInfoBox').innerHTML = `
     <div>充值单号：<strong>${d.orderNo}</strong> ｜ 渠道交易号：<code>${d.channelNo}</code></div>
     <div>绑定原唯一目标钱包：<strong>${d.pool}</strong>（<code>${d.walletId}</code>，当前余额 ${w ? fmt(w.balance) : 0} 点）</div>
-    <div>应补入套餐快照点数：<strong style="color:var(--brand)">+${fmt(d.expectedPts)} 点</strong> → 补后余额：<strong>${w ? fmt(w.balance + d.expectedPts) : fmt(d.expectedPts)} 点</strong></div>
+    <div>应补入原套餐点数：<strong style="color:var(--brand)">+${fmt(d.expectedPts)} 点</strong> → 补后余额：<strong>${w ? fmt(w.balance + d.expectedPts) : fmt(d.expectedPts)} 点</strong></div>
   `;
   document.getElementById('dsNote').value = '';
   document.getElementById('dsPassword').value = '';
