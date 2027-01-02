@@ -702,12 +702,12 @@
       <div class="form-row">
         <label for="rpMode">核结方式</label>
         <select class="ctrl-select" id="rpMode" onchange="onRpModeChange();markModalDirty()">
-          <option value="actual">按核定真实上游成本结算（系统按锁定倍率自动算最终点数）</option>
+          <option value="actual">按核定真实上游成本结算（系统按锁定倍率与折算率自动算最终点数）</option>
           <option value="free">按 0 点免单处理（全额退还原钱包暂显预估）</option>
         </select>
       </div>
       <div class="form-row" id="rpCostRmbRow">
-        <label for="rpCostRmb">核定上游真实成本（人民币，元）</label>
+        <label for="rpCostRmb" id="rpCostLabel">核定上游真实成本（人民币，元）</label>
         <input class="ctrl-input" type="number" step="0.0001" min="0" id="rpCostRmb" oninput="updateRpPreview();markModalDirty()" />
       </div>
       <div class="form-row" id="rpFreeReasonRow" style="display:none;">
@@ -858,7 +858,6 @@ const state = {
     { opId: 'OP-102', opName: '示范轻奢女装 B', featureCode: 'cron_ai_refresh', modelCode: 'model_b_std', status: '正常', note: '' },
     { opId: 'OP-104', opName: '示范运动鞋服 D', featureCode: 'canvas_ai_advice', modelCode: 'model_c_pro', status: '正常', note: '' }
   ],
-  listStateDemo: 'normal',
   routeAudits: [
     {
       id: 'AUD-20261229-02', time: '2026-12-29 18:20', operator: 'admin', modelCode: 'model_a_fast', model: '模型 A · 晓柚极速版',
@@ -884,39 +883,39 @@ const state = {
     { id: 'OP-107', company: '示范户外装备 G', shortName: '山野行者', code: 'DEMO_G', shops: 95, version: '标准版', expire: '2027-08-15', aiOpen: false },
     { id: 'OP-1001', company: '内部灰度测试运营中心', shortName: '测试品牌', code: 'TEST_01', shops: 10, version: '标准版', expire: '2028-01-01', aiOpen: true }
   ],
-  // 真实唯一钱包实账模型（解决阻塞 4：每笔调整只操作唯一 walletId，总览汇总由子钱包实时求和）
+  // 真实唯一钱包实账模型（1 元 = 100 点口径；每笔调整只操作唯一 walletId，总览汇总由子钱包实时求和）
   wallets: [
-    { id: 'W-OP101-BRAND', opId: 'OP-101', poolType: 'brand', name: '品牌共享账户（示范服饰集团 A）', balance: 1284650 },
-    { id: 'W-OP101-S301', opId: 'OP-101', poolType: 'shop', name: '南京西路直营店自购账户', balance: 86420 },
-    { id: 'W-OP101-S302', opId: 'OP-101', poolType: 'shop', name: '杭州湖滨银泰店自购账户', balance: 56380 },
-    { id: 'W-OP101-S304', opId: 'OP-101', poolType: 'shop', name: '广州天环广场店自购账户', balance: 24500 },
-    { id: 'W-OP101-E908', opId: 'OP-101', poolType: 'personal', name: '陈晓雪个人自购账户', balance: 18650 },
-    { id: 'W-OP101-E910', opId: 'OP-101', poolType: 'personal', name: '王思涵个人自购账户', balance: 17750 },
-    { id: 'W-OP102-BRAND', opId: 'OP-102', poolType: 'brand', name: '品牌共享账户（示范轻奢女装 B）', balance: 420900 },
-    { id: 'W-OP102-S401', opId: 'OP-102', poolType: 'shop', name: '青禾静安旗舰店自购账户', balance: 28000 },
-    { id: 'W-OP102-E401', opId: 'OP-102', poolType: 'personal', name: '林悦个人自购账户', balance: 12500 },
+    { id: 'W-OP101-BRAND', opId: 'OP-101', poolType: 'brand', name: '品牌共享账户（示范服饰集团 A）', balance: 128465 },
+    { id: 'W-OP101-S301', opId: 'OP-101', poolType: 'shop', name: '南京西路直营店自购账户', balance: 8642 },
+    { id: 'W-OP101-S302', opId: 'OP-101', poolType: 'shop', name: '杭州湖滨银泰店自购账户', balance: 5638 },
+    { id: 'W-OP101-S304', opId: 'OP-101', poolType: 'shop', name: '广州天环广场店自购账户', balance: 2450 },
+    { id: 'W-OP101-E908', opId: 'OP-101', poolType: 'personal', name: '陈晓雪个人自购账户', balance: 1865 },
+    { id: 'W-OP101-E910', opId: 'OP-101', poolType: 'personal', name: '王思涵个人自购账户', balance: 1775 },
+    { id: 'W-OP102-BRAND', opId: 'OP-102', poolType: 'brand', name: '品牌共享账户（示范轻奢女装 B）', balance: 42090 },
+    { id: 'W-OP102-S401', opId: 'OP-102', poolType: 'shop', name: '青禾静安旗舰店自购账户', balance: 2800 },
+    { id: 'W-OP102-E401', opId: 'OP-102', poolType: 'personal', name: '林悦个人自购账户', balance: 1250 },
     { id: 'W-OP103-BRAND', opId: 'OP-103', poolType: 'brand', name: '品牌共享账户（示范童装连锁 C）', balance: 0 },
-    { id: 'W-OP103-S501', opId: 'OP-103', poolType: 'shop', name: '云朵滨江店自购账户', balance: 64000 },
-    { id: 'W-OP104-BRAND', opId: 'OP-104', poolType: 'brand', name: '品牌共享账户（示范运动鞋服 D）', balance: 2150000 },
-    { id: 'W-OP105-BRAND', opId: 'OP-105', poolType: 'brand', name: '品牌共享账户（示范家居生活 E）', balance: 185000 },
-    { id: 'W-OP107-BRAND', opId: 'OP-107', poolType: 'brand', name: '品牌共享账户（示范户外装备 G）', balance: 342000 },
-    { id: 'W-OP1001-BRAND', opId: 'OP-1001', poolType: 'brand', name: '品牌共享账户（内部灰度测试运营中心）', balance: 880000 }
+    { id: 'W-OP103-S501', opId: 'OP-103', poolType: 'shop', name: '云朵滨江店自购账户', balance: 6400 },
+    { id: 'W-OP104-BRAND', opId: 'OP-104', poolType: 'brand', name: '品牌共享账户（示范运动鞋服 D）', balance: 215000 },
+    { id: 'W-OP105-BRAND', opId: 'OP-105', poolType: 'brand', name: '品牌共享账户（示范家居生活 E）', balance: 18500 },
+    { id: 'W-OP107-BRAND', opId: 'OP-107', poolType: 'brand', name: '品牌共享账户（示范户外装备 G）', balance: 34200 },
+    { id: 'W-OP1001-BRAND', opId: 'OP-1001', poolType: 'brand', name: '品牌共享账户（内部灰度测试运营中心）', balance: 88000 }
   ],
   // 线上已到账充值原单（按唯一 walletId 归属，纳入「错充/误赠/重复到账反向作废」候选，严格按套餐 base+bonus 快照）
   onlineRechargeOrders: [
-    { orderNo: 'RC-20261115-01', walletId: 'W-OP101-BRAND', tierName: '品牌标准包（100万+送8万）', saleRmb: 950, totalPts: 1080000, voidedPts: 0, payChannel: '微信支付', paidAt: '2026-11-15 10:00' },
-    { orderNo: 'RC-20260928-01', walletId: 'W-OP101-BRAND', tierName: '品牌体验包（50万+送2万）', saleRmb: 480, totalPts: 520000, voidedPts: 0, payChannel: '支付宝', paidAt: '2026-09-28 10:00' },
-    { orderNo: 'RC-20260928-05', walletId: 'W-OP101-S301', tierName: '门店月度包（10万+送1万）', saleRmb: 88, totalPts: 110000, voidedPts: 0, payChannel: '微信支付', paidAt: '2026-09-28 14:00' },
-    { orderNo: 'RC-20261226-08', walletId: 'W-OP101-E908', tierName: '个人常用包（3万+送4千）', saleRmb: 26.8, totalPts: 34000, voidedPts: 0, payChannel: '微信支付(i店务)', paidAt: '2026-12-26 11:20' },
-    { orderNo: 'RC-20261218-02', walletId: 'W-OP102-BRAND', tierName: '品牌体验包（50万+送2万）', saleRmb: 480, totalPts: 520000, voidedPts: 0, payChannel: '微信支付', paidAt: '2026-12-18 16:05' }
+    { orderNo: 'RC-20261115-01', walletId: 'W-OP101-BRAND', tierName: '品牌标准包（10w+送8,000）', saleRmb: 950, totalPts: 108000, voidedPts: 0, payChannel: '微信支付', paidAt: '2026-11-15 10:00' },
+    { orderNo: 'RC-20260928-01', walletId: 'W-OP101-BRAND', tierName: '品牌体验包（5w+送2,000）', saleRmb: 480, totalPts: 52000, voidedPts: 0, payChannel: '支付宝', paidAt: '2026-09-28 10:00' },
+    { orderNo: 'RC-20260928-05', walletId: 'W-OP101-S301', tierName: '门店月度包（1w+送1,000）', saleRmb: 88, totalPts: 11000, voidedPts: 0, payChannel: '微信支付', paidAt: '2026-09-28 14:00' },
+    { orderNo: 'RC-20261226-08', walletId: 'W-OP101-E908', tierName: '个人常用包（3,000+送400）', saleRmb: 26.8, totalPts: 3400, voidedPts: 0, payChannel: '微信支付(i店务)', paidAt: '2026-12-26 11:20' },
+    { orderNo: 'RC-20261218-02', walletId: 'W-OP102-BRAND', tierName: '品牌体验包（5w+送2,000）', saleRmb: 480, totalPts: 52000, voidedPts: 0, payChannel: '微信支付', paidAt: '2026-12-18 16:05' }
   ],
   // 归属具体唯一钱包的原任务账单（含已累计退点，防超额冲正）
   refundableBills: [
-    { billNo: 'BL-20261230-008', walletId: 'W-OP101-BRAND', feature: '画布 AI 结论生成', netPts: 208, refundedPts: 0 },
-    { billNo: 'BL-20261230-005', walletId: 'W-OP101-BRAND', feature: '营销人群智能圈选建议', netPts: 145, refundedPts: 45 },
-    { billNo: 'BL-20261231-088', walletId: 'W-OP101-S301', feature: '导购话术润色', netPts: 60, refundedPts: 0 },
-    { billNo: 'BL-20261231-041', walletId: 'W-OP101-E908', feature: '导购话术润色', netPts: 18, refundedPts: 0 },
-    { billNo: 'BL-20261229-102', walletId: 'W-OP102-BRAND', feature: '会员看板 AI 洞察', netPts: 96, refundedPts: 0 }
+    { billNo: 'BL-20261230-008', walletId: 'W-OP101-BRAND', feature: '画布 AI 结论生成', netPts: 21, refundedPts: 0 },
+    { billNo: 'BL-20261230-005', walletId: 'W-OP101-BRAND', feature: '营销人群智能圈选建议', netPts: 15, refundedPts: 5 },
+    { billNo: 'BL-20261231-088', walletId: 'W-OP101-S301', feature: '导购话术润色', netPts: 6, refundedPts: 0 },
+    { billNo: 'BL-20261231-041', walletId: 'W-OP101-E908', feature: '导购话术润色', netPts: 2, refundedPts: 0 },
+    { billNo: 'BL-20261229-102', walletId: 'W-OP102-BRAND', feature: '会员看板 AI 洞察', netPts: 10, refundedPts: 0 }
   ],
   featureRegistry: [
     { code: 'guide_script_polish', module: '导购私域工具', name: '导购话术润色（首批预置）', trigger: 'B端人工', billing: '轻量 Redis 软预扣', allowedModelCodes: ['model_a_fast', 'model_b_std'], status: true },
@@ -927,10 +926,10 @@ const state = {
     { code: 'c_end_qa_ai', module: 'C 端会员 AI 问答', name: '会员端智能导购问答', trigger: 'C端会员', billing: '轻量 Redis 软预扣', allowedModelCodes: ['model_a_fast', 'model_b_std'], status: true }
   ],
   manualCredits: [
-    { no: 'MC-20261229-03', time: '2026-12-29 17:45', opId: 'OP-101', op: '示范服饰集团 A', walletId: 'W-OP101-BRAND', pool: '品牌共享账户（示范服饰集团 A）', type: '直接给运营中心加点', rmb: 0, pts: 50000, voidedPts: 0, balBefore: 1234650, balAfter: 1284650, contractRef: '—', related: '—', ref: '大客户续约直充审批单 #908', operator: 'admin' },
-    { no: 'MC-20261228-01', time: '2026-12-28 15:10', opId: 'OP-101', op: '示范服饰集团 A', walletId: 'W-OP101-BRAND', pool: '品牌共享账户（示范服饰集团 A）', type: '对公纯点数采购', rmb: 1800, pts: 2000000, voidedPts: 0, balBefore: 484650, balAfter: 2484650, contractRef: 'HT-20261228-019', related: '—', ref: '对公银行回单 20261228-0091（协议优惠价）', operator: 'admin' },
-    { no: 'MC-20261224-02', time: '2026-12-24 10:20', opId: 'OP-101', op: '示范服饰集团 A', walletId: 'W-OP101-S301', pool: '南京西路直营店自购账户', type: '官方活动赠送', rmb: 0, pts: 5000, voidedPts: 0, balBefore: 81420, balAfter: 86420, contractRef: '—', related: '—', ref: '标杆门店试点赠送', operator: 'admin' },
-    { no: 'MC-20261220-02', time: '2026-12-20 11:30', opId: 'OP-102', op: '示范轻奢女装 B', walletId: 'W-OP102-BRAND', pool: '品牌共享账户（示范轻奢女装 B）', type: '官方活动赠送', rmb: 0, pts: 100000, voidedPts: 0, balBefore: 320900, balAfter: 420900, contractRef: '—', related: '—', ref: '年终签单赠送审批单 #402', operator: 'admin' }
+    { no: 'MC-20261229-03', time: '2026-12-29 17:45', opId: 'OP-101', op: '示范服饰集团 A', walletId: 'W-OP101-BRAND', pool: '品牌共享账户（示范服饰集团 A）', type: '直接给运营中心加点', rmb: 0, pts: 5000, voidedPts: 0, balBefore: 123465, balAfter: 128465, contractRef: '—', related: '—', ref: '大客户续约直充审批单 #908', operator: 'admin' },
+    { no: 'MC-20261228-01', time: '2026-12-28 15:10', opId: 'OP-101', op: '示范服饰集团 A', walletId: 'W-OP101-BRAND', pool: '品牌共享账户（示范服饰集团 A）', type: '对公纯点数采购', rmb: 1800, pts: 200000, voidedPts: 0, balBefore: 48465, balAfter: 248465, contractRef: 'HT-20261228-019', related: '—', ref: '对公银行回单 20261228-0091（协议优惠价）', operator: 'admin' },
+    { no: 'MC-20261224-02', time: '2026-12-24 10:20', opId: 'OP-101', op: '示范服饰集团 A', walletId: 'W-OP101-S301', pool: '南京西路直营店自购账户', type: '官方活动赠送', rmb: 0, pts: 500, voidedPts: 0, balBefore: 8142, balAfter: 8642, contractRef: '—', related: '—', ref: '标杆门店试点赠送', operator: 'admin' },
+    { no: 'MC-20261220-02', time: '2026-12-20 11:30', opId: 'OP-102', op: '示范轻奢女装 B', walletId: 'W-OP102-BRAND', pool: '品牌共享账户（示范轻奢女装 B）', type: '官方活动赠送', rmb: 0, pts: 10000, voidedPts: 0, balBefore: 32090, balAfter: 42090, contractRef: '—', related: '—', ref: '年终签单赠送审批单 #402', operator: 'admin' }
   ],
   globalAudits: [
     {
@@ -941,9 +940,9 @@ const state = {
     },
     {
       id: 'GA-20261229-04', time: '2026-12-29 17:45', date: '2026-12-29', operator: 'admin (平台超管)',
-      target: 'W-OP101-BRAND', action: '直接给目标账户加点（已验密）', scope: '+50,000 点 (1,234,650→1,284,650)', reason: '大客户续约直充审批单 #908', ref: 'MC-20261229-03',
-      beforeJson: { walletId: 'W-OP101-BRAND', balance: 1234650 },
-      afterJson: { walletId: 'W-OP101-BRAND', balance: 1284650, pointsDelta: 50000 }
+      target: 'W-OP101-BRAND', action: '直接给目标账户加点（已验密）', scope: '+5,000 点 (123,465→128,465)', reason: '大客户续约直充审批单 #908', ref: 'MC-20261229-03',
+      beforeJson: { walletId: 'W-OP101-BRAND', balance: 123465 },
+      afterJson: { walletId: 'W-OP101-BRAND', balance: 128465, pointsDelta: 5000 }
     },
     {
       id: 'GA-20261227-02', time: '2026-12-27 11:12', date: '2026-12-27', operator: 'admin (平台超管)',
@@ -954,42 +953,58 @@ const state = {
   ],
   tiers: {
     brand: [
-      { id: 'TB1', name: '品牌体验包', basePts: 500000, bonusPts: 20000, origRmb: 500, saleRmb: 480, enabled: true },
-      { id: 'TB2', name: '品牌标准包', basePts: 1000000, bonusPts: 80000, origRmb: 1000, saleRmb: 950, enabled: true },
-      { id: 'TB3', name: '品牌成长包', basePts: 3000000, bonusPts: 300000, origRmb: 3000, saleRmb: 2799, enabled: true },
-      { id: 'TB4', name: '品牌旗舰包', basePts: 5000000, bonusPts: 600000, origRmb: 5000, saleRmb: 4599, enabled: true }
+      { id: 'TB1', name: '品牌体验包', basePts: 50000, bonusPts: 2000, origRmb: 500, saleRmb: 480, enabled: true },
+      { id: 'TB2', name: '品牌标准包', basePts: 100000, bonusPts: 8000, origRmb: 1000, saleRmb: 950, enabled: true },
+      { id: 'TB3', name: '品牌成长包', basePts: 300000, bonusPts: 30000, origRmb: 3000, saleRmb: 2799, enabled: true },
+      { id: 'TB4', name: '品牌旗舰包', basePts: 500000, bonusPts: 60000, origRmb: 5000, saleRmb: 4599, enabled: true }
     ],
     shop: [
-      { id: 'TS1', name: '门店尝鲜包', basePts: 50000, bonusPts: 3000, origRmb: 50, saleRmb: 46, enabled: true },
-      { id: 'TS2', name: '门店月度包', basePts: 100000, bonusPts: 10000, origRmb: 100, saleRmb: 88, enabled: true },
-      { id: 'TS3', name: '门店畅用包', basePts: 300000, bonusPts: 40000, origRmb: 300, saleRmb: 268, enabled: true }
+      { id: 'TS1', name: '门店尝鲜包', basePts: 5000, bonusPts: 300, origRmb: 50, saleRmb: 46, enabled: true },
+      { id: 'TS2', name: '门店月度包', basePts: 10000, bonusPts: 1000, origRmb: 100, saleRmb: 88, enabled: true },
+      { id: 'TS3', name: '门店畅用包', basePts: 30000, bonusPts: 4000, origRmb: 300, saleRmb: 268, enabled: true }
     ],
     personal: [
-      { id: 'TP1', name: '个人轻享包', basePts: 10000, bonusPts: 1000, origRmb: 10, saleRmb: 8.8, enabled: true },
-      { id: 'TP2', name: '个人常用包', basePts: 30000, bonusPts: 4000, origRmb: 30, saleRmb: 26.8, enabled: true },
-      { id: 'TP3', name: '个人省心包', basePts: 50000, bonusPts: 8000, origRmb: 50, saleRmb: 42.8, enabled: true }
+      { id: 'TP1', name: '个人轻享包', basePts: 1000, bonusPts: 100, origRmb: 10, saleRmb: 8.8, enabled: true },
+      { id: 'TP2', name: '个人常用包', basePts: 3000, bonusPts: 400, origRmb: 30, saleRmb: 26.8, enabled: true },
+      { id: 'TP3', name: '个人省心包', basePts: 5000, bonusPts: 800, origRmb: 50, saleRmb: 42.8, enabled: true }
     ]
   },
   fxRates: [
-    { date: '2026-12-30', usd: 10, rmb: 71.80, rate: 7.180, source: '自动采集报价', status: '正常', operator: 'SYSTEM' },
-    { date: '2026-12-29', usd: 10, rmb: 71.60, rate: 7.160, source: '自动采集报价', status: '正常', operator: 'SYSTEM' },
-    { date: '2026-12-28', usd: 10, rmb: 71.60, rate: 7.160, source: '采集失败-7日内沿用', status: '告警沿用', operator: 'SYSTEM' },
-    { date: '2026-12-27', usd: 10, rmb: 71.55, rate: 7.155, source: '自动采集报价', status: '正常', operator: 'SYSTEM' },
-    { date: '2026-12-26', usd: 10, rmb: 71.50, rate: 7.150, source: '自动采集报价', status: '正常', operator: 'SYSTEM' }
+    { date: '2026-12-30', usd: 10, rmb: 71.80, rate: 7.180, source: '渠道充值报价自动采集', status: '正常', operator: 'SYSTEM' },
+    { date: '2026-12-29', usd: 10, rmb: 71.60, rate: 7.160, source: '渠道充值报价自动采集', status: '正常', operator: 'SYSTEM' },
+    { date: '2026-12-28', usd: 10, rmb: 71.60, rate: 7.160, source: '采集失败-7日内自动沿用', status: '告警沿用', operator: 'SYSTEM' },
+    { date: '2026-12-27', usd: 10, rmb: 71.55, rate: 7.155, source: '渠道充值报价自动采集', status: '正常', operator: 'SYSTEM' },
+    { date: '2026-12-26', usd: 10, rmb: 71.50, rate: 7.150, source: '渠道充值报价自动采集', status: '正常', operator: 'SYSTEM' }
   ],
   pendingCosts: [
-    { taskId: 'TSK-20261228-8821', opId: 'OP-101', op: '示范服饰集团 A', walletId: 'W-OP101-BRAND', wallet: '品牌共享账户（示范服饰集团 A）', logical: '模型 C', physical: 'gemini-2.5-pro', lockedMarkup: 1.6, lockedFx: 7.160, preholdPts: 150, missingSince: '2026-12-30 05:10', hours: 28, level: '超 24h 提醒（未满72h）', status: '待查', resolvedNote: '' },
-    { taskId: 'TSK-20261226-4102', opId: 'OP-102', op: '示范轻奢女装 B', walletId: 'W-OP102-BRAND', wallet: '品牌共享账户（示范轻奢女装 B）', logical: '模型 B', physical: 'deepseek-v3.2', lockedMarkup: 1.5, lockedFx: 7.155, preholdPts: 80, missingSince: '2026-12-27 20:00', hours: 76, level: '满 72h 可人工核结', status: '待人工', resolvedNote: '' },
-    { taskId: 'TSK-20261225-3309', opId: 'OP-104', op: '示范运动鞋服 D', walletId: 'W-OP104-BRAND', wallet: '品牌共享账户（示范运动鞋服 D）', logical: '模型 B', physical: 'deepseek-v3.2', lockedMarkup: 1.5, lockedFx: 7.150, preholdPts: 120, missingSince: '2026-12-25 11:00', hours: 98, level: '已人工核结', status: '已人工核结', resolvedNote: '核定 96 点（退 24 点）；后续迟到账单仅复核不再扣退' }
+    { taskId: 'TSK-20261228-8821', opId: 'OP-101', op: '示范服饰集团 A', walletId: 'W-OP101-BRAND', wallet: '品牌共享账户（示范服饰集团 A）', logical: '模型 C', physical: 'gemini-2.5-pro', currency: 'USD', lockedMarkup: 1.6, lockedFx: 7.160, preholdPts: 15, missingSince: '2026-12-30 05:10', hours: 28, level: '超 24h 提醒（未满72h）', status: '待查', resolvedNote: '' },
+    { taskId: 'TSK-20261226-4102', opId: 'OP-102', op: '示范轻奢女装 B', walletId: 'W-OP102-BRAND', wallet: '品牌共享账户（示范轻奢女装 B）', logical: '模型 C', physical: 'gemini-2.5-pro', currency: 'USD', lockedMarkup: 1.5, lockedFx: 7.155, preholdPts: 48, missingSince: '2026-12-27 20:00', hours: 76, level: '满 72h 可人工核结', status: '待人工', resolvedNote: '' },
+    { taskId: 'TSK-20261225-3309', opId: 'OP-104', op: '示范运动鞋服 D', walletId: 'W-OP104-BRAND', wallet: '品牌共享账户（示范运动鞋服 D）', logical: '模型 B', physical: 'deepseek-v3.2', currency: 'CNY', lockedMarkup: 1.5, lockedFx: null, preholdPts: 12, missingSince: '2026-12-25 11:00', hours: 98, level: '已人工核结', status: '已人工核结', resolvedNote: '人民币通道核定 10 点（退 2 点）；后续迟到账单仅复核不再扣退' }
   ],
   reconciliationDiffs: [
-    { id: 'DIFF-20261230-01', bizDate: '2026-12-30', orderNo: 'RC-20261230-8812', channelNo: 'WX4200002491202612308812', opId: 'OP-101', op: '示范服饰集团 A', walletId: 'W-OP101-BRAND', pool: '品牌共享账户（示范服饰集团 A）', expectedPts: 1080000, saleRmb: 950, reason: '微信支付成功但回调超时，缺少品牌共享账户入账流水', status: '待处理', handledInfo: '' },
-    { id: 'DIFF-20261230-03', bizDate: '2026-12-30', orderNo: 'RC-20261230-9105', channelNo: 'WX4200002491202612309105', opId: 'OP-101', op: '示范服饰集团 A', walletId: 'W-OP101-S301', pool: '南京西路直营店自购账户', expectedPts: 110000, saleRmb: 88, reason: '微信支付成功但回调超时，应补入南京西路直营店自购账户', status: '待处理', handledInfo: '' },
-    { id: 'DIFF-20261229-02', bizDate: '2026-12-29', orderNo: 'RC-20261229-5504', channelNo: 'ALI202612292200145504', opId: 'OP-102', op: '示范轻奢女装 B', walletId: 'W-OP102-S401', pool: '青禾静安旗舰店自购账户', expectedPts: 110000, saleRmb: 88, reason: '支付宝已扣款成功，网络抖动延迟未入账', status: '已核实补入点数', handledInfo: '2026-12-29 10:15 admin 已补入青禾静安旗舰店自购账户 +110,000 点' }
+    { id: 'DIFF-20261230-01', bizDate: '2026-12-30', orderNo: 'RC-20261230-8812', channelNo: 'WX4200002491202612308812', opId: 'OP-101', op: '示范服饰集团 A', walletId: 'W-OP101-BRAND', pool: '品牌共享账户（示范服饰集团 A）', expectedPts: 108000, saleRmb: 950, reason: '微信支付成功但回调超时，缺少品牌共享账户入账流水', status: '待处理', handledInfo: '' },
+    { id: 'DIFF-20261230-03', bizDate: '2026-12-30', orderNo: 'RC-20261230-9105', channelNo: 'WX4200002491202612309105', opId: 'OP-101', op: '示范服饰集团 A', walletId: 'W-OP101-S301', pool: '南京西路直营店自购账户', expectedPts: 11000, saleRmb: 88, reason: '微信支付成功但回调超时，应补入南京西路直营店自购账户', status: '待处理', handledInfo: '' },
+    { id: 'DIFF-20261229-02', bizDate: '2026-12-29', orderNo: 'RC-20261229-5504', channelNo: 'ALI202612292200145504', opId: 'OP-102', op: '示范轻奢女装 B', walletId: 'W-OP102-S401', pool: '青禾静安旗舰店自购账户', expectedPts: 11000, saleRmb: 88, reason: '支付宝已扣款成功，网络抖动延迟未入账', status: '已核实补入点数', handledInfo: '2026-12-29 10:15 admin 已补入青禾静安旗舰店自购账户 +11,000 点' }
   ]
 };
 
 function fmt(n) { return Number(n).toLocaleString('zh-CN'); }
+function fmtCompact(n) {
+  const num = Number(n) || 0;
+  const abs = Math.abs(num);
+  const sign = num < 0 ? '-' : '';
+  if (abs >= 100000000) return `${sign}${parseFloat((abs / 100000000).toFixed(2))}亿`;
+  if (abs >= 10000) return `${sign}${parseFloat((abs / 10000).toFixed(2))}w`;
+  return fmt(num);
+}
+function fmtCompactHtml(n, suffix = '') {
+  const num = Number(n) || 0;
+  const compact = fmtCompact(num);
+  const exact = fmt(num);
+  return Math.abs(num) >= 10000
+    ? `<span title="精确：${exact} 点">${compact}${suffix}</span>`
+    : `<span>${exact}${suffix}</span>`;
+}
 function nowBJ() { return '2026-12-31 09:40'; }
 function todayBJ() { return '2026-12-31'; }
 function showToast(msg) {
@@ -1495,11 +1510,6 @@ function renderAccounts(c) {
           <input class="ctrl-input" style="width:220px;" id="tenantSearchInput" value="${state.tenantSearch}" placeholder="输入公司名称 / 代码 / 运营中心 ID" onkeydown="if(event.key==='Enter'){state.tenantSearch=this.value;state.tenantPage=1;renderPage();}" />
           <button type="button" class="btn btn-plain" onclick="state.tenantSearch=document.getElementById('tenantSearchInput').value;state.tenantPage=1;renderPage()">搜索</button>
           <button type="button" class="btn btn-default" onclick="state.tenantSearch='';state.tenantPage=1;renderPage()">重置</button>
-          <span style="margin-left:auto;font-size:12px;color:var(--text-muted);">列表态演示：</span>
-          <select class="ctrl-select" style="height:28px;font-size:12px;" aria-label="列表状态演示" onchange="state.listStateDemo=this.value;renderPage()">
-            <option value="normal" ${state.listStateDemo==='normal'?'selected':''}>正常数据</option>
-            <option value="error" ${state.listStateDemo==='error'?'selected':''}>加载失败（含重试）</option>
-          </select>
         </div>
         <div class="table-wrap">
           <table class="crm-table">
@@ -1511,8 +1521,7 @@ function renderAccounts(c) {
               </tr>
             </thead>
             <tbody>
-              ${state.listStateDemo === 'error' ? `<tr><td colspan="8" style="text-align:center;color:var(--danger);padding:28px;">列表加载失败（网络超时） <button type="button" class="btn btn-plain" style="margin-left:10px;height:28px;" onclick="state.listStateDemo='normal';renderPage();showToast('重试加载成功')">重新加载</button></td></tr>`
-              : tRows.length ? tRows.map(t => {
+              ${tRows.length ? tRows.map(t => {
                 const bBal = getTenantPoolSum(t.id, 'brand');
                 const sBal = getTenantPoolSum(t.id, 'shop');
                 const pBal = getTenantPoolSum(t.id, 'personal');
@@ -1521,9 +1530,9 @@ function renderAccounts(c) {
                     <td style="font-family:monospace;font-size:12px;">${t.id}</td>
                     <td><strong>${t.company}</strong> <span style="font-size:12px;color:var(--text-muted)">(${t.code})</span></td>
                     <td>${t.shops}</td>
-                    <td class="num"><strong style="color:${bBal<=0?'var(--danger)':'var(--brand)'}">${fmt(bBal)}</strong>${bBal<0?' <span class="tag tag-err">待补扣</span>':''}</td>
-                    <td class="num">${fmt(sBal)}</td>
-                    <td class="num">${fmt(pBal)}</td>
+                    <td class="num"><strong style="color:${bBal<=0?'var(--danger)':'var(--brand)'}">${fmtCompactHtml(bBal)}</strong>${bBal<0?' <span class="tag tag-err">待补扣</span>':''}</td>
+                    <td class="num">${fmtCompactHtml(sBal)}</td>
+                    <td class="num">${fmtCompactHtml(pBal)}</td>
                     <td><label class="switch" aria-label="商业化门控 ${t.company}"><input type="checkbox" ${t.aiOpen?'checked':''} onchange="handleTenantGateSwitch('${t.id}', this)" /><span class="slider"></span></label></td>
                     <td><button type="button" class="link-btn warn" onclick="openManualCredit('${t.id}')">单钱包加点 / 调整</button></td>
                   </tr>
@@ -1531,7 +1540,7 @@ function renderAccounts(c) {
               }).join('') : `<tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:24px;">无匹配结果的运营中心</td></tr>`}
             </tbody>
           </table>
-          ${state.listStateDemo === 'normal' ? renderPager(filteredTenants.length, state.tenantPage, state.tenantPageSize, 'tenantPage', 'tenantPageSize') : ''}
+          ${renderPager(filteredTenants.length, state.tenantPage, state.tenantPageSize, 'tenantPage', 'tenantPageSize')}
         </div>
       ` : state.accountTab === 'credits' ? `
         <div class="toolbar">
@@ -1691,7 +1700,7 @@ function openManualCredit(opId) {
   document.getElementById('mcPool').value = 'brand';
   document.getElementById('mcType').value = '直接给运营中心加点';
   document.getElementById('mcRmb').value = 0;
-  document.getElementById('mcPts').value = 50000;
+  document.getElementById('mcPts').value = 5000;
   document.getElementById('mcContractRef').value = '';
   document.getElementById('mcRef').value = '';
   document.getElementById('mcPassword').value = '';
@@ -1732,7 +1741,7 @@ function onMcWalletOrTypeChange() {
 
   const rmbEl = document.getElementById('mcRmb');
   const ptsEl = document.getElementById('mcPts');
-  // 新拍板 #3 A：对公纯点数采购分别录入审批点数与实付金额，绝不强制×1000
+  // 对公纯点数采购分别录入审批点数与实付金额，绝不强制×100
   rmbEl.disabled = !isPaid;
   rmbEl.style.background = isPaid ? '#fff' : '#f5f5f5';
   if (!isPaid) rmbEl.value = 0;
@@ -1742,7 +1751,7 @@ function onMcWalletOrTypeChange() {
   document.getElementById('mcPtsLabel').textContent = isVoid
     ? '作废扣回点数（须 ≤ 原入账单剩余可作废点数）'
     : isRefund ? '本次冲正退点（须 ≤ 原账单剩余可退点数）'
-    : isPaid ? '审批确认采购点数（人工录入，不写死元×1000）'
+    : isPaid ? '审批确认采购点数（人工录入，不写死元×100）'
     : '增加点数（正整数）';
 
   let canSubmit = !!w;
@@ -1907,7 +1916,7 @@ function renderPoolTierSection(poolKey, title, sub) {
           <div class="tier-card ${t.enabled?'':'disabled'}">
             <div class="tier-top">
               <div>
-                <div style="font-size:13px;font-weight:600;margin-bottom:4px;">${t.name} ${t.bonusPts > 0 ? `<span class="tier-bonus">送 ${fmt(t.bonusPts)} 点</span>` : ''}</div>
+                <div style="font-size:13px;font-weight:600;margin-bottom:4px;">${t.name} ${t.bonusPts > 0 ? `<span class="tier-bonus">送 ${fmtCompactHtml(t.bonusPts, ' 点')}</span>` : ''}</div>
                 <div class="tier-price-row">
                   <span class="tier-sale">¥${t.saleRmb}</span>
                   ${t.origRmb > t.saleRmb ? `<span class="tier-orig">原价 ¥${t.origRmb}</span>` : ''}
@@ -1916,7 +1925,7 @@ function renderPoolTierSection(poolKey, title, sub) {
               <label class="switch" aria-label="上下架 ${t.name}"><input type="checkbox" ${t.enabled?'checked':''} onchange="toggleTier('${poolKey}',${i},this)" /><span class="slider"></span></label>
             </div>
             <div class="tier-pts">
-              <div>到账总计：<strong style="color:var(--brand);">${fmt(t.basePts + t.bonusPts)} 点</strong>（基础 ${fmt(t.basePts)} + 赠送 ${fmt(t.bonusPts)}）</div>
+              <div>到账总计：<strong style="color:var(--brand);">${fmtCompactHtml(t.basePts + t.bonusPts, ' 点')}</strong>（基础 ${fmtCompactHtml(t.basePts)} + 赠送 ${fmtCompactHtml(t.bonusPts)}）</div>
               <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">正常在用无有效期 · 不退现金 · 到账点数以下单套餐为准</div>
             </div>
             <div class="tier-foot">
@@ -1937,14 +1946,14 @@ function renderPoolTierSection(poolKey, title, sub) {
 }
 
 function renderTiers(c) {
-  setBreadcrumb('充值套餐', '操作中心 / AI 管理 / 充值套餐', 'Admin 仅维护套餐配置，用户在晓柚系统付费；三池完全独立，每池按 PRD 规则保底至少保留 1 个上架中套餐，下架不影响有效期内已创建订单。');
+  setBreadcrumb('充值套餐', '操作中心 / AI 管理 / 充值套餐', 'Admin 仅维护套餐配置，用户在晓柚系统付费；三池完全独立，每池按规则保底至少保留 1 个上架中套餐，下架不影响有效期内已创建订单。');
   c.innerHTML = `
     <div class="notice-bar info">
-      <span>说明：线上充值到账点数以下单时的套餐内容为准；每类账户至少需保留 1 个上架中的套餐。</span>
+      <span>说明：消费基准口径为 1 元 = 100 点（1 点 = 1 分钱，单次有效收费最低 1 点）；线上充值到账点数以下单时的套餐内容为准，每类账户至少保留 1 个上架中的套餐。</span>
     </div>
-    ${renderPoolTierSection('brand', '品牌共享账户 · 固定充值套餐（WEB 后台微信/支付宝扫码）', '运营中心大额共享充值')}
+    ${renderPoolTierSection('brand', '品牌共享账户 · 固定充值套餐（WEB 后台微信/支付宝扫码）', '运营中心大额共享充值（≥10,000 点自动紧凑显示为 w，悬停可查精确值）')}
     ${renderPoolTierSection('shop', '门店自购账户 · 固定充值套餐（WEB 门店端 & i店务微信支付）', '门店独立采购')}
-    ${renderPoolTierSection('personal', '个人自购账户 · 固定充值套餐（i店务个人中心微信支付）', '员工小额自购（示例：充 10,000 送 1,000，原价 ¥10 现价 ¥8.8）')}
+    ${renderPoolTierSection('personal', '个人自购账户 · 固定充值套餐（i店务个人中心微信支付）', '员工小额自购（示例：充 1,000 送 100，原价 ¥10 现价 ¥8.8）')}
   `;
 }
 
@@ -1973,8 +1982,8 @@ function openTierModal(pool, id) {
   document.getElementById('newTierPool').value = pool;
   document.getElementById('newTierPool').disabled = !!existing;
   document.getElementById('newTierName').value = existing ? existing.name : '精选套餐';
-  document.getElementById('newTierBasePts').value = existing ? existing.basePts : (pool === 'brand' ? 2000000 : pool === 'shop' ? 200000 : 10000);
-  document.getElementById('newTierBonusPts').value = existing ? existing.bonusPts : (pool === 'brand' ? 200000 : pool === 'shop' ? 20000 : 1000);
+  document.getElementById('newTierBasePts').value = existing ? existing.basePts : (pool === 'brand' ? 200000 : pool === 'shop' ? 20000 : 1000);
+  document.getElementById('newTierBonusPts').value = existing ? existing.bonusPts : (pool === 'brand' ? 20000 : pool === 'shop' ? 2000 : 100);
   document.getElementById('newTierOrigRmb').value = existing ? existing.origRmb : (pool === 'brand' ? 2000 : pool === 'shop' ? 200 : 10);
   document.getElementById('newTierSaleRmb').value = existing ? existing.saleRmb : (pool === 'brand' ? 1880 : pool === 'shop' ? 178 : 8.8);
   updateTierPreview(); openModal('addTierModal');
@@ -1984,7 +1993,8 @@ function updateTierPreview() {
   const bonus = Math.max(0, parseInt(document.getElementById('newTierBonusPts').value, 10) || 0);
   const orig = parseFloat(document.getElementById('newTierOrigRmb').value) || 0;
   const sale = parseFloat(document.getElementById('newTierSaleRmb').value) || 0;
-  document.getElementById('newTierPreview').innerHTML = `<div>预览：<strong style="color:var(--brand);font-size:16px;">¥${sale}</strong> ${orig>sale?`<span style="text-decoration:line-through;color:var(--text-muted);margin-left:6px;">原价 ¥${orig}</span>`:''} ｜ 到账总计 <strong>${fmt(base+bonus)} 点</strong></div>`;
+  const total = base + bonus;
+  document.getElementById('newTierPreview').innerHTML = `<div>预览：<strong style="color:var(--brand);font-size:16px;">¥${sale}</strong> ${orig>sale?`<span style="text-decoration:line-through;color:var(--text-muted);margin-left:6px;">原价 ¥${orig}</span>`:''} ｜ 到账总计 <strong>${fmtCompact(total)} 点</strong>${total>=10000?`（精确 ${fmt(total)} 点）`:''}</div>`;
 }
 function confirmSaveTier() {
   const pool = document.getElementById('newTierPool').value;
@@ -2003,7 +2013,7 @@ function confirmSaveTier() {
 
 // ================= 页面 4：成本、满 72h 核结与对账差异 =================
 function renderCost(c) {
-  setBreadcrumb('成本与待查', '操作中心 / AI 管理 / 成本与待查', '内部核算参考（区分消费基准折算值与实收现金营收）；延迟待查严格满 72h 才开放人工核结；每日 02:00 充值对账差异补点精确入订单原唯一目标钱包。');
+  setBreadcrumb('成本与待查', '操作中心 / AI 管理 / 成本与待查', '内部核算参考（按 1 元 = 100 点基准折算，区分实收现金营收）；美元通道按任务锁定折算率计费且超 7 日无有效记录自动熔断；延迟待查严格满 72h 才开放人工核结。');
 
   const fxTotal = state.fxRates.length;
   const fxRows = state.fxRates.slice((state.fxPage - 1) * state.fxPageSize, state.fxPage * state.fxPageSize);
@@ -2021,19 +2031,22 @@ function renderCost(c) {
 
   c.innerHTML = `
     <div class="kpi-grid">
-      <div class="kpi-card"><div class="kpi-label"><span>本月已结算点数基准折算值</span><span class="tag tag-info">内部参考</span></div><div class="kpi-val brand">¥18,642.50</div><div class="kpi-meta">对应 18,642,500 点（非实收现金营收，套餐含折扣赠送）</div></div>
-      <div class="kpi-card"><div class="kpi-label"><span>本月上游供应商实扣成本</span></div><div class="kpi-val">¥11,480.20</div><div class="kpi-meta">已扣减缓存折扣与供应商退款</div></div>
+      <div class="kpi-card"><div class="kpi-label"><span>本月已结算点数基准折算值</span><span class="tag tag-info">内部参考</span></div><div class="kpi-val brand">¥18,642.50</div><div class="kpi-meta" title="精确：1,864,250 点">对应 <strong>186.43w</strong> 点（精确 1,864,250 点 · 非实收现金营收）</div></div>
+      <div class="kpi-card"><div class="kpi-label"><span>本月上游供应商实扣成本</span></div><div class="kpi-val">¥11,480.20</div><div class="kpi-meta">人民币直计 + 美元按任务锁定折算率归集（已扣退款）</div></div>
       <div class="kpi-card clickable" onclick="document.getElementById('costPendingSection')?.scrollIntoView({behavior:'smooth',block:'start'})"><div class="kpi-label"><span>满 72h 待人工核结任务</span><span class="tag ${openPending72?'tag-err':'tag-ok'}">${openPending72?'点击去处理 →':'已清零'}</span></div><div class="kpi-val" style="color:${openPending72?'var(--danger)':'var(--success)'}">${openPending72} 笔</div><div class="kpi-meta">未满 72h 仅可重查，满 72h 开放人工核结</div></div>
       <div class="kpi-card clickable" onclick="document.getElementById('costDiffSection')?.scrollIntoView({behavior:'smooth',block:'start'})"><div class="kpi-label"><span>每日充值对账差异待处理</span><span class="tag ${openDiffCount?'tag-err':'tag-ok'}">${openDiffCount?'点击去补点 →':'已平账'}</span></div><div class="kpi-val" style="color:${openDiffCount?'var(--danger)':'var(--success)'}">${openDiffCount} 笔</div><div class="kpi-meta">核实补点严格入订单原目标钱包</div></div>
     </div>
 
     <div class="view-block">
       <div class="block-head">
-        <div class="block-title">每日美元成本折算率台账 <span class="block-sub">北京日期 · 发起时锁定不跨天换价，采集失败 7 日沿用告警</span></div>
+        <div class="block-title">每日美元成本折算率台账 <span class="block-sub">渠道充值/结算折算口径（非官方牌价）· 发起时锁定不跨天换价 · 采集失败 7 日沿用告警，超 7 日熔断美元新调用</span></div>
         <div style="display:flex;gap:10px;">
-          <button type="button" class="btn btn-plain" onclick="showToast('已触发当日外币报价采集')">手动重新采集</button>
+          <button type="button" class="btn btn-plain" onclick="showToast('已触发当日美元渠道报价采集')">手动重新采集</button>
           <button type="button" class="btn btn-primary" onclick="openModal('fxAddModal')">人工核实补录</button>
         </div>
+      </div>
+      <div class="notice-bar info" style="margin-bottom:12px;">
+        <span>防误算铁律：人民币渠道不乘汇率；美元渠道乘任务首次发起时锁定的当日折算率，同任务链跨天与重试不换价；<strong>其他外币（欧元/港币/日元等）严禁套用美元折算率</strong>；客户线上套餐充值与美元折算率彻底解耦。</span>
       </div>
       <div class="table-wrap">
         <table class="crm-table">
@@ -2048,7 +2061,7 @@ function renderCost(c) {
 
     <div class="view-block" id="costPendingSection">
       <div class="block-head">
-        <div class="block-title">上游费用延迟待查与满 72h 人工核结清单 <span class="block-sub">未满 72h 仅支持重查；满 72h 人工核结后，后续迟到账单仅作记录不再重复扣退</span></div>
+        <div class="block-title">上游费用延迟待查与满 72h 人工核结清单 <span class="block-sub">未满 72h 仅支持重查；满 72h 人工核结支持人民币直算或美元乘锁定折算率计算（×100 向上取整），核结后迟到账单仅作复核不再扣退</span></div>
       </div>
       <div class="toolbar">
         <input class="ctrl-input" style="width:220px;" id="pendingSearchInput" value="${state.pendingSearch}" placeholder="搜任务号 / 运营中心 / 钱包" onkeydown="if(event.key==='Enter'){state.pendingSearch=this.value;state.pendingPage=1;renderPage();}" />
@@ -2063,14 +2076,20 @@ function renderCost(c) {
       </div>
       <div class="table-wrap">
         <table class="crm-table">
-          <thead><tr><th>任务编号</th><th>唯一原目标钱包</th><th>模型（锁定倍率）</th><th class="num">暂显预估</th><th>首次缺失(北京时间)</th><th>状态与说明</th><th style="width:155px;">操作</th></tr></thead>
+          <thead><tr><th>任务编号</th><th>唯一原目标钱包</th><th>模型 / 币种与锁定参数</th><th class="num">暂显预估</th><th>首次缺失(北京时间)</th><th>状态与说明</th><th style="width:155px;">操作</th></tr></thead>
           <tbody>
             ${pRows.length ? pRows.map(p => `
               <tr>
                 <td style="font-family:monospace;font-size:12px;">${p.taskId}</td>
                 <td><div>${p.wallet}</div><div style="font-size:11px;color:var(--text-muted)">${p.walletId}</div></td>
-                <td>${p.logical} / <span style="color:var(--text-muted)">${p.physical}</span> <span class="tag tag-gray">${p.lockedMarkup.toFixed(1)}x</span></td>
-                <td class="num">${p.preholdPts} 点</td>
+                <td>
+                  <div>${p.logical} / <span style="color:var(--text-muted)">${p.physical}</span></div>
+                  <div style="margin-top:3px;">
+                    <span class="tag tag-gray">${p.lockedMarkup.toFixed(1)}x</span>
+                    ${p.currency === 'USD' ? `<span class="tag tag-warn">USD · 锁定折算率 ${p.lockedFx.toFixed(3)}</span>` : `<span class="tag tag-gray">CNY 直计</span>`}
+                  </div>
+                </td>
+                <td class="num">${fmt(p.preholdPts)} 点</td>
                 <td><div>${p.missingSince}</div><div style="font-size:12px;color:var(--text-muted)">已延迟 ${p.hours}h</div></td>
                 <td>
                   <span class="tag ${p.status==='已人工核结'?'tag-ok':p.hours>=72?'tag-err':'tag-warn'}">${p.level}</span>
@@ -2143,12 +2162,19 @@ function openResolvePending(taskId) {
   if (!p) return;
   if (p.hours < 72) { showToast('该任务延迟未满 72 小时，暂不可执行人工核结'); return; }
   document.getElementById('rpTaskId').value = taskId;
+  const isUsd = p.currency === 'USD';
   document.getElementById('rpInfoBox').innerHTML = `
     <div>任务编号：<strong>${p.taskId}</strong> ｜ 唯一原目标钱包：<strong>${p.wallet}</strong>（<code>${p.walletId}</code>）</div>
-    <div>暂显预估：<strong>${p.preholdPts} 点</strong> ｜ 锁定倍率：<strong>${p.lockedMarkup.toFixed(1)}x</strong> ｜ 已延迟：<strong>${p.hours} 小时（≥72h）</strong></div>
+    <div>暂显预估：<strong>${fmt(p.preholdPts)} 点</strong> ｜ 锁定倍率：<strong>${p.lockedMarkup.toFixed(1)}x</strong> ｜ 结算币种：<strong>${isUsd ? `美元 USD（锁定折算率 ${p.lockedFx.toFixed(3)}）` : '人民币 CNY（直计不乘汇率）'}</strong> ｜ 已延迟：<strong>${p.hours}h</strong></div>
   `;
   document.getElementById('rpMode').value = 'actual';
-  document.getElementById('rpCostRmb').value = ((p.preholdPts - 20) / (p.lockedMarkup * 1000)).toFixed(4);
+  document.getElementById('rpCostLabel').textContent = isUsd
+    ? `核定上游真实成本（美元 $ · 将自动乘发起时锁定折算率 ${p.lockedFx.toFixed(3)} 折合人民币）`
+    : '核定上游真实成本（人民币，元）';
+  const defaultOrig = isUsd
+    ? (Math.max(1, p.preholdPts - 5) / (p.lockedMarkup * 100 * p.lockedFx)).toFixed(4)
+    : (Math.max(1, p.preholdPts - 2) / (p.lockedMarkup * 100)).toFixed(4);
+  document.getElementById('rpCostRmb').value = defaultOrig;
   document.getElementById('rpNote').value = '';
   document.getElementById('rpSecondCheck').checked = false;
   onRpModeChange(); openModal('resolvePendingModal');
@@ -2161,15 +2187,26 @@ function onRpModeChange() {
 }
 function calcRpFinalPts(p) {
   if (document.getElementById('rpMode').value === 'free') return 0;
-  return Math.ceil(Math.max(0, parseFloat(document.getElementById('rpCostRmb').value) || 0) * p.lockedMarkup * 1000);
+  const orig = Math.max(0, parseFloat(document.getElementById('rpCostRmb').value) || 0);
+  if (orig <= 0) return 0;
+  const rmb = p.currency === 'USD' ? orig * p.lockedFx : orig;
+  return Math.ceil(rmb * p.lockedMarkup * 100);
 }
 function updateRpPreview() {
   const p = state.pendingCosts.find(x => x.taskId === document.getElementById('rpTaskId').value);
   if (!p) return;
+  const mode = document.getElementById('rpMode').value;
+  const orig = Math.max(0, parseFloat(document.getElementById('rpCostRmb').value) || 0);
+  const rmb = p.currency === 'USD' ? orig * p.lockedFx : orig;
   const finalPts = calcRpFinalPts(p);
   const diff = p.preholdPts - finalPts;
+  const formulaLine = mode === 'free'
+    ? '按 0 点免单处理，全额退还暂显预估点数'
+    : p.currency === 'USD'
+      ? `折算过程：$${orig.toFixed(4)} × 锁定折算率 ${p.lockedFx.toFixed(3)} = ¥${rmb.toFixed(4)} × ${p.lockedMarkup.toFixed(1)}x × 100 → 向上取整 <strong>${fmt(finalPts)} 点</strong>（原预估 ${fmt(p.preholdPts)} 点）`
+      : `折算过程：¥${rmb.toFixed(4)} × ${p.lockedMarkup.toFixed(1)}x × 100 → 向上取整 <strong>${fmt(finalPts)} 点</strong>（原预估 ${fmt(p.preholdPts)} 点）`;
   document.getElementById('rpDeltaPreview').innerHTML = `
-    <div>按锁定倍率（${p.lockedMarkup.toFixed(1)}x）折算最终点数：<strong>${fmt(finalPts)} 点</strong>（原预估 ${fmt(p.preholdPts)} 点）</div>
+    <div>${formulaLine}</div>
     <div>原钱包（${p.wallet}）差额：${diff > 0 ? `<strong style="color:var(--success)">退还 ${fmt(diff)} 点</strong>` : diff < 0 ? `<strong style="color:var(--danger)">补扣 ${fmt(-diff)} 点</strong>` : '<strong>无需退补</strong>'}</div>
   `;
 }

@@ -597,7 +597,7 @@
           <div class="form-row">
             <label for="alertThresholdInput">余额预警线（低于此点数时提醒）</label>
             <div style="display:flex;align-items:center;gap:6px;">
-              <input class="ctrl-input" type="number" min="0" step="10000" id="alertThresholdInput" style="flex:1;" oninput="markModalDirty()" />
+              <input class="ctrl-input" type="number" min="0" step="1000" id="alertThresholdInput" style="flex:1;" oninput="markModalDirty()" />
               <span style="font-size:13px;color:var(--text-sub);">点</span>
             </div>
           </div>
@@ -791,7 +791,7 @@
       <div id="cGuardFormFields">
         <div class="form-row"><label for="cDayMax">单个会员每日最多使用（次/天）</label><input class="ctrl-input" type="number" min="1" id="cDayMax" oninput="markModalDirty()" /></div>
         <div class="form-row"><label for="cMonMax">单个会员每月最多使用（次/月）</label><input class="ctrl-input" type="number" min="1" id="cMonMax" oninput="markModalDirty()" /></div>
-        <div class="form-row" style="margin-bottom:0;"><label for="cBudgetCap">本板块每日总点数上限（点/天 · 含进行中预估）</label><input class="ctrl-input" type="number" min="1000" step="5000" id="cBudgetCap" oninput="markModalDirty()" /></div>
+        <div class="form-row" style="margin-bottom:0;"><label for="cBudgetCap">本板块每日总点数上限（点/天 · 含进行中预估）</label><input class="ctrl-input" type="number" min="100" step="500" id="cBudgetCap" oninput="markModalDirty()" /></div>
       </div>
       <div id="cGuardDisableReasonBox" style="display:none;margin-top:12px;">
         <div class="notice-bar danger"><span>风险提示：关闭限额保护后，会员高频使用可能导致品牌点数快速消耗，保存前需再次确认。</span></div>
@@ -893,11 +893,11 @@ const REF_NOW_MS = new Date('2026-12-31T09:40:00+08:00').getTime();
 const BOUNDARY_90D_MS = REF_NOW_MS - 90 * 24 * 3600 * 1000; // 2026-10-02 09:40:00 北京时间
 const MIN_365D_STR = '2026-01-01'; // 前台最远 365 个北京自然日
 
-// 单一数据源期初锚点（流水、KPI、余额核对、冷汇总、热明细、四维统计、趋势、导出 100% 同源派生）
+// 单一数据源期初锚点（1 元 = 100 点口径；流水、KPI、余额核对、冷汇总、热明细、四维统计、趋势、导出 100% 同源派生）
 const INITIAL_LEDGER_BASE = {
-  brand:     { anchorDate: '2026-09-25 00:00:00', anchorBal: 938900 },
-  shop:      { anchorDate: '2026-09-25 00:00:00', anchorBal: 42000 },
-  shop_S302: { anchorDate: '2026-09-25 00:00:00', anchorBal: 7000 }
+  brand:     { anchorDate: '2026-09-25 00:00:00', anchorBal: 93890 },
+  shop:      { anchorDate: '2026-09-25 00:00:00', anchorBal: 4200 },
+  shop_S302: { anchorDate: '2026-09-25 00:00:00', anchorBal: 700 }
 };
 
 const MODULE_META = [
@@ -919,21 +919,21 @@ const state = {
   pendingCGuardDisable: null,
   pendingDeleteStaffId: null,
 
-  // 各门店独立自购余额（S301 由同源账务实时同步，其余门店独立展示真实余额）
+  // 各门店独立自购余额（S301/S302 由同源账务实时同步，其余门店独立展示真实余额）
   shopWallets: {
     S301: 0,
-    S302: 56380,
+    S302: 5640,
     S303: 0,
-    S304: 24500,
-    S305: 18000,
-    S306: 62100
+    S304: 2450,
+    S305: 1800,
+    S306: 6210
   },
 
   wallets: {
     brand: {
       id: 'W-OP-101', name: '华东品牌运营中心 · 品牌共享账户',
       balance: 0, totalIn: 0, totalOut: 0, dailyAvg: 0,
-      alertEnabled: true, alertThreshold: 200000, alert7d: true, alert3d: true,
+      alertEnabled: true, alertThreshold: 20000, alert7d: true, alert3d: true,
       alertInbox: true, alertSms: true,
       alertPhones: '13800138000', alertReceivers: ['E912', 'E914'],
       lastInboxLog: '2026-12-30 09:00 已送达张文静、刘晨（站内消息中心）',
@@ -942,7 +942,7 @@ const state = {
     shop: {
       id: 'W-SH-301', name: '南京西路直营店 · 门店自购账户',
       balance: 0, totalIn: 0, totalOut: 0, dailyAvg: 0,
-      alertEnabled: true, alertThreshold: 20000, alert7d: true, alert3d: true,
+      alertEnabled: true, alertThreshold: 2000, alert7d: true, alert3d: true,
       alertInbox: true, alertSms: false,
       alertPhones: '', alertReceivers: ['E909'],
       lastInboxLog: '2026-12-29 18:10 已送达周明远（站内消息中心）',
@@ -950,42 +950,42 @@ const state = {
     },
     personal: {
       id: 'W-AC-908', name: '陈晓雪（导购）· 个人自购账户',
-      balance: 18650, totalIn: 45000, totalOut: 26350,
+      balance: 1865, totalIn: 4500, totalOut: 2635,
       autoUsePersonal: false
     }
   },
 
   tiers: {
     brand: [
-      { id: 'TB1', name: '品牌体验包', basePts: 500000, bonusPts: 20000, origRmb: 500, saleRmb: 480 },
-      { id: 'TB2', name: '品牌标准包', basePts: 1000000, bonusPts: 80000, origRmb: 1000, saleRmb: 950 },
-      { id: 'TB3', name: '品牌成长包', basePts: 3000000, bonusPts: 300000, origRmb: 3000, saleRmb: 2799 },
-      { id: 'TB4', name: '品牌旗舰包', basePts: 5000000, bonusPts: 600000, origRmb: 5000, saleRmb: 4599 }
+      { id: 'TB1', name: '品牌体验包', basePts: 50000, bonusPts: 2000, origRmb: 500, saleRmb: 480 },
+      { id: 'TB2', name: '品牌标准包', basePts: 100000, bonusPts: 8000, origRmb: 1000, saleRmb: 950 },
+      { id: 'TB3', name: '品牌成长包', basePts: 300000, bonusPts: 30000, origRmb: 3000, saleRmb: 2799 },
+      { id: 'TB4', name: '品牌旗舰包', basePts: 500000, bonusPts: 60000, origRmb: 5000, saleRmb: 4599 }
     ],
     shop: [
-      { id: 'TS1', name: '门店尝鲜包', basePts: 50000, bonusPts: 3000, origRmb: 50, saleRmb: 46 },
-      { id: 'TS2', name: '门店月度包', basePts: 100000, bonusPts: 10000, origRmb: 100, saleRmb: 88 },
-      { id: 'TS3', name: '门店畅用包', basePts: 300000, bonusPts: 40000, origRmb: 300, saleRmb: 268 }
+      { id: 'TS1', name: '门店尝鲜包', basePts: 5000, bonusPts: 300, origRmb: 50, saleRmb: 46 },
+      { id: 'TS2', name: '门店月度包', basePts: 10000, bonusPts: 1000, origRmb: 100, saleRmb: 88 },
+      { id: 'TS3', name: '门店畅用包', basePts: 30000, bonusPts: 4000, origRmb: 300, saleRmb: 268 }
     ],
     personal: [
-      { id: 'TP1', name: '个人轻享包', basePts: 10000, bonusPts: 1000, origRmb: 10, saleRmb: 8.8 },
-      { id: 'TP2', name: '个人常用包', basePts: 30000, bonusPts: 4000, origRmb: 30, saleRmb: 26.8 },
-      { id: 'TP3', name: '个人省心包', basePts: 50000, bonusPts: 8000, origRmb: 50, saleRmb: 42.8 }
+      { id: 'TP1', name: '个人轻享包', basePts: 1000, bonusPts: 100, origRmb: 10, saleRmb: 8.8 },
+      { id: 'TP2', name: '个人常用包', basePts: 3000, bonusPts: 400, origRmb: 30, saleRmb: 26.8 },
+      { id: 'TP3', name: '个人省心包', basePts: 5000, bonusPts: 800, origRmb: 50, saleRmb: 42.8 }
     ]
   },
 
   // 唯一充值订单数据源（严格对齐套餐 basePts + bonusPts 快照；同时驱动流水、冷区间订单、i店务订单与员工删除守卫）
   rechargeOrders: [
-    { no: 'RC2026092801', pool: 'brand',    shopId: '0',    staffId: '0',    time: '2026-09-28 10:00:00', pay: '微信扫码支付', tierName: '品牌体验包', saleRmb: 480,  pts: 520000,  status: '已到账' },
-    { no: 'RC2026111501', pool: 'brand',    shopId: '0',    staffId: '0',    time: '2026-11-15 10:00:00', pay: '微信扫码支付', tierName: '品牌标准包', saleRmb: 950,  pts: 1080000, status: '已到账' },
-    { no: 'RC2026092805', pool: 'shop',     shopId: 'S301', staffId: 'E909', time: '2026-09-28 14:00:00', pay: '微信支付',     tierName: '门店月度包', saleRmb: 88,   pts: 110000,  status: '已到账' },
-    { no: 'RC2026122608', pool: 'shop',     shopId: 'S301', staffId: 'E909', time: '2026-12-26 14:18:05', pay: '微信支付',     tierName: '门店尝鲜包', saleRmb: 46,   pts: 53000,   status: '已到账' },
-    { no: 'RC2026122401', pool: 'shop',     shopId: 'S302', staffId: 'E910', time: '2026-12-24 10:12:00', pay: '微信支付',     tierName: '门店尝鲜包', saleRmb: 46,   pts: 53000,   status: '已到账' },
-    { no: 'RC2026122801', pool: 'personal', shopId: 'S301', staffId: 'E908', time: '2026-12-28 19:20:11', pay: '微信支付',     tierName: '个人常用包', saleRmb: 26.8, pts: 34000,   status: '已到账' },
-    { no: 'RC2026121502', pool: 'personal', shopId: 'S301', staffId: 'E908', time: '2026-12-15 11:05:42', pay: '微信支付',     tierName: '个人轻享包', saleRmb: 8.8,  pts: 11000,   status: '已到账' },
-    { no: 'RC2026122904', pool: 'personal', shopId: 'S301', staffId: 'E909', time: '2026-12-29 12:15:00', pay: '微信支付',     tierName: '个人轻享包', saleRmb: 8.8,  pts: 11000,   status: '已到账' },
-    { no: 'RC2026123109', pool: 'personal', shopId: 'S302', staffId: 'E910', time: '2026-12-31 09:32:00', pay: '微信支付',     tierName: '个人轻享包', saleRmb: 8.8,  pts: 11000,   status: '支付中' },
-    { no: 'RC2026123110', pool: 'personal', shopId: 'S304', staffId: 'E913', time: '2026-12-31 09:20:00', pay: '微信支付',     tierName: '个人轻享包', saleRmb: 8.8,  pts: 11000,   status: '支付成功待核对' }
+    { no: 'RC2026092801', pool: 'brand',    shopId: '0',    staffId: '0',    time: '2026-09-28 10:00:00', pay: '微信扫码支付', tierName: '品牌体验包', saleRmb: 480,  pts: 52000,  status: '已到账' },
+    { no: 'RC2026111501', pool: 'brand',    shopId: '0',    staffId: '0',    time: '2026-11-15 10:00:00', pay: '微信扫码支付', tierName: '品牌标准包', saleRmb: 950,  pts: 108000, status: '已到账' },
+    { no: 'RC2026092805', pool: 'shop',     shopId: 'S301', staffId: 'E909', time: '2026-09-28 14:00:00', pay: '微信支付',     tierName: '门店月度包', saleRmb: 88,   pts: 11000,  status: '已到账' },
+    { no: 'RC2026122608', pool: 'shop',     shopId: 'S301', staffId: 'E909', time: '2026-12-26 14:18:05', pay: '微信支付',     tierName: '门店尝鲜包', saleRmb: 46,   pts: 5300,   status: '已到账' },
+    { no: 'RC2026122401', pool: 'shop',     shopId: 'S302', staffId: 'E910', time: '2026-12-24 10:12:00', pay: '微信支付',     tierName: '门店尝鲜包', saleRmb: 46,   pts: 5300,   status: '已到账' },
+    { no: 'RC2026122801', pool: 'personal', shopId: 'S301', staffId: 'E908', time: '2026-12-28 19:20:11', pay: '微信支付',     tierName: '个人常用包', saleRmb: 26.8, pts: 3400,   status: '已到账' },
+    { no: 'RC2026121502', pool: 'personal', shopId: 'S301', staffId: 'E908', time: '2026-12-15 11:05:42', pay: '微信支付',     tierName: '个人轻享包', saleRmb: 8.8,  pts: 1100,   status: '已到账' },
+    { no: 'RC2026122904', pool: 'personal', shopId: 'S301', staffId: 'E909', time: '2026-12-29 12:15:00', pay: '微信支付',     tierName: '个人轻享包', saleRmb: 8.8,  pts: 1100,   status: '已到账' },
+    { no: 'RC2026123109', pool: 'personal', shopId: 'S302', staffId: 'E910', time: '2026-12-31 09:32:00', pay: '微信支付',     tierName: '个人轻享包', saleRmb: 8.8,  pts: 1100,   status: '支付中' },
+    { no: 'RC2026123110', pool: 'personal', shopId: 'S304', staffId: 'E913', time: '2026-12-31 09:20:00', pay: '微信支付',     tierName: '个人轻享包', saleRmb: 8.8,  pts: 1100,   status: '支付成功待核对' }
   ],
 
   dims: {
@@ -1010,11 +1010,11 @@ const state = {
       { id: 'R4', name: '导购' }
     ],
     staff: [
-      { id: 'E908', name: '陈晓雪', role: 'R4', roles: ['R4'], roleName: '导购', shop: 'S301', shopName: '南京西路直营店', area: 'A1', hasBrandPoolView: false, status: '正常', deactivatedAt: '', personalBal: 18650, voidedNegPts: 0, inflightCount: 0, inflightHoldPts: 0, brandUsedDay: 3600, brandUsedMonth: 14200, shopUsedDay: 400, shopUsedMonth: 6200, autoUsePersonal: false },
-      { id: 'E909', name: '周明远', role: 'R3', roles: ['R3', 'R4'], roleName: '店长 / 兼导购', shop: 'S301', shopName: '南京西路直营店', area: 'A1', hasBrandPoolView: false, status: '正常', deactivatedAt: '', personalBal: 6200, voidedNegPts: 0, inflightCount: 0, inflightHoldPts: 0, brandUsedDay: 1200, brandUsedMonth: 11000, shopUsedDay: 200, shopUsedMonth: 3500, autoUsePersonal: false },
-      { id: 'E910', name: '王思涵', role: 'R4', roles: ['R4'], roleName: '导购', shop: 'S302', shopName: '杭州湖滨银泰店', area: 'A1', hasBrandPoolView: false, status: '正常', deactivatedAt: '', personalBal: 17750, voidedNegPts: 0, inflightCount: 1, inflightHoldPts: 45, brandUsedDay: 1400, brandUsedMonth: 18000, shopUsedDay: 300, shopUsedMonth: 4100, autoUsePersonal: false },
+      { id: 'E908', name: '陈晓雪', role: 'R4', roles: ['R4'], roleName: '导购', shop: 'S301', shopName: '南京西路直营店', area: 'A1', hasBrandPoolView: false, status: '正常', deactivatedAt: '', personalBal: 1865, voidedNegPts: 0, inflightCount: 0, inflightHoldPts: 0, brandUsedDay: 360, brandUsedMonth: 1420, shopUsedDay: 40, shopUsedMonth: 620, autoUsePersonal: false },
+      { id: 'E909', name: '周明远', role: 'R3', roles: ['R3', 'R4'], roleName: '店长 / 兼导购', shop: 'S301', shopName: '南京西路直营店', area: 'A1', hasBrandPoolView: false, status: '正常', deactivatedAt: '', personalBal: 620, voidedNegPts: 0, inflightCount: 0, inflightHoldPts: 0, brandUsedDay: 120, brandUsedMonth: 1100, shopUsedDay: 20, shopUsedMonth: 350, autoUsePersonal: false },
+      { id: 'E910', name: '王思涵', role: 'R4', roles: ['R4'], roleName: '导购', shop: 'S302', shopName: '杭州湖滨银泰店', area: 'A1', hasBrandPoolView: false, status: '正常', deactivatedAt: '', personalBal: 1775, voidedNegPts: 0, inflightCount: 1, inflightHoldPts: 5, brandUsedDay: 140, brandUsedMonth: 1800, shopUsedDay: 30, shopUsedMonth: 410, autoUsePersonal: false },
       { id: 'E911', name: '李浩然', role: 'R4', roles: ['R4'], roleName: '导购', shop: 'S303', shopName: '苏州中心加盟店', area: 'A1', hasBrandPoolView: false, status: '正常', deactivatedAt: '', personalBal: 0, voidedNegPts: 0, inflightCount: 0, inflightHoldPts: 0, brandUsedDay: 0, brandUsedMonth: 0, shopUsedDay: 0, shopUsedMonth: 0, autoUsePersonal: false },
-      { id: 'E912', name: '张文静', role: 'R1', roles: ['R1'], roleName: '总部运营', shop: 'S302', shopName: '杭州湖滨银泰店', area: 'A1', hasBrandPoolView: true, status: '正常', deactivatedAt: '', personalBal: 9400, voidedNegPts: 0, inflightCount: 0, inflightHoldPts: 0, brandUsedDay: 850, brandUsedMonth: 22400, shopUsedDay: 0, shopUsedMonth: 0, autoUsePersonal: false },
+      { id: 'E912', name: '张文静', role: 'R1', roles: ['R1'], roleName: '总部运营', shop: 'S302', shopName: '杭州湖滨银泰店', area: 'A1', hasBrandPoolView: true, status: '正常', deactivatedAt: '', personalBal: 940, voidedNegPts: 0, inflightCount: 0, inflightHoldPts: 0, brandUsedDay: 85, brandUsedMonth: 2240, shopUsedDay: 0, shopUsedMonth: 0, autoUsePersonal: false },
       { id: 'E914', name: '刘晨', role: 'R1', roles: ['R1'], roleName: '财务主管', shop: 'S302', shopName: '杭州湖滨银泰店', area: 'A1', hasBrandPoolView: true, status: '正常', deactivatedAt: '', personalBal: 0, voidedNegPts: 0, inflightCount: 0, inflightHoldPts: 0, brandUsedDay: 0, brandUsedMonth: 0, shopUsedDay: 0, shopUsedMonth: 0, autoUsePersonal: false },
       { id: 'E913', name: '赵子昂', role: 'R4', roles: ['R4'], roleName: '导购', shop: 'S304', shopName: '广州天环广场店', area: 'A2', hasBrandPoolView: false, status: '已停用', deactivatedAt: '2026-01-01 14:30:00', personalBal: 10, voidedNegPts: 0, inflightCount: 1, inflightHoldPts: 35, brandUsedDay: 0, brandUsedMonth: 0, shopUsedDay: 0, shopUsedMonth: 0, autoUsePersonal: false }
     ]
@@ -1032,20 +1032,20 @@ const state = {
   quotaTab: 'role',
   quotasRole: [
     { targetId: 'R1', targetName: '总部运营', dayLimit: null, monthLimit: null, note: '总部运营默认不限制' },
-    { targetId: 'R2', targetName: '区域经理', dayLimit: 10000, monthLimit: 200000, note: '' },
-    { targetId: 'R3', targetName: '店长', dayLimit: 5000, monthLimit: 100000, note: '' },
-    { targetId: 'R4', targetName: '导购', dayLimit: 2000, monthLimit: 30000, note: '超出上限后自动跳过品牌账户' }
+    { targetId: 'R2', targetName: '区域经理', dayLimit: 1000, monthLimit: 20000, note: '' },
+    { targetId: 'R3', targetName: '店长', dayLimit: 500, monthLimit: 10000, note: '' },
+    { targetId: 'R4', targetName: '导购', dayLimit: 200, monthLimit: 3000, note: '超出上限后自动跳过品牌账户' }
   ],
   quotasShopOverride: [
-    { targetId: 'S301', targetName: '南京西路直营店 [直营]', dayLimit: 4000, monthLimit: 80000, note: '标杆门店提额（覆盖角色默认）' }
+    { targetId: 'S301', targetName: '南京西路直营店 [直营]', dayLimit: 400, monthLimit: 8000, note: '标杆门店提额（覆盖角色默认）' }
   ],
   quotasStaffOverride: [
-    { targetId: 'E910', targetName: '王思涵（杭州湖滨银泰店 · 导购）', dayLimit: 5000, monthLimit: 100000, note: '金牌导购专属提额（优先级最高）' }
+    { targetId: 'E910', targetName: '王思涵（杭州湖滨银泰店 · 导购）', dayLimit: 500, monthLimit: 10000, note: '金牌导购专属提额（优先级最高）' }
   ],
   quotasShopPool: [
-    { targetId: 'SHOP_DEFAULT', shopId: 'S301', targetName: '南京西路直营店 · 本店导购默认上限', dayLimit: 3000, monthLimit: 50000, note: '门店自购账户默认限额，与品牌上限独立累计（可清空为不限制）' },
-    { targetId: 'E908', shopId: 'S301', targetName: '陈晓雪（南京西路直营店 · 单人覆盖）', dayLimit: 1500, monthLimit: 25000, note: '店长为单个导购设置的门店自购上限' },
-    { targetId: 'SHOP_DEFAULT', shopId: 'S302', targetName: '杭州湖滨银泰店 · 本店导购默认上限', dayLimit: 2500, monthLimit: 45000, note: '门店自购账户默认限额，与品牌上限独立累计（可清空为不限制）' }
+    { targetId: 'SHOP_DEFAULT', shopId: 'S301', targetName: '南京西路直营店 · 本店导购默认上限', dayLimit: 300, monthLimit: 5000, note: '门店自购账户默认限额，与品牌上限独立累计（可清空为不限制）' },
+    { targetId: 'E908', shopId: 'S301', targetName: '陈晓雪（南京西路直营店 · 单人覆盖）', dayLimit: 150, monthLimit: 2500, note: '店长为单个导购设置的门店自购上限' },
+    { targetId: 'SHOP_DEFAULT', shopId: 'S302', targetName: '杭州湖滨银泰店 · 本店导购默认上限', dayLimit: 250, monthLimit: 4500, note: '门店自购账户默认限额，与品牌上限独立累计（可清空为不限制）' }
   ],
 
   models: [
@@ -1053,7 +1053,7 @@ const state = {
     { code: 'model_b_std',  name: '模型 B · 晓柚主力版', tierLevel: '中', tierDesc: '消耗中 · 均衡推荐', enabled: true },
     { code: 'model_c_pro',  name: '模型 C · 晓柚深度思考版', tierLevel: '高', tierDesc: '消耗高 · 适合复杂分析', enabled: true }
   ],
-  // 每个功能绑定平台允许的可选模型白名单（解决重要 #6）
+  // 每个功能绑定平台允许的可选模型白名单
   features: [
     { code: 'guide_script_polish',  moduleCode: 'M_GUIDE',     module: '导购私域工具', name: '导购话术润色',     trigger: '员工主动使用', desc: '按实际输入输出与所选模型计点',       allowedModelCodes: ['model_a_fast', 'model_b_std'], selectedModel: 'model_a_fast', enabled: true, runtimeStatus: '正常可用' },
     { code: 'guide_moments_copy',   moduleCode: 'M_GUIDE',     module: '导购私域工具', name: '朋友圈种草文案生成', trigger: '员工主动使用', desc: '按实际输入输出与所选模型计点',       allowedModelCodes: ['model_a_fast', 'model_b_std'], selectedModel: 'model_a_fast', enabled: true, runtimeStatus: '正常可用' },
@@ -1068,8 +1068,8 @@ const state = {
     { code: 'cron_lifecycle_daily', module: '会员旅程 2.0', name: '会员看板 AI 洞察每日自动刷新', cycle: '每日 08:00（北京时间）', enabled: false, confirmedAt: '' }
   ],
   cEndGuards: [
-    { code: 'c_outfit', module: '会员端 AI 穿搭', enabled: true, dailyPerMember: 5, monthlyPerMember: 60, dailyBudgetCap: 30000, disableReason: '' },
-    { code: 'c_qa',     module: '会员端智能导购问答', enabled: true, dailyPerMember: 10, monthlyPerMember: 120, dailyBudgetCap: 20000, disableReason: '' }
+    { code: 'c_outfit', module: '会员端 AI 穿搭', enabled: true, dailyPerMember: 5, monthlyPerMember: 60, dailyBudgetCap: 3000, disableReason: '' },
+    { code: 'c_qa',     module: '会员端智能导购问答', enabled: true, dailyPerMember: 10, monthlyPerMember: 120, dailyBudgetCap: 2000, disableReason: '' }
   ],
 
   // 消耗统计状态（显式按钱包权限隔离：总部 brand / 店长默认 shop，开通品牌明细权后可切 mgr_brand_usage）
@@ -1077,77 +1077,77 @@ const state = {
   dashDim: 'shop', dashRange: '7d', dashSearch: '', dashModuleFilter: 'all', dashAreaFilter: 'all', dashShopFilter: 'all', dashFuncView: 'feature',
   dashSortKey: 'pts', dashSortDir: 'desc', dashPage: 1, dashPageSize: 5,
 
-  // 消耗账单状态（含 4 态列表预览切换）
+  // 消耗账单状态
   billWalletView: 'brand', billAreaFilter: 'all', billShopKw: '', billSelectedShopId: 'S301', billRange: '12h', billCustomStart: '2026-12-25', billCustomEnd: '2026-12-31',
-  billTab: 'summary', summaryDim: 'shop', billListState: 'normal',
+  billTab: 'summary', summaryDim: 'shop',
   billSummarySortKey: 'pts', billSummarySortDir: 'desc', billSummaryPage: 1, billSummaryPageSize: 5,
   billDetailSortKey: 'time', billDetailSortDir: 'desc', billDetailPage: 1, billDetailPageSize: 5,
   billSearch: '', billStatusFilter: 'all', billModuleFilter: 'all', billDrillFilter: null,
 
   exportJobs: [],
 
-  // i店务当前登录人切换（严格按角色与本人/本店权限隔离，解决重要 #2）
+  // i店务当前登录人切换（严格按角色与本人/本店权限隔离）
   dwLoginStaffId: 'E908',
   dwRoleTab: 'personal', dwRecTab: 'usage', dwSelectedTierId: 'TP1', dwShopSelectedTierId: 'TS2',
   dwLastResult: null, pendingOrderDraft: null,
 
-  // 单一热明细数据源（同时驱动：流水、KPI、余额核对、四维统计、趋势、账单表、i店务使用明细、导出快照）
+  // 单一热明细数据源（1 元 = 100 点口径；同时驱动流水、KPI、余额核对、四维统计、趋势、账单表、i店务使用明细、导出快照）
   bills: [
     // --- 2026-12-31 当日热明细 ---
     {
       taskId: 'AI202612310095', billNo: 'BL202612310095', time: '2026-12-31 09:20:14',
       poolType: 'brand', poolName: '品牌共享账户', shopId: 'S302', shopName: '杭州湖滨银泰店', sourceShop: '',
       staffId: 'E910', staffName: '王思涵', moduleCode: 'M_GUIDE', module: '导购私域工具', featureCode: 'guide_script_polish', feature: '导购话术润色',
-      modelName: '模型 A · 晓柚极速版', status: '已完成', points: -2600, isEstimated: false, canRetry: false, trigger: '员工主动使用',
-      attempts: [{ idx: 1, time: '09:20:13', result: '批量话术润色完成，从品牌共享账户实际扣除 2,600 点', pts: 2600 }]
+      modelName: '模型 A · 晓柚极速版', status: '已完成', points: -260, isEstimated: false, canRetry: false, trigger: '员工主动使用',
+      attempts: [{ idx: 1, time: '09:20:13', result: '批量话术润色完成，从品牌共享账户实际扣除 260 点', pts: 260 }]
     },
     {
       taskId: 'AI202612310091', billNo: 'BL202612310091', time: '2026-12-31 08:46:30',
       poolType: 'brand', poolName: '品牌共享账户', shopId: 'S301', shopName: '南京西路直营店', sourceShop: '',
       staffId: 'E908', staffName: '陈晓雪', moduleCode: 'M_GUIDE', module: '导购私域工具', featureCode: 'guide_moments_copy', feature: '朋友圈种草文案生成',
-      modelName: '模型 A · 晓柚极速版', status: '已完成', points: -1800, isEstimated: false, canRetry: false, trigger: '员工主动使用',
-      attempts: [{ idx: 1, time: '08:46:28', result: '生成完成，从品牌共享账户实际扣除 1,800 点', pts: 1800 }]
+      modelName: '模型 A · 晓柚极速版', status: '已完成', points: -180, isEstimated: false, canRetry: false, trigger: '员工主动使用',
+      attempts: [{ idx: 1, time: '08:46:28', result: '生成完成，从品牌共享账户实际扣除 180 点', pts: 180 }]
     },
     {
       taskId: 'AI202612310088', billNo: 'BL202612310088', time: '2026-12-31 08:10:05',
       poolType: 'shop', poolName: '南京西路直营店自购账户', shopId: 'S301', shopName: '南京西路直营店', sourceShop: '',
       staffId: 'E908', staffName: '陈晓雪', moduleCode: 'M_GUIDE', module: '导购私域工具', featureCode: 'guide_script_polish', feature: '导购话术润色',
-      modelName: '模型 A · 晓柚极速版', status: '已完成', points: -1400, isEstimated: false, canRetry: false, trigger: '员工主动使用',
-      attempts: [{ idx: 1, time: '08:10:04', result: '生成完成，从门店自购账户实际扣除 1,400 点', pts: 1400 }]
+      modelName: '模型 A · 晓柚极速版', status: '已完成', points: -140, isEstimated: false, canRetry: false, trigger: '员工主动使用',
+      attempts: [{ idx: 1, time: '08:10:04', result: '生成完成，从门店自购账户实际扣除 140 点', pts: 140 }]
     },
     {
       taskId: 'AI202612310085', billNo: 'BL202612310085', time: '2026-12-31 07:52:10',
       poolType: 'shop', poolName: '杭州湖滨银泰店自购账户', shopId: 'S302', shopName: '杭州湖滨银泰店', sourceShop: '',
       staffId: 'E910', staffName: '王思涵', moduleCode: 'M_GUIDE', module: '导购私域工具', featureCode: 'guide_script_polish', feature: '导购话术润色',
-      modelName: '模型 A · 晓柚极速版', status: '已完成', points: -1200, isEstimated: false, canRetry: false, trigger: '员工主动使用',
-      attempts: [{ idx: 1, time: '07:52:09', result: '生成完成，从杭州湖滨银泰店自购账户实际扣除 1,200 点', pts: 1200 }]
+      modelName: '模型 A · 晓柚极速版', status: '已完成', points: -120, isEstimated: false, canRetry: false, trigger: '员工主动使用',
+      attempts: [{ idx: 1, time: '07:52:09', result: '生成完成，从杭州湖滨银泰店自购账户实际扣除 120 点', pts: 120 }]
     },
     {
       taskId: 'AI202612280044', billNo: 'BL202612280044', time: '2026-12-28 16:30:00',
       poolType: 'shop', poolName: '杭州湖滨银泰店自购账户', shopId: 'S302', shopName: '杭州湖滨银泰店', sourceShop: '',
       staffId: 'E910', staffName: '王思涵', moduleCode: 'M_GUIDE', module: '导购私域工具', featureCode: 'guide_moments_copy', feature: '朋友圈种草文案生成',
-      modelName: '模型 A · 晓柚极速版', status: '已完成', points: -2400, isEstimated: false, canRetry: false, trigger: '员工主动使用',
-      attempts: [{ idx: 1, time: '16:29:56', result: '生成完成，从杭州湖滨银泰店自购账户实际扣除 2,400 点', pts: 2400 }]
+      modelName: '模型 A · 晓柚极速版', status: '已完成', points: -240, isEstimated: false, canRetry: false, trigger: '员工主动使用',
+      attempts: [{ idx: 1, time: '16:29:56', result: '生成完成，从杭州湖滨银泰店自购账户实际扣除 240 点', pts: 240 }]
     },
     {
       taskId: 'AI202612310082', billNo: 'BL202612310082', time: '2026-12-31 07:35:22',
       poolType: 'brand', poolName: '品牌共享账户', shopId: 'S302', shopName: '杭州湖滨银泰店', sourceShop: '',
       staffId: 'E912', staffName: '张文静', moduleCode: 'M_CANVAS', module: '营销画布 2.0', featureCode: 'canvas_ai_advice', feature: '画布 AI 结论生成',
-      modelName: '模型 C · 晓柚深度思考版', status: '已完成', points: -150, isEstimated: true, canRetry: false, trigger: '员工主动使用',
-      attempts: [{ idx: 1, time: '07:35:20', result: '内容已生成，费用核对中，暂显预估 150 点（暂不计入已确认消耗，最终扣点可能变化）', pts: 150 }]
+      modelName: '模型 C · 晓柚深度思考版', status: '已完成', points: -15, isEstimated: true, canRetry: false, trigger: '员工主动使用',
+      attempts: [{ idx: 1, time: '07:35:20', result: '内容已生成，费用核对中，暂显预估 15 点（暂不计入已确认消耗，最终扣点可能变化）', pts: 15 }]
     },
     {
       taskId: 'AI202612310076', billNo: 'BL202612310076', time: '2026-12-31 06:45:10',
       poolType: 'brand', poolName: '品牌共享账户', shopId: 'S302', shopName: '杭州湖滨银泰店', sourceShop: '',
       staffId: 'E912', staffName: '张文静', moduleCode: 'M_CANVAS', module: '营销画布 2.0', featureCode: 'canvas_ai_advice', feature: '画布 AI 结论生成',
-      modelName: '模型 B · 晓柚主力版', status: '用户主动停止', points: -1800, isEstimated: false, canRetry: false, trigger: '员工主动使用',
-      attempts: [{ idx: 1, time: '06:45:08', result: '内容已开始生成后用户主动停止，按实际已生成部分扣除 1,800 点', pts: 1800 }]
+      modelName: '模型 B · 晓柚主力版', status: '用户主动停止', points: -180, isEstimated: false, canRetry: false, trigger: '员工主动使用',
+      attempts: [{ idx: 1, time: '06:45:08', result: '内容已开始生成后用户主动停止，按实际已生成部分扣除 180 点', pts: 180 }]
     },
     {
       taskId: 'AI202612310070', billNo: 'BL202612310070', time: '2026-12-31 05:22:00',
       poolType: 'brand', poolName: '品牌共享账户', shopId: 'S301', shopName: '南京西路直营店', sourceShop: '',
       staffId: 'E909', staffName: '周明远', moduleCode: 'M_CANVAS', module: '营销画布 2.0', featureCode: 'canvas_ai_advice', feature: '画布 AI 结论生成',
-      modelName: '模型 B · 晓柚主力版', status: '系统失败', points: 0, isEstimated: false, canRetry: true, estPts: 65, priorCostPts: 25, retryDeadline: '2027-01-07 05:22:00', trigger: '员工主动使用',
+      modelName: '模型 B · 晓柚主力版', status: '系统失败', points: 0, isEstimated: false, canRetry: true, estPts: 7, priorCostPts: 3, retryDeadline: '2027-01-07 05:22:00', trigger: '员工主动使用',
       attempts: [{ idx: 1, time: '05:21:55', result: '最终生成失败本次扣 0 点（7 天内重试成功后将合并结算此前有效尝试）', pts: 0 }]
     },
     {
@@ -1161,15 +1161,15 @@ const state = {
       taskId: 'AI202612310055', billNo: 'BL202612310055', time: '2026-12-31 01:42:08',
       poolType: 'brand', poolName: '品牌共享账户', shopId: '0', shopName: '无操作门店', sourceShop: '广州天环广场店',
       staffId: '0', staffName: '会员端（无操作员工）', moduleCode: 'M_C_OUTFIT', module: '会员端 AI 穿搭', featureCode: 'c_outfit_rec', feature: '智能穿搭推荐',
-      modelName: '模型 A · 晓柚极速版', status: '已完成', points: -1100, isEstimated: false, canRetry: false, trigger: '会员主动使用',
-      attempts: [{ idx: 1, time: '01:42:06', result: '会员端生成完成（来源门店：广州天环广场店），从品牌共享账户扣除 1,100 点', pts: 1100 }]
+      modelName: '模型 A · 晓柚极速版', status: '已完成', points: -110, isEstimated: false, canRetry: false, trigger: '会员主动使用',
+      attempts: [{ idx: 1, time: '01:42:06', result: '会员端生成完成（来源门店：广州天环广场店），从品牌共享账户扣除 110 点', pts: 110 }]
     },
     {
       taskId: 'AI202612310041', billNo: 'BL202612310041', time: '2026-12-31 08:02:00',
       poolType: 'personal', poolName: '陈晓雪个人自购账户', shopId: 'S301', shopName: '南京西路直营店', sourceShop: '',
       staffId: 'E908', staffName: '陈晓雪', moduleCode: 'M_GUIDE', module: '导购私域工具', featureCode: 'guide_script_polish', feature: '导购话术润色',
-      modelName: '模型 A · 晓柚极速版', status: '已完成', points: -35, isEstimated: false, canRetry: false, trigger: '员工主动使用',
-      attempts: [{ idx: 1, time: '08:02:00', result: '生成完成，从陈晓雪个人自购账户实际扣除 35 点', pts: 35 }]
+      modelName: '模型 A · 晓柚极速版', status: '已完成', points: -4, isEstimated: false, canRetry: false, trigger: '员工主动使用',
+      attempts: [{ idx: 1, time: '08:02:00', result: '生成完成，从陈晓雪个人自购账户实际扣除 4 点', pts: 4 }]
     },
     // --- 2026-12-30 ~ 2026-12-25（近 7 天）---
     {
@@ -1183,140 +1183,140 @@ const state = {
       taskId: 'AI202612300040', billNo: 'BL202612300040', time: '2026-12-30 14:20:00',
       poolType: 'shop', poolName: '南京西路直营店自购账户', shopId: 'S301', shopName: '南京西路直营店', sourceShop: '',
       staffId: 'E909', staffName: '周明远', moduleCode: 'M_GUIDE', module: '导购私域工具', featureCode: 'guide_moments_copy', feature: '朋友圈种草文案生成',
-      modelName: '模型 A · 晓柚极速版', status: '已完成', points: -2800, isEstimated: false, canRetry: false, trigger: '员工主动使用',
-      attempts: [{ idx: 1, time: '14:19:55', result: '生成完成，从南京西路直营店自购账户实际扣除 2,800 点', pts: 2800 }]
+      modelName: '模型 A · 晓柚极速版', status: '已完成', points: -280, isEstimated: false, canRetry: false, trigger: '员工主动使用',
+      attempts: [{ idx: 1, time: '14:19:55', result: '生成完成，从南京西路直营店自购账户实际扣除 280 点', pts: 280 }]
     },
     {
       taskId: 'AI202612300032', billNo: 'BL202612300032', time: '2026-12-30 11:10:00',
       poolType: 'brand', poolName: '品牌共享账户', shopId: 'S301', shopName: '南京西路直营店', sourceShop: '',
       staffId: 'E909', staffName: '周明远', moduleCode: 'M_GUIDE', module: '导购私域工具', featureCode: 'guide_script_polish', feature: '导购话术润色',
-      modelName: '模型 A · 晓柚极速版', status: '已完成', points: -3200, isEstimated: false, canRetry: false, trigger: '员工主动使用',
-      attempts: [{ idx: 1, time: '11:09:58', result: '生成完成，从品牌共享账户实际扣除 3,200 点', pts: 3200 }]
+      modelName: '模型 A · 晓柚极速版', status: '已完成', points: -320, isEstimated: false, canRetry: false, trigger: '员工主动使用',
+      attempts: [{ idx: 1, time: '11:09:58', result: '生成完成，从品牌共享账户实际扣除 320 点', pts: 320 }]
     },
     {
       taskId: 'AI202612290044', billNo: 'BL202612290044', time: '2026-12-29 15:40:00',
       poolType: 'personal', poolName: '周明远个人自购账户', shopId: 'S301', shopName: '南京西路直营店', sourceShop: '',
       staffId: 'E909', staffName: '周明远', moduleCode: 'M_GUIDE', module: '导购私域工具', featureCode: 'guide_moments_copy', feature: '朋友圈种草文案生成',
-      modelName: '模型 A · 晓柚极速版', status: '已完成', points: -48, isEstimated: false, canRetry: false, trigger: '员工主动使用',
-      attempts: [{ idx: 1, time: '15:39:58', result: '生成完成，从周明远个人自购账户实际扣除 48 点', pts: 48 }]
+      modelName: '模型 A · 晓柚极速版', status: '已完成', points: -5, isEstimated: false, canRetry: false, trigger: '员工主动使用',
+      attempts: [{ idx: 1, time: '15:39:58', result: '生成完成，从周明远个人自购账户实际扣除 5 点', pts: 5 }]
     },
     {
       taskId: 'AI202612290025', billNo: 'BL202612290025', time: '2026-12-29 10:15:00',
       poolType: 'brand', poolName: '品牌共享账户', shopId: 'S304', shopName: '广州天环广场店', sourceShop: '',
       staffId: 'E913', staffName: '赵子昂', moduleCode: 'M_GUIDE', module: '导购私域工具', featureCode: 'guide_script_polish', feature: '导购话术润色',
-      modelName: '模型 A · 晓柚极速版', status: '已完成', points: -2100, isEstimated: false, canRetry: false, trigger: '员工主动使用',
-      attempts: [{ idx: 1, time: '10:14:57', result: '生成完成，从品牌共享账户实际扣除 2,100 点', pts: 2100 }]
+      modelName: '模型 A · 晓柚极速版', status: '已完成', points: -210, isEstimated: false, canRetry: false, trigger: '员工主动使用',
+      attempts: [{ idx: 1, time: '10:14:57', result: '生成完成，从品牌共享账户实际扣除 210 点', pts: 210 }]
     },
     {
       taskId: 'AI202612280031', billNo: 'BL202612280031', time: '2026-12-28 14:10:00',
       poolType: 'brand', poolName: '品牌共享账户', shopId: 'S306', shopName: '成都太古里店', sourceShop: '',
       staffId: 'E912', staffName: '张文静', moduleCode: 'M_LIFECYCLE', module: '会员旅程 2.0', featureCode: 'lifecycle_ai_insight', feature: '会员看板 AI 洞察',
-      modelName: '模型 B · 晓柚主力版', status: '已完成', points: -4200, isEstimated: false, canRetry: false, trigger: '员工主动使用',
-      attempts: [{ idx: 1, time: '14:09:56', result: '生成完成，从品牌共享账户实际扣除 4,200 点', pts: 4200 }]
+      modelName: '模型 B · 晓柚主力版', status: '已完成', points: -420, isEstimated: false, canRetry: false, trigger: '员工主动使用',
+      attempts: [{ idx: 1, time: '14:09:56', result: '生成完成，从品牌共享账户实际扣除 420 点', pts: 420 }]
     },
     {
       taskId: 'AI202612270019', billNo: 'BL202612270019', time: '2026-12-27 16:05:00',
       poolType: 'shop', poolName: '南京西路直营店自购账户', shopId: 'S301', shopName: '南京西路直营店', sourceShop: '',
       staffId: 'E908', staffName: '陈晓雪', moduleCode: 'M_GUIDE', module: '导购私域工具', featureCode: 'guide_script_polish', feature: '导购话术润色',
-      modelName: '模型 A · 晓柚极速版', status: '已完成', points: -3900, isEstimated: false, canRetry: false, trigger: '员工主动使用',
-      attempts: [{ idx: 1, time: '16:04:55', result: '生成完成，从南京西路直营店自购账户实际扣除 3,900 点', pts: 3900 }]
+      modelName: '模型 A · 晓柚极速版', status: '已完成', points: -390, isEstimated: false, canRetry: false, trigger: '员工主动使用',
+      attempts: [{ idx: 1, time: '16:04:55', result: '生成完成，从南京西路直营店自购账户实际扣除 390 点', pts: 390 }]
     },
     {
       taskId: 'AI202612260015', billNo: 'BL202612260015', time: '2026-12-26 11:30:00',
       poolType: 'brand', poolName: '品牌共享账户', shopId: '0', shopName: '无操作门店', sourceShop: '杭州湖滨银泰店',
       staffId: '0', staffName: '会员端（无操作员工）', moduleCode: 'M_C_QA', module: '会员端智能导购问答', featureCode: 'c_qa_size', feature: '尺码智能问答',
-      modelName: '模型 A · 晓柚极速版', status: '已完成', points: -1600, isEstimated: false, canRetry: false, trigger: '会员主动使用',
-      attempts: [{ idx: 1, time: '11:29:57', result: '会员端智能问答完成（来源门店：杭州湖滨银泰店），扣除 1,600 点', pts: 1600 }]
+      modelName: '模型 A · 晓柚极速版', status: '已完成', points: -160, isEstimated: false, canRetry: false, trigger: '会员主动使用',
+      attempts: [{ idx: 1, time: '11:29:57', result: '会员端智能问答完成（来源门店：杭州湖滨银泰店），扣除 160 点', pts: 160 }]
     },
     {
       taskId: 'AI202612250011', billNo: 'BL202612250011', time: '2026-12-25 18:45:00',
       poolType: 'brand', poolName: '品牌共享账户', shopId: 'S302', shopName: '杭州湖滨银泰店', sourceShop: '',
       staffId: 'E910', staffName: '王思涵', moduleCode: 'M_GUIDE', module: '导购私域工具', featureCode: 'guide_moments_copy', feature: '朋友圈种草文案生成',
-      modelName: '模型 A · 晓柚极速版', status: '已完成', points: -4800, isEstimated: false, canRetry: false, trigger: '员工主动使用',
-      attempts: [{ idx: 1, time: '18:44:56', result: '圣诞活动文案生成完成，从品牌共享账户扣除 4,800 点', pts: 4800 }]
+      modelName: '模型 A · 晓柚极速版', status: '已完成', points: -480, isEstimated: false, canRetry: false, trigger: '员工主动使用',
+      attempts: [{ idx: 1, time: '18:44:56', result: '圣诞活动文案生成完成，从品牌共享账户扣除 480 点', pts: 480 }]
     },
     // --- 2026-12-01 ~ 2026-12-24（近 30 天 / 本月）---
     {
       taskId: 'AI202612200018', billNo: 'BL202612200018', time: '2026-12-20 10:00:00',
       poolType: 'brand', poolName: '品牌共享账户', shopId: 'S302', shopName: '杭州湖滨银泰店', sourceShop: '',
       staffId: 'E912', staffName: '张文静', moduleCode: 'M_CANVAS', module: '营销画布 2.0', featureCode: 'canvas_ai_advice', feature: '画布 AI 结论生成',
-      modelName: '模型 B · 晓柚主力版', status: '系统失败', points: 0, isEstimated: false, canRetry: true, estPts: 60, priorCostPts: 20, retryDeadline: '2026-12-27 10:00:00', trigger: '员工主动使用',
+      modelName: '模型 B · 晓柚主力版', status: '系统失败', points: 0, isEstimated: false, canRetry: true, estPts: 6, priorCostPts: 2, retryDeadline: '2026-12-27 10:00:00', trigger: '员工主动使用',
       attempts: [{ idx: 1, time: '10:00:00', result: '超过 7 天重试期限，已关闭原记录重试入口', pts: 0 }]
     },
     {
       taskId: 'AI202612180009', billNo: 'BL202612180009', time: '2026-12-18 18:00:00',
       poolType: 'shop', poolName: '南京西路直营店自购账户', shopId: 'S301', shopName: '南京西路直营店', sourceShop: '',
       staffId: 'E909', staffName: '周明远', moduleCode: 'M_GUIDE', module: '导购私域工具', featureCode: 'guide_script_polish', feature: '导购话术润色',
-      modelName: '模型 A · 晓柚极速版', status: '已完成', points: -16200, isEstimated: false, canRetry: false, trigger: '员工主动使用',
-      attempts: [{ idx: 1, time: '17:59:50', result: '双十二后回访话术批量生成完成，从南京西路直营店自购账户扣除 16,200 点', pts: 16200 }]
+      modelName: '模型 A · 晓柚极速版', status: '已完成', points: -1620, isEstimated: false, canRetry: false, trigger: '员工主动使用',
+      attempts: [{ idx: 1, time: '17:59:50', result: '双十二后回访话术批量生成完成，从南京西路直营店自购账户扣除 1,620 点', pts: 1620 }]
     },
     {
       taskId: 'AI202612150007', billNo: 'BL202612150007', time: '2026-12-15 15:20:00',
       poolType: 'brand', poolName: '品牌共享账户', shopId: 'S302', shopName: '杭州湖滨银泰店', sourceShop: '',
       staffId: 'E912', staffName: '张文静', moduleCode: 'M_CANVAS', module: '营销画布 2.0', featureCode: 'canvas_ai_advice', feature: '画布 AI 结论生成',
-      modelName: '模型 B · 晓柚主力版', status: '已完成', points: -38500, isEstimated: false, canRetry: false, trigger: '员工主动使用',
-      attempts: [{ idx: 1, time: '15:19:50', result: '月度大促画布复盘结论生成，从品牌共享账户扣除 38,500 点', pts: 38500 }]
+      modelName: '模型 B · 晓柚主力版', status: '已完成', points: -3850, isEstimated: false, canRetry: false, trigger: '员工主动使用',
+      attempts: [{ idx: 1, time: '15:19:50', result: '月度大促画布复盘结论生成，从品牌共享账户扣除 3,850 点', pts: 3850 }]
     },
     {
       taskId: 'AI202612100004', billNo: 'BL202612100004', time: '2026-12-10 10:30:00',
       poolType: 'brand', poolName: '品牌共享账户', shopId: 'S301', shopName: '南京西路直营店', sourceShop: '',
       staffId: 'E908', staffName: '陈晓雪', moduleCode: 'M_GUIDE', module: '导购私域工具', featureCode: 'guide_script_polish', feature: '导购话术润色',
-      modelName: '模型 A · 晓柚极速版', status: '已完成', points: -24000, isEstimated: false, canRetry: false, trigger: '员工主动使用',
-      attempts: [{ idx: 1, time: '10:29:52', result: '双十二种草话术润色，从品牌共享账户扣除 24,000 点', pts: 24000 }]
+      modelName: '模型 A · 晓柚极速版', status: '已完成', points: -2400, isEstimated: false, canRetry: false, trigger: '员工主动使用',
+      attempts: [{ idx: 1, time: '10:29:52', result: '双十二种草话术润色，从品牌共享账户扣除 2,400 点', pts: 2400 }]
     },
     {
       taskId: 'AI202612050002', billNo: 'BL202612050002', time: '2026-12-05 09:45:00',
       poolType: 'shop', poolName: '南京西路直营店自购账户', shopId: 'S301', shopName: '南京西路直营店', sourceShop: '',
       staffId: 'E908', staffName: '陈晓雪', moduleCode: 'M_GUIDE', module: '导购私域工具', featureCode: 'guide_moments_copy', feature: '朋友圈种草文案生成',
-      modelName: '模型 A · 晓柚极速版', status: '已完成', points: -11500, isEstimated: false, canRetry: false, trigger: '员工主动使用',
-      attempts: [{ idx: 1, time: '09:44:50', result: '月初朋友圈种草批量生成，从门店自购账户扣除 11,500 点', pts: 11500 }]
+      modelName: '模型 A · 晓柚极速版', status: '已完成', points: -1150, isEstimated: false, canRetry: false, trigger: '员工主动使用',
+      attempts: [{ idx: 1, time: '09:44:50', result: '月初朋友圈种草批量生成，从门店自购账户扣除 1,150 点', pts: 1150 }]
     },
     // --- 2026-10 历史热明细（含边界日 10-02 09:40 后热段）---
     {
       taskId: 'AI202610050019', billNo: 'BL202610050019', time: '2026-10-05 11:20:00',
       poolType: 'brand', poolName: '品牌共享账户', shopId: 'S301', shopName: '南京西路直营店', sourceShop: '',
       staffId: 'E908', staffName: '陈晓雪', moduleCode: 'M_GUIDE', module: '导购私域工具', featureCode: 'guide_script_polish', feature: '导购话术润色',
-      modelName: '模型 A · 晓柚极速版', status: '已完成', points: -1500, isEstimated: false, canRetry: false, trigger: '员工主动使用',
-      attempts: [{ idx: 1, time: '11:20:00', result: '90 天内历史明细记录', pts: 1500 }]
+      modelName: '模型 A · 晓柚极速版', status: '已完成', points: -150, isEstimated: false, canRetry: false, trigger: '员工主动使用',
+      attempts: [{ idx: 1, time: '11:20:00', result: '90 天内历史明细记录', pts: 150 }]
     },
     {
       taskId: 'AI202610030011', billNo: 'BL202610030011', time: '2026-10-03 15:08:00',
       poolType: 'shop', poolName: '南京西路直营店自购账户', shopId: 'S301', shopName: '南京西路直营店', sourceShop: '',
       staffId: 'E909', staffName: '周明远', moduleCode: 'M_GUIDE', module: '导购私域工具', featureCode: 'guide_moments_copy', feature: '朋友圈种草文案生成',
-      modelName: '模型 A · 晓柚极速版', status: '已完成', points: -800, isEstimated: false, canRetry: false, trigger: '员工主动使用',
-      attempts: [{ idx: 1, time: '15:08:00', result: '90 天内门店自购明细记录', pts: 800 }]
+      modelName: '模型 A · 晓柚极速版', status: '已完成', points: -80, isEstimated: false, canRetry: false, trigger: '员工主动使用',
+      attempts: [{ idx: 1, time: '15:08:00', result: '90 天内门店自购明细记录', pts: 80 }]
     },
     {
       taskId: 'AI202610020021', billNo: 'BL202610020021', time: '2026-10-02 10:15:00',
       poolType: 'brand', poolName: '品牌共享账户', shopId: 'S301', shopName: '南京西路直营店', sourceShop: '',
       staffId: 'E908', staffName: '陈晓雪', moduleCode: 'M_GUIDE', module: '导购私域工具', featureCode: 'guide_script_polish', feature: '导购话术润色',
-      modelName: '模型 A · 晓柚极速版', status: '已完成', points: -1400, isEstimated: false, canRetry: false, trigger: '员工主动使用',
-      attempts: [{ idx: 1, time: '10:15:00', result: '2026-10-02 09:40 之后的使用明细（与当日早间汇总无缝衔接）', pts: 1400 }]
+      modelName: '模型 A · 晓柚极速版', status: '已完成', points: -140, isEstimated: false, canRetry: false, trigger: '员工主动使用',
+      attempts: [{ idx: 1, time: '10:15:00', result: '2026-10-02 09:40 之后的使用明细（与当日早间汇总无缝衔接）', pts: 140 }]
     }
   ],
 
   // 按钱包隔离的冷汇总（精确对齐 INITIAL_LEDGER_BASE + state.rechargeOrders；含 2026-10-02 00:00–09:40 边界冷段）
   coldArchiveByScope: {
     brand: [
-      { date: '2026-10-02', label: '2026-10-02（00:00–09:40 汇总）', isBoundaryPart: true, openBal: 1193580, inPts: 0,      outPts: 11580, closeBal: 1182000, calls: 1840 },
-      { date: '2026-10-01', label: '2026-10-01',                                              openBal: 1230400, inPts: 0,      outPts: 36820, closeBal: 1193580, calls: 6120 },
-      { date: '2026-09-30', label: '2026-09-30',                                              openBal: 1269100, inPts: 0,      outPts: 38700, closeBal: 1230400, calls: 6390 },
-      { date: '2026-09-29', label: '2026-09-29',                                              openBal: 1301580, inPts: 0,      outPts: 32480, closeBal: 1269100, calls: 5410 },
-      { date: '2026-09-28', label: '2026-09-28',                                              openBal: 820000,  inPts: 520000, outPts: 38420, closeBal: 1301580, calls: 6410 },
-      { date: '2026-09-27', label: '2026-09-27',                                              openBal: 861200,  inPts: 0,      outPts: 41200, closeBal: 820000,  calls: 6890 },
-      { date: '2026-09-26', label: '2026-09-26',                                              openBal: 896700,  inPts: 0,      outPts: 35500, closeBal: 861200,  calls: 5912 },
-      { date: '2026-09-25', label: '2026-09-25',                                              openBal: 938900,  inPts: 0,      outPts: 42200, closeBal: 896700,  calls: 7035 }
+      { date: '2026-10-02', label: '2026-10-02（00:00–09:40 汇总）', isBoundaryPart: true, openBal: 119358, inPts: 0,     outPts: 1158, closeBal: 118200, calls: 1840 },
+      { date: '2026-10-01', label: '2026-10-01',                                              openBal: 123040, inPts: 0,     outPts: 3682, closeBal: 119358, calls: 6120 },
+      { date: '2026-09-30', label: '2026-09-30',                                              openBal: 126910, inPts: 0,     outPts: 3870, closeBal: 123040, calls: 6390 },
+      { date: '2026-09-29', label: '2026-09-29',                                              openBal: 130158, inPts: 0,     outPts: 3248, closeBal: 126910, calls: 5410 },
+      { date: '2026-09-28', label: '2026-09-28',                                              openBal: 82000,  inPts: 52000, outPts: 3842, closeBal: 130158, calls: 6410 },
+      { date: '2026-09-27', label: '2026-09-27',                                              openBal: 86120,  inPts: 0,     outPts: 4120, closeBal: 82000,  calls: 6890 },
+      { date: '2026-09-26', label: '2026-09-26',                                              openBal: 89670,  inPts: 0,     outPts: 3550, closeBal: 86120,  calls: 5912 },
+      { date: '2026-09-25', label: '2026-09-25',                                              openBal: 93890,  inPts: 0,     outPts: 4220, closeBal: 89670,  calls: 7035 }
     ],
     shop: [
-      { date: '2026-10-02', label: '2026-10-02（00:00–09:40 汇总）', isBoundaryPart: true, openBal: 140000, inPts: 0,      outPts: 1500,  closeBal: 138500, calls: 260 },
-      { date: '2026-09-30', label: '2026-09-30',                                              openBal: 152000, inPts: 0,      outPts: 12000, closeBal: 140000, calls: 1920 },
-      { date: '2026-09-28', label: '2026-09-28',                                              openBal: 42000,  inPts: 110000, outPts: 0,     closeBal: 152000, calls: 0 }
+      { date: '2026-10-02', label: '2026-10-02（00:00–09:40 汇总）', isBoundaryPart: true, openBal: 14000, inPts: 0,     outPts: 150,  closeBal: 13850, calls: 260 },
+      { date: '2026-09-30', label: '2026-09-30',                                              openBal: 15200, inPts: 0,     outPts: 1200, closeBal: 14000, calls: 1920 },
+      { date: '2026-09-28', label: '2026-09-28',                                              openBal: 4200,  inPts: 11000, outPts: 0,    closeBal: 15200, calls: 0 }
     ],
     mgr_brand_usage: [
-      { date: '2026-10-02', label: '2026-10-02（00:00–09:40 汇总 · 仅本店消耗）', isBoundaryPart: true, outPts: 1420, calls: 228 },
-      { date: '2026-10-01', label: '2026-10-01（仅本店消耗）',                                              outPts: 4860, calls: 812 },
-      { date: '2026-09-30', label: '2026-09-30（仅本店消耗）',                                              outPts: 5120, calls: 845 },
-      { date: '2026-09-28', label: '2026-09-28（仅本店消耗）',                                              outPts: 4910, calls: 790 }
+      { date: '2026-10-02', label: '2026-10-02（00:00–09:40 汇总 · 仅本店消耗）', isBoundaryPart: true, outPts: 142, calls: 228 },
+      { date: '2026-10-01', label: '2026-10-01（仅本店消耗）',                                              outPts: 486, calls: 812 },
+      { date: '2026-09-30', label: '2026-09-30（仅本店消耗）',                                              outPts: 512, calls: 845 },
+      { date: '2026-09-28', label: '2026-09-28（仅本店消耗）',                                              outPts: 491, calls: 790 }
     ]
   },
 
@@ -1412,6 +1412,22 @@ function syncWalletsFromSources() {
 syncWalletsFromSources();
 
 function fmt(n) { return Number(n).toLocaleString('zh-CN'); }
+function fmtCompact(n) {
+  const num = Number(n) || 0;
+  const abs = Math.abs(num);
+  const sign = num < 0 ? '-' : '';
+  if (abs >= 100000000) return `${sign}${parseFloat((abs / 100000000).toFixed(2))}亿`;
+  if (abs >= 10000) return `${sign}${parseFloat((abs / 10000).toFixed(2))}w`;
+  return fmt(num);
+}
+function fmtCompactHtml(n, suffix = '') {
+  const num = Number(n) || 0;
+  const compact = fmtCompact(num);
+  const exact = fmt(num);
+  return Math.abs(num) >= 10000
+    ? `<span title="精确：${exact} 点">${compact}${suffix}</span>`
+    : `<span>${exact}${suffix}</span>`;
+}
 function showToast(msg) {
   const el = document.getElementById('toastBox');
   el.textContent = msg; el.classList.add('show');
@@ -2112,26 +2128,26 @@ function renderOverview(c) {
       <div class="kpi-grid">
         <div class="kpi-card">
           <div class="kpi-label"><span>当前可用点数</span>${w.balance < 0 ? '<span class="tag tag-err">待补扣</span>' : '<span class="dot-on" style="color:var(--success);font-size:12px;">正常</span>'}</div>
-          <div class="kpi-val ${w.balance < 0 ? 'danger' : 'brand'}">${fmt(w.balance)} <span style="font-size:13px;font-weight:400;color:var(--text-muted)">点</span></div>
-          <div class="kpi-meta">${w.balance < 0 ? '当前存在待补扣点数，暂停本账户新使用，下次充值优先抵扣' : '本账户用完仅暂停本账户使用，员工可自动改用其他有余额账户'}</div>
+          <div class="kpi-val ${w.balance < 0 ? 'danger' : 'brand'}" title="精确：${fmt(w.balance)} 点">${fmtCompact(w.balance)} <span style="font-size:13px;font-weight:400;color:var(--text-muted)">点</span></div>
+          <div class="kpi-meta">${w.balance < 0 ? '当前存在待补扣点数，暂停本账户新使用，下次充值优先抵扣' : `${Math.abs(w.balance) >= 10000 ? `精确余额：${fmt(w.balance)} 点 · ` : ''}本账户用完仅暂停本账户，员工可自动改用其他有余额账户`}</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-label"><span>预计可用天数</span>${!hasDailyAvg ? '<span class="tag tag-gray">不触发天数提醒</span>' : `<span class="tag ${estDays < 7 ? 'tag-err' : 'tag-ok'}">${estDays < 7 ? '低于 7 天' : '余额充裕'}</span>`}</div>
           <div class="kpi-val" style="font-size:${hasDailyAvg ? '22px' : '16px'};">${hasDailyAvg ? `约 ${estDays} 天` : '暂无足够消耗数据'}</div>
-          <div class="kpi-meta">${hasDailyAvg ? `按近 7 天日均消耗 ${fmt(w.dailyAvg)} 点估算` : '近 7 天暂无消耗记录'}</div>
+          <div class="kpi-meta">${hasDailyAvg ? `按近 7 天日均消耗 ${fmtCompact(w.dailyAvg)} 点估算` : '近 7 天暂无消耗记录'}</div>
         </div>
-        <div class="kpi-card"><div class="kpi-label"><span>累计入账点数</span></div><div class="kpi-val">${fmt(w.totalIn)}</div><div class="kpi-meta">含历史结转、套餐充值、赠送与线下入账</div></div>
-        <div class="kpi-card"><div class="kpi-label"><span>累计已确认消耗</span></div><div class="kpi-val">${fmt(w.totalOut)}</div><div class="kpi-meta">不含核对中预估与 0 点失败记录</div></div>
+        <div class="kpi-card"><div class="kpi-label"><span>累计入账点数</span></div><div class="kpi-val" title="精确：${fmt(w.totalIn)} 点">${fmtCompact(w.totalIn)}</div><div class="kpi-meta">${Math.abs(w.totalIn) >= 10000 ? `精确：${fmt(w.totalIn)} 点 · ` : ''}含历史结转、套餐充值、赠送与线下入账</div></div>
+        <div class="kpi-card"><div class="kpi-label"><span>累计已确认消耗</span></div><div class="kpi-val" title="精确：${fmt(w.totalOut)} 点">${fmtCompact(w.totalOut)}</div><div class="kpi-meta">${Math.abs(w.totalOut) >= 10000 ? `精确：${fmt(w.totalOut)} 点 · ` : ''}不含核对中预估与 0 点失败记录</div></div>
       </div>
       <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding-top:10px;border-top:1px solid var(--border);font-size:12px;color:var(--text-muted);">
         <span>余额提醒：${alertSummaryText} <button type="button" class="link-btn" style="font-size:12px;margin-left:4px;" onclick="openAlertModal('${poolKey}')">去设置</button></span>
-        <span>说明：进行中任务最终结算可能产生待补扣，下次充值优先抵扣</span>
+        <span>说明：消费基准 1 元 = 100 点（单次最低 1 点）；进行中任务最终结算可能产生待补扣，下次充值优先抵扣</span>
       </div>
     </div>
 
     <div class="view-block">
       <div class="block-head">
-        <div class="block-title">消耗统计 <span class="block-sub">统计范围：${dashScope === 'brand' ? '品牌共享账户' : dashScope === 'shop' ? '南京西路直营店自购账户' : '本店员工使用品牌共享（不含品牌余额）'} ｜ 本周期共消耗 ${fmt(periodGrandTotalPts)} 点</span></div>
+        <div class="block-title">消耗统计 <span class="block-sub">统计范围：${dashScope === 'brand' ? '品牌共享账户' : dashScope === 'shop' ? '南京西路直营店自购账户' : '本店员工使用品牌共享（不含品牌余额）'} ｜ 本周期共消耗 ${fmtCompactHtml(periodGrandTotalPts, ' 点')}</span></div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
           ${!isMgr ? `
             <div class="seg-group">
@@ -2640,7 +2656,7 @@ function renderBills(c) {
           </select>
           <input class="ctrl-input" id="billShopKwInput" style="width:155px;" value="${state.billShopKw}" placeholder="搜门店名快速筛选..." oninput="state.billShopKw=this.value;state.billSummaryPage=1;state.billDetailPage=1;renderPage()" />
           <select class="ctrl-select" style="min-width:260px;" onchange="state.billSelectedShopId=this.value;state.billSummaryPage=1;state.billDetailPage=1;renderPage()">
-            ${billShopCandidates.length ? billShopCandidates.map(sh => `<option value="${sh.id}" ${sh.id === state.billSelectedShopId ? 'selected' : ''}>${sh.name}（当前余额 ${fmt(state.shopWallets[sh.id] || 0)} 点）</option>`).join('') : `<option value="">未找到匹配门店</option>`}
+            ${billShopCandidates.length ? billShopCandidates.map(sh => `<option value="${sh.id}" ${sh.id === state.billSelectedShopId ? 'selected' : ''}>${sh.name}（当前余额 ${fmtCompact(state.shopWallets[sh.id] || 0)} 点）</option>`).join('') : `<option value="">未找到匹配门店</option>`}
           </select>
           <span style="font-size:12px;color:var(--text-muted);">共匹配 ${billShopCandidates.length} 家门店</span>
         </div>
@@ -2654,7 +2670,6 @@ function renderBills(c) {
           <button type="button" class="seg-btn ${state.billRange === '7d' ? 'active' : ''}" onclick="setBillRange('7d')">近 7 天</button>
           <button type="button" class="seg-btn ${state.billRange === 'custom' ? 'active' : ''}" onclick="setBillRange('custom')">自定义日期</button>
         </div>
-        <button type="button" class="btn btn-default" onclick="applyCustomDateRange('2026-09-25','2026-10-08')">跨 90 天示例（09-25~10-08）</button>
       </div>
 
       ${state.billRange === 'custom' ? `
@@ -2720,138 +2735,124 @@ function renderBills(c) {
         </div>
       ` : ''}
 
-      ${state.billListState === 'error' ? `
-        <div class="notice-bar danger" style="justify-content:space-between;">
-          <span>账单服务加载失败（超时或网络异常），请重试。</span>
-          <button type="button" class="btn btn-primary" onclick="state.billListState='normal';renderPage();showToast('已重试并恢复账单列表')">点击重试</button>
+      ${isSplitView ? `
+        <div class="notice-bar">
+          <span>所选时间超过 90 天：上方展示 <code>2026-10-02 09:40</code> 之前的每日汇总，下方展示 <code>2026-10-02 09:40</code> 之后的每次使用明细，衔接完整无遗漏。</span>
         </div>
-      ` : `
-        ${isSplitView ? `
-          <div class="notice-bar">
-            <span>所选时间超过 90 天：上方展示 <code>2026-10-02 09:40</code> 之前的每日汇总，下方展示 <code>2026-10-02 09:40</code> 之后的每次使用明细，衔接完整无遗漏。</span>
+      ` : ''}
+
+      ${hasCold ? `
+        <div class="seg-title"><span class="tag tag-warn">90 天前每日汇总</span><span>共 ${coldRows.length} 天</span></div>
+        <div class="table-wrap" style="margin-bottom:12px;">
+          <table class="crm-table">
+            <thead>
+              <tr>
+                <th>北京日期 / 时段</th><th class="num">使用次数</th>
+                ${showWalletLedgerStrip ? `<th class="num">期初余额（点）</th><th class="num">当日入账（点）</th>` : ''}
+                <th class="num">已确认总消耗（点）</th>
+                ${showWalletLedgerStrip ? `<th class="num">期末余额（点）</th>` : ''}
+              </tr>
+            </thead>
+            <tbody>
+              ${coldRows.map(d => `
+                <tr>
+                  <td>${d.label}</td><td class="num">${fmt(d.calls)}</td>
+                  ${showWalletLedgerStrip ? `<td class="num">${fmt(d.openBal)}</td><td class="num" style="color:var(--success)">+${fmt(d.inPts)}</td>` : ''}
+                  <td class="num" style="color:var(--brand)">-${fmt(d.outPts)}</td>
+                  ${showWalletLedgerStrip ? `<td class="num"><strong>${fmt(d.closeBal)}</strong></td>` : ''}
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+        ${showWalletLedgerStrip && coldOrders.length ? `
+          <div class="diff-box" style="margin-bottom:16px;">
+            <div style="font-weight:600;margin-bottom:6px;">该时段充值记录（${activeWalletName}）</div>
+            ${coldOrders.map(o => `<div>单号 <code>${o.no}</code> ｜ ${o.time} ｜ ${o.tierName}（实付 ¥${o.saleRmb}） ｜ <strong style="color:var(--success);">+${fmt(o.pts)} 点</strong> <span class="tag tag-ok">${o.status}</span></div>`).join('')}
           </div>
         ` : ''}
+      ` : ''}
 
-        ${hasCold ? `
-          <div class="seg-title"><span class="tag tag-warn">90 天前每日汇总</span><span>共 ${coldRows.length} 天</span></div>
-          <div class="table-wrap" style="margin-bottom:12px;">
+      ${hasHotRange ? `
+        ${isSplitView ? `<div class="seg-title"><span class="tag tag-ok">90 天内逐次明细（2026-10-02 09:40 起）</span><span>共 ${detTotal} 笔</span></div>` : ''}
+        <div class="crm-tabs" role="tablist">
+          <button type="button" role="tab" class="crm-tab ${state.billTab === 'summary' ? 'active' : ''}" onclick="state.billTab='summary';renderPage()">按汇总查看</button>
+          <button type="button" role="tab" class="crm-tab ${state.billTab === 'detail' ? 'active' : ''}" onclick="state.billTab='detail';renderPage()">按每次使用明细（90 天内 · 共 ${detTotal} 条）</button>
+        </div>
+
+        ${state.billTab === 'summary' ? `
+          <div class="toolbar">
+            <span class="ctrl-label">汇总方式：</span>
+            <div class="seg-group">
+              <button type="button" class="seg-btn ${state.summaryDim === 'shop' ? 'active' : ''}" onclick="state.summaryDim='shop';state.billSummaryPage=1;renderPage()">按门店</button>
+              <button type="button" class="seg-btn ${state.summaryDim === 'staff' ? 'active' : ''}" onclick="state.summaryDim='staff';state.billSummaryPage=1;renderPage()">按员工</button>
+              <button type="button" class="seg-btn ${state.summaryDim === 'module' ? 'active' : ''}" onclick="state.summaryDim='module';state.billSummaryPage=1;renderPage()">按业务板块</button>
+              <button type="button" class="seg-btn ${state.summaryDim === 'feature' ? 'active' : ''}" onclick="state.summaryDim='feature';state.billSummaryPage=1;renderPage()">按具体功能</button>
+            </div>
+          </div>
+          <div class="table-wrap">
             <table class="crm-table">
               <thead>
                 <tr>
-                  <th>北京日期 / 时段</th><th class="num">使用次数</th>
-                  ${showWalletLedgerStrip ? `<th class="num">期初余额（点）</th><th class="num">当日入账（点）</th>` : ''}
-                  <th class="num">已确认总消耗（点）</th>
-                  ${showWalletLedgerStrip ? `<th class="num">期末余额（点）</th>` : ''}
+                  ${state.summaryDim === 'feature' ? '<th>所属业务板块</th><th>具体 AI 功能</th>' : `<th>${state.summaryDim === 'module' ? '业务板块' : '名称'}</th>`}
+                  <th>扣款账户</th>
+                  <th class="num"><button type="button" class="th-sort-btn" onclick="state.billSummarySortKey='count';state.billSummarySortDir=state.billSummarySortDir==='desc'?'asc':'desc';renderPage()">使用次数${renderSortArrowsGeneric(state.billSummarySortKey, state.billSummarySortDir, 'count')}</button></th>
+                  <th class="num"><button type="button" class="th-sort-btn" onclick="state.billSummarySortKey='pts';state.billSummarySortDir=state.billSummarySortDir==='desc'?'asc':'desc';renderPage()">已确认消耗（点）${renderSortArrowsGeneric(state.billSummarySortKey, state.billSummarySortDir, 'pts')}</button></th>
+                  <th class="num">核对中预估（点）</th>
+                  <th style="width:100px;">操作</th>
                 </tr>
               </thead>
               <tbody>
-                ${coldRows.map(d => `
+                ${sumPageRows.length ? sumPageRows.map(row => `
                   <tr>
-                    <td>${d.label}</td><td class="num">${fmt(d.calls)}</td>
-                    ${showWalletLedgerStrip ? `<td class="num">${fmt(d.openBal)}</td><td class="num" style="color:var(--success)">+${fmt(d.inPts)}</td>` : ''}
-                    <td class="num" style="color:var(--brand)">-${fmt(d.outPts)}</td>
-                    ${showWalletLedgerStrip ? `<td class="num"><strong>${fmt(d.closeBal)}</strong></td>` : ''}
+                    ${state.summaryDim === 'feature' ? `<td><span class="tag tag-info">${row.module}</span></td><td><strong>${row.feature}</strong></td>` : `<td>${row.label}</td>`}
+                    <td>${row.pool}</td>
+                    <td class="num">${row.count}</td>
+                    <td class="num"><strong style="color:var(--brand)">-${fmt(row.confirmedPts)}</strong></td>
+                    <td class="num">${row.estimatedPts > 0 ? `<span class="tag tag-warn">预估 ${fmt(row.estimatedPts)}</span>` : '0'}</td>
+                    <td><button type="button" class="link-btn" onclick="state.billDrillFilter={type:'${row.drillType}',id:'${row.drillId}',label:'${row.drillLabel}'};state.billTab='detail';state.billDetailPage=1;renderPage()">查看明细</button></td>
                   </tr>
-                `).join('')}
+                `).join('') : `<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:24px;">当前筛选条件下暂无账单数据</td></tr>`}
               </tbody>
             </table>
+            ${renderMerchantPager(sumTotal, state.billSummaryPage, state.billSummaryPageSize, 'billSummaryPage', 'billSummaryPageSize')}
           </div>
-          ${showWalletLedgerStrip && coldOrders.length ? `
-            <div class="diff-box" style="margin-bottom:16px;">
-              <div style="font-weight:600;margin-bottom:6px;">该时段充值记录（${activeWalletName}）</div>
-              ${coldOrders.map(o => `<div>单号 <code>${o.no}</code> ｜ ${o.time} ｜ ${o.tierName}（实付 ¥${o.saleRmb}） ｜ <strong style="color:var(--success);">+${fmt(o.pts)} 点</strong> <span class="tag tag-ok">${o.status}</span></div>`).join('')}
-            </div>
-          ` : ''}
-        ` : ''}
-
-        ${hasHotRange ? `
-          ${isSplitView ? `<div class="seg-title"><span class="tag tag-ok">90 天内逐次明细（2026-10-02 09:40 起）</span><span>共 ${detTotal} 笔</span></div>` : ''}
-          <div class="crm-tabs" role="tablist">
-            <button type="button" role="tab" class="crm-tab ${state.billTab === 'summary' ? 'active' : ''}" onclick="state.billTab='summary';renderPage()">按汇总查看</button>
-            <button type="button" role="tab" class="crm-tab ${state.billTab === 'detail' ? 'active' : ''}" onclick="state.billTab='detail';renderPage()">按每次使用明细（90 天内 · 共 ${detTotal} 条）</button>
-          </div>
-
-          ${state.billTab === 'summary' ? `
-            <div class="toolbar">
-              <span class="ctrl-label">汇总方式：</span>
-              <div class="seg-group">
-                <button type="button" class="seg-btn ${state.summaryDim === 'shop' ? 'active' : ''}" onclick="state.summaryDim='shop';state.billSummaryPage=1;renderPage()">按门店</button>
-                <button type="button" class="seg-btn ${state.summaryDim === 'staff' ? 'active' : ''}" onclick="state.summaryDim='staff';state.billSummaryPage=1;renderPage()">按员工</button>
-                <button type="button" class="seg-btn ${state.summaryDim === 'module' ? 'active' : ''}" onclick="state.summaryDim='module';state.billSummaryPage=1;renderPage()">按业务板块</button>
-                <button type="button" class="seg-btn ${state.summaryDim === 'feature' ? 'active' : ''}" onclick="state.summaryDim='feature';state.billSummaryPage=1;renderPage()">按具体功能</button>
-              </div>
-            </div>
-            <div class="table-wrap">
-              <table class="crm-table">
-                <thead>
-                  <tr>
-                    ${state.summaryDim === 'feature' ? '<th>所属业务板块</th><th>具体 AI 功能</th>' : `<th>${state.summaryDim === 'module' ? '业务板块' : '名称'}</th>`}
-                    <th>扣款账户</th>
-                    <th class="num"><button type="button" class="th-sort-btn" onclick="state.billSummarySortKey='count';state.billSummarySortDir=state.billSummarySortDir==='desc'?'asc':'desc';renderPage()">使用次数${renderSortArrowsGeneric(state.billSummarySortKey, state.billSummarySortDir, 'count')}</button></th>
-                    <th class="num"><button type="button" class="th-sort-btn" onclick="state.billSummarySortKey='pts';state.billSummarySortDir=state.billSummarySortDir==='desc'?'asc':'desc';renderPage()">已确认消耗（点）${renderSortArrowsGeneric(state.billSummarySortKey, state.billSummarySortDir, 'pts')}</button></th>
-                    <th class="num">核对中预估（点）</th>
-                    <th style="width:100px;">操作</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  ${sumPageRows.length ? sumPageRows.map(row => `
+        ` : `
+          <div class="table-wrap">
+            <table class="crm-table">
+              <thead>
+                <tr>
+                  <th><button type="button" class="th-sort-btn" onclick="state.billDetailSortKey='time';state.billDetailSortDir=state.billDetailSortDir==='desc'?'asc':'desc';renderPage()">北京时间${renderSortArrowsGeneric(state.billDetailSortKey, state.billDetailSortDir, 'time')}</button></th>
+                  <th>单号</th><th style="min-width:225px;">所属板块 / 具体功能</th><th style="min-width:130px;">员工 / 门店</th><th>扣款账户</th><th>状态</th>
+                  <th class="num"><button type="button" class="th-sort-btn" onclick="state.billDetailSortKey='points';state.billDetailSortDir=state.billDetailSortDir==='desc'?'asc':'desc';renderPage()">点数变动${renderSortArrowsGeneric(state.billDetailSortKey, state.billDetailSortDir, 'points')}</button></th>
+                  <th style="width:92px;">操作</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${detPageRows.length ? detPageRows.map(b => {
+                  const expired = b.retryDeadline && (REF_NOW_MS > parseBjMs(b.retryDeadline));
+                  return `
                     <tr>
-                      ${state.summaryDim === 'feature' ? `<td><span class="tag tag-info">${row.module}</span></td><td><strong>${row.feature}</strong></td>` : `<td>${row.label}</td>`}
-                      <td>${row.pool}</td>
-                      <td class="num">${row.count}</td>
-                      <td class="num"><strong style="color:var(--brand)">-${fmt(row.confirmedPts)}</strong></td>
-                      <td class="num">${row.estimatedPts > 0 ? `<span class="tag tag-warn">预估 ${fmt(row.estimatedPts)}</span>` : '0'}</td>
-                      <td><button type="button" class="link-btn" onclick="state.billDrillFilter={type:'${row.drillType}',id:'${row.drillId}',label:'${row.drillLabel}'};state.billTab='detail';state.billDetailPage=1;renderPage()">查看明细</button></td>
+                      <td style="white-space:nowrap;">${b.time}</td>
+                      <td style="font-family:monospace;font-size:12px;">${b.taskId}</td>
+                      <td><div><strong>${b.feature}</strong></div><div style="font-size:12px;color:var(--text-muted)">${b.module} · ${b.modelName}</div></td>
+                      <td><div>${b.staffName}</div><div style="font-size:12px;color:var(--text-muted)">${b.sourceShop ? `来源门店：${b.sourceShop}` : b.shopName}</div></td>
+                      <td><span class="tag ${b.poolType === 'brand' ? 'tag-info' : 'tag-warn'}">${b.poolName}</span></td>
+                      <td>${renderBillStatusTag(b.status)}${b.isEstimated ? `<div style="margin-top:3px;"><span class="tag tag-warn">预估，最终扣点可能变化</span></div>` : ''}</td>
+                      <td class="num"><strong style="color:${b.points === 0 ? 'var(--text-muted)' : 'var(--brand)'}">${b.points === 0 ? '0 点' : fmt(b.points) + ' 点'}</strong></td>
+                      <td>
+                        <button type="button" class="link-btn" onclick="openTaskDetail('${b.taskId}')">详情</button>
+                        ${b.canRetry ? (expired ? `<span style="font-size:11px;color:var(--text-muted);">已超7天</span>` : `<button type="button" class="link-btn warn" onclick="openRetryConfirm('${b.taskId}')">重试</button>`) : ''}
+                      </td>
                     </tr>
-                  `).join('') : `<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:24px;">当前筛选条件下暂无账单数据</td></tr>`}
-                </tbody>
-              </table>
-              ${renderMerchantPager(sumTotal, state.billSummaryPage, state.billSummaryPageSize, 'billSummaryPage', 'billSummaryPageSize')}
-            </div>
-          ` : `
-            <div class="table-wrap">
-              <table class="crm-table">
-                <thead>
-                  <tr>
-                    <th><button type="button" class="th-sort-btn" onclick="state.billDetailSortKey='time';state.billDetailSortDir=state.billDetailSortDir==='desc'?'asc':'desc';renderPage()">北京时间${renderSortArrowsGeneric(state.billDetailSortKey, state.billDetailSortDir, 'time')}</button></th>
-                    <th>单号</th><th style="min-width:225px;">所属板块 / 具体功能</th><th style="min-width:130px;">员工 / 门店</th><th>扣款账户</th><th>状态</th>
-                    <th class="num"><button type="button" class="th-sort-btn" onclick="state.billDetailSortKey='points';state.billDetailSortDir=state.billDetailSortDir==='desc'?'asc':'desc';renderPage()">点数变动${renderSortArrowsGeneric(state.billDetailSortKey, state.billDetailSortDir, 'points')}</button></th>
-                    <th style="width:92px;">操作</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  ${detPageRows.length ? detPageRows.map(b => {
-                    const expired = b.retryDeadline && (REF_NOW_MS > parseBjMs(b.retryDeadline));
-                    return `
-                      <tr>
-                        <td style="white-space:nowrap;">${b.time}</td>
-                        <td style="font-family:monospace;font-size:12px;">${b.taskId}</td>
-                        <td><div><strong>${b.feature}</strong></div><div style="font-size:12px;color:var(--text-muted)">${b.module} · ${b.modelName}</div></td>
-                        <td><div>${b.staffName}</div><div style="font-size:12px;color:var(--text-muted)">${b.sourceShop ? `来源门店：${b.sourceShop}` : b.shopName}</div></td>
-                        <td><span class="tag ${b.poolType === 'brand' ? 'tag-info' : 'tag-warn'}">${b.poolName}</span></td>
-                        <td>${renderBillStatusTag(b.status)}${b.isEstimated ? `<div style="margin-top:3px;"><span class="tag tag-warn">预估，最终扣点可能变化</span></div>` : ''}</td>
-                        <td class="num"><strong style="color:${b.points === 0 ? 'var(--text-muted)' : 'var(--brand)'}">${b.points === 0 ? '0 点' : fmt(b.points) + ' 点'}</strong></td>
-                        <td>
-                          <button type="button" class="link-btn" onclick="openTaskDetail('${b.taskId}')">详情</button>
-                          ${b.canRetry ? (expired ? `<span style="font-size:11px;color:var(--text-muted);">已超7天</span>` : `<button type="button" class="link-btn warn" onclick="openRetryConfirm('${b.taskId}')">重试</button>`) : ''}
-                        </td>
-                      </tr>
-                    `;
-                  }).join('') : `<tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:24px;">当前筛选条件下暂无账单明细</td></tr>`}
-                </tbody>
-              </table>
-              ${renderMerchantPager(detTotal, state.billDetailPage, state.billDetailPageSize, 'billDetailPage', 'billDetailPageSize')}
-            </div>
-          `}
-        ` : ''}
-      `}
-      <div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:12px;padding-top:10px;border-top:1px dashed var(--border);font-size:12px;color:var(--text-muted);">
-        <span>原型状态切换：</span>
-        <select class="ctrl-select" style="width:120px;height:26px;font-size:12px;color:var(--text-sub);" aria-label="页面状态示例" onchange="state.billListState=this.value;renderPage()">
-          <option value="normal" ${state.billListState === 'normal' ? 'selected' : ''}>正常数据</option>
-          <option value="error" ${state.billListState === 'error' ? 'selected' : ''}>加载失败</option>
-        </select>
-      </div>
+                  `;
+                }).join('') : `<tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:24px;">当前筛选条件下暂无账单明细</td></tr>`}
+              </tbody>
+            </table>
+            ${renderMerchantPager(detTotal, state.billDetailPage, state.billDetailPageSize, 'billDetailPage', 'billDetailPageSize')}
+          </div>
+        `}
+      ` : ''}
     </div>
   `;
 }
@@ -3497,7 +3498,7 @@ function saveCEndGuard() {
   const enabled = document.getElementById('cGuardEnabled').checked;
   const day = Math.max(1, parseInt(document.getElementById('cDayMax').value, 10) || 1);
   const mon = Math.max(1, parseInt(document.getElementById('cMonMax').value, 10) || 1);
-  const cap = Math.max(1000, parseInt(document.getElementById('cBudgetCap').value, 10) || 1000);
+  const cap = Math.max(100, parseInt(document.getElementById('cBudgetCap').value, 10) || 100);
   const disableReason = document.getElementById('cGuardDisableReason').value.trim();
   if (enabled && mon < day) { showToast('单会员每月上限不能低于每日上限'); return; }
   if (!enabled) {
@@ -3680,8 +3681,8 @@ function renderDwMobile(c) {
               <span style="font-size:12px;color:var(--text-sub);">${isShopTab ? `${u.shopName} · 门店自购余额` : `${u.name} · 个人 AI 余额（仅本人可用）`}</span>
               <span class="tag ${isBlockedStaff && !isShopTab ? 'tag-err' : 'tag-ok'}">${isBlockedStaff && !isShopTab ? u.status : '正常在用无有效期'}</span>
             </div>
-            <div style="font-size:28px;font-weight:700;color:${isBlockedStaff && !isShopTab ? 'var(--text-muted)' : 'var(--brand)'};margin:6px 0;font-variant-numeric:tabular-nums;">
-              ${fmt(isShopTab ? sh.balance : u.personalBal)} <span style="font-size:13px;font-weight:400;color:var(--text-sub);">点</span>
+            <div style="font-size:28px;font-weight:700;color:${isBlockedStaff && !isShopTab ? 'var(--text-muted)' : 'var(--brand)'};margin:6px 0;font-variant-numeric:tabular-nums;" title="精确：${fmt(isShopTab ? sh.balance : u.personalBal)} 点">
+              ${fmtCompact(isShopTab ? sh.balance : u.personalBal)} <span style="font-size:13px;font-weight:400;color:var(--text-sub);">点</span>
             </div>
             ${!isShopTab ? `
               <div style="font-size:11px;color:var(--text-muted);margin-bottom:6px;">规则：正常在用无有效期；离职停用保留 365 个北京自然日，员工被删除时个人余额作废不可恢复。</div>
@@ -3708,14 +3709,14 @@ function renderDwMobile(c) {
             <div class="tier-grid">
               ${curTiers.map(t => `
                 <button type="button" class="tier-card ${t.id === selTier.id ? 'active' : ''}" onclick="${isShopTab ? `state.dwShopSelectedTierId='${t.id}'` : `state.dwSelectedTierId='${t.id}'`};renderPage()">
-                  <div style="font-size:12px;font-weight:600;color:var(--text-main);">${t.name}${t.bonusPts > 0 ? `<span class="tier-badge">送${fmt(t.bonusPts)}</span>` : ''}</div>
+                  <div style="font-size:12px;font-weight:600;color:var(--text-main);">${t.name}${t.bonusPts > 0 ? `<span class="tier-badge">送${fmtCompact(t.bonusPts)}</span>` : ''}</div>
                   <div style="margin-top:4px;"><span class="tp">¥${t.saleRmb}</span>${t.origRmb > t.saleRmb ? `<span class="torig">¥${t.origRmb}</span>` : ''}</div>
-                  <div class="tq">到账 ${fmt(t.basePts + t.bonusPts)} 点</div>
+                  <div class="tq" title="精确：${fmt(t.basePts + t.bonusPts)} 点">到账 ${fmtCompact(t.basePts + t.bonusPts)} 点</div>
                 </button>
               `).join('')}
             </div>
             <button type="button" class="btn btn-primary" style="width:100%;height:38px;margin-top:12px;" ${isBlockedStaff && !isShopTab ? 'disabled' : ''} onclick="openRechargeDialog('${isShopTab ? 'shop' : 'personal'}')">
-              ${isBlockedStaff && !isShopTab ? `账户${u.status}，不可充值` : `微信支付 ¥${selTier.saleRmb}（到账 ${fmt(selTier.basePts + selTier.bonusPts)} 点）`}
+              ${isBlockedStaff && !isShopTab ? `账户${u.status}，不可充值` : `微信支付 ¥${selTier.saleRmb}（到账 ${fmtCompact(selTier.basePts + selTier.bonusPts)} 点）`}
             </button>
           </div>
 
@@ -3748,9 +3749,9 @@ function renderDwMobile(c) {
         </div>
         <div class="form-row"><label for="dwDemoText">导购原始话术</label><input class="ctrl-input" id="dwDemoText" value="亲，新到一批早春羊绒开衫，颜色很好看，周末有空来试穿呀" /></div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
-          <button type="button" class="btn btn-primary" onclick="simulatePolish(10, false)">润色一次（10 点 · 走品牌账户）</button>
-          <button type="button" class="btn btn-plain" onclick="simulatePolish(500, false)">模拟品牌日超限（500 点 · 切门店账户）</button>
-          <button type="button" class="btn btn-default" onclick="simulatePolish(1200, false)">模拟品牌+门店均超限（1,200 点 · 首次确认个人余额）</button>
+          <button type="button" class="btn btn-primary" onclick="simulatePolish(1, false)">润色一次（1 点 · 走品牌账户）</button>
+          <button type="button" class="btn btn-plain" onclick="simulatePolish(50, false)">模拟品牌日超限（50 点 · 切门店账户）</button>
+          <button type="button" class="btn btn-default" onclick="simulatePolish(120, false)">模拟品牌+门店均超限（120 点 · 首次确认个人余额）</button>
         </div>
         ${state.dwLastResult ? `
           <div class="diff-box" style="margin-bottom:0;">
@@ -3763,7 +3764,7 @@ function renderDwMobile(c) {
   `;
 }
 
-// 完整校验员工状态 + 真实三层品牌覆盖日/月上限 + 在途占用 + 门店覆盖日/月上限 + 个人状态（解决致命 #2 & 重要 #5 & L4）
+// 完整校验员工状态 + 真实三层品牌覆盖日/月上限 + 在途占用 + 门店覆盖日/月上限 + 个人状态
 function simulatePolish(pts, forcePersonal) {
   const u = getActiveDwStaff();
   if (u.status !== '正常') {
@@ -3805,7 +3806,7 @@ function confirmPersonalConsent(enableAuto) {
   const u = getActiveDwStaff();
   if (u.status !== '正常') { closeModal('personalConsentModal'); showToast(`员工状态为「${u.status}」，已拦截扣款`); return; }
   if (enableAuto) u.autoUsePersonal = true;
-  const pts = state.pendingPersonalPolishPts || 30;
+  const pts = state.pendingPersonalPolishPts || 3;
   closeModal('personalConsentModal');
   executePolishDeduction(u, 'personal', `${u.name}个人自购账户`, pts, enableAuto ? '您已确认并开启后续自动使用个人余额' : '经本次单独确认，从个人自购账户扣除');
 }
@@ -3845,7 +3846,7 @@ function openRechargeDialog(pool) {
   const targetName = pool === 'personal' ? `${u.name}（${u.roleName}）· 个人自购账户` : state.wallets[pool].name;
   const targetBal = pool === 'personal' ? u.personalBal : state.wallets[pool].balance;
   document.getElementById('rechargeTargetLabel').textContent = targetName;
-  document.getElementById('rechargeCurBal').textContent = fmt(targetBal) + ' 点';
+  document.getElementById('rechargeCurBal').textContent = Math.abs(targetBal) >= 10000 ? `${fmtCompact(targetBal)} 点（精确 ${fmt(targetBal)} 点）` : `${fmt(targetBal)} 点`;
   document.getElementById('rcStepSelect').style.display = 'block';
   document.getElementById('rcStepPaying').style.display = 'none';
   document.getElementById('rcFooter').style.display = 'flex';
@@ -3856,7 +3857,6 @@ function openRechargeDialog(pool) {
     : `<label style="display:inline-flex;align-items:center;gap:6px;font-weight:400;cursor:pointer;"><input type="radio" name="payType" value="微信扫码支付" checked /> 微信扫码支付</label>
        <label style="display:inline-flex;align-items:center;gap:6px;font-weight:400;cursor:pointer;"><input type="radio" name="payType" value="支付宝扫码支付" /> 支付宝扫码支付</label>`;
 
-  // 通用有效期与例外完整声明（解决一般 #2）
   document.getElementById('rcNoticeBox').innerHTML = pool === 'personal'
     ? `<span>重要声明：正常在用时点数无有效期；<strong>个人自购账户离职停用保留 365 个北京自然日，员工被删除时个人余额作废且不可恢复</strong>；一经充值任何情况不支持现金退款或提现。</span>`
     : `<span>重要声明：品牌与门店账户正常在用时点数无有效期（个人自购账户另有离职停用保留 365 个北京自然日及员工删除作废例外）；<strong>任何情况不支持现金退款或提现</strong>；存在待补扣时到账优先抵扣。</span>`;
@@ -3866,16 +3866,20 @@ function openRechargeDialog(pool) {
 function renderRechargeTiers() {
   const tiers = state.tiers[state.rechargeTarget];
   const sel = tiers.find(t => t.id === state.selectedTierId) || tiers[0];
-  document.getElementById('rechargeTierGrid').innerHTML = tiers.map(t => `
-    <button type="button" class="tier-card ${t.id === sel.id ? 'active' : ''}" onclick="state.selectedTierId='${t.id}';renderRechargeTiers()">
-      <div style="font-size:13px;font-weight:600;color:var(--text-main);">${t.name}${t.bonusPts > 0 ? `<span class="tier-badge">送 ${fmt(t.bonusPts)} 点</span>` : ''}</div>
+  document.getElementById('rechargeTierGrid').innerHTML = tiers.map(t => {
+    const total = t.basePts + t.bonusPts;
+    return `
+    <button type="button" class="tier-card ${t.id === sel.id ? 'active' : ''}" title="精确到账：${fmt(total)} 点" onclick="state.selectedTierId='${t.id}';renderRechargeTiers()">
+      <div style="font-size:13px;font-weight:600;color:var(--text-main);">${t.name}${t.bonusPts > 0 ? `<span class="tier-badge">送 ${fmtCompact(t.bonusPts)} 点</span>` : ''}</div>
       <div style="margin-top:4px;"><span class="tp">¥${t.saleRmb}</span>${t.origRmb > t.saleRmb ? `<span class="torig">原价 ¥${t.origRmb}</span>` : ''}</div>
-      <div class="tq">到账总计 ${fmt(t.basePts + t.bonusPts)} 点</div>
-      <div class="tsub">基础 ${fmt(t.basePts)} + 赠送 ${fmt(t.bonusPts)}</div>
+      <div class="tq">到账总计 ${fmtCompact(total)} 点</div>
+      <div class="tsub">基础 ${fmtCompact(t.basePts)} + 赠送 ${fmtCompact(t.bonusPts)}</div>
     </button>
-  `).join('');
+  `;
+  }).join('');
   document.getElementById('rechargePayBtnAmt').textContent = '¥' + sel.saleRmb;
-  document.getElementById('rechargePtsPreview').textContent = `到账总计 ${fmt(sel.basePts + sel.bonusPts)} 点`;
+  const selTotal = sel.basePts + sel.bonusPts;
+  document.getElementById('rechargePtsPreview').textContent = selTotal >= 10000 ? `到账总计 ${fmtCompact(selTotal)} 点（精确 ${fmt(selTotal)} 点）` : `到账总计 ${fmt(selTotal)} 点`;
 }
 function createRechargeOrder() {
   const u = getActiveDwStaff();
