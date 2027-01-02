@@ -343,7 +343,8 @@
           </select>
         </div>
         <div class="form-row">
-          <label for="mcTargetWallet">2. 指定唯一目标钱包（严禁使用汇总余额）</label>
+          <label for="mcTargetWallet">2. 指定唯一目标钱包（支持搜索门店 / 员工）</label>
+          <input class="ctrl-input" id="mcWalletSearch" style="display:none;margin-bottom:6px;height:28px;font-size:12px;" placeholder="搜门店名 / 员工姓名 / 钱包 ID..." oninput="onMcPoolChange()" />
           <select class="ctrl-select" id="mcTargetWallet" onchange="onMcWalletOrTypeChange();markModalDirty()"></select>
         </div>
       </div>
@@ -782,6 +783,7 @@ const state = {
     { id: 'W-OP101-BRAND', opId: 'OP-101', poolType: 'brand', name: '品牌共享账户（示范服饰集团 A）', balance: 1284650 },
     { id: 'W-OP101-S301', opId: 'OP-101', poolType: 'shop', name: '南京西路直营店自购账户', balance: 86420 },
     { id: 'W-OP101-S302', opId: 'OP-101', poolType: 'shop', name: '杭州湖滨银泰店自购账户', balance: 56380 },
+    { id: 'W-OP101-S304', opId: 'OP-101', poolType: 'shop', name: '广州天环广场店自购账户', balance: 24500 },
     { id: 'W-OP101-E908', opId: 'OP-101', poolType: 'personal', name: '陈晓雪个人自购账户', balance: 18650 },
     { id: 'W-OP101-E910', opId: 'OP-101', poolType: 'personal', name: '王思涵个人自购账户', balance: 17750 },
     { id: 'W-OP102-BRAND', opId: 'OP-102', poolType: 'brand', name: '品牌共享账户（示范轻奢女装 B）', balance: 420900 },
@@ -1591,6 +1593,7 @@ function openManualCredit(opId) {
   document.getElementById('mcContractRef').value = '';
   document.getElementById('mcRef').value = '';
   document.getElementById('mcPassword').value = '';
+  const ws = document.getElementById('mcWalletSearch'); if (ws) ws.value = '';
   onMcPoolChange();
   openModal('manualCreditModal');
 }
@@ -1598,10 +1601,14 @@ function openManualCredit(opId) {
 function onMcPoolChange() {
   const opId = document.getElementById('mcOpId').value;
   const poolType = document.getElementById('mcPool').value;
-  const list = state.wallets.filter(w => w.opId === opId && w.poolType === poolType);
+  const allInPool = state.wallets.filter(w => w.opId === opId && w.poolType === poolType);
+  const ws = document.getElementById('mcWalletSearch');
+  if (ws) ws.style.display = (poolType !== 'brand' || allInPool.length > 1) ? 'block' : 'none';
+  const kw = (ws && ws.style.display !== 'none') ? ws.value.trim().toLowerCase() : '';
+  const list = allInPool.filter(w => !kw || `${w.name} ${w.id}`.toLowerCase().includes(kw));
   const sel = document.getElementById('mcTargetWallet');
   if (!list.length) {
-    sel.innerHTML = `<option value="">该运营中心暂无此类具体钱包</option>`;
+    sel.innerHTML = `<option value="">未找到匹配的目标钱包</option>`;
   } else {
     sel.innerHTML = list.map(w => `<option value="${w.id}">${w.name}（${w.id} · 余额 ${fmt(w.balance)} 点）</option>`).join('');
   }
