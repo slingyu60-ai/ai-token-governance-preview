@@ -729,7 +729,7 @@
         <label for="rpMode">核结方式</label>
         <select class="ctrl-select" id="rpMode" onchange="onRpModeChange();markModalDirty()">
           <option value="actual">按核定真实上游成本结算（系统按锁定倍率与折算率自动算最终点数）</option>
-          <option value="free">按 0 点免单处理（全额退还原钱包暂显预估）</option>
+          <option value="free">按 0 点免单处理（全额退还原钱包前台预扣入账）</option>
         </select>
       </div>
       <div class="form-row" id="rpCostRmbRow">
@@ -1738,7 +1738,7 @@ const AUDIT_FIELD_LABELS = {
   primary: '主底层物理模型', fallback: '容灾备物理模型', fallbackLogical: '兼容替代逻辑模型',
   markup: '加价倍率', maxTokens: 'max_tokens', timeoutMs: '超时 (ms)', scope: '生效范围',
   effectiveScope: '实际生效范围', taskId: '任务编号', costStatus: '成本核算状态',
-  preholdPts: '暂显预估点数', finalPts: '核定结算点数', diff: '退补差额（点）',
+  preholdPts: '前台预扣入账点数', finalPts: '核定结算点数', diff: '退补差额（点）',
   walletBalance: '原钱包余额（点）', orderNo: '关联充值单号', switchedFeatures: '自动切换替代的功能',
   pausedFeatures: '暂停待重选的功能'
 };
@@ -2324,7 +2324,7 @@ function renderCost(c) {
       </div>
       <div class="table-wrap">
         <table class="crm-table">
-          <thead><tr><th>任务编号</th><th>唯一原目标钱包</th><th>模型 / 币种与锁定参数</th><th class="num">暂显预估</th><th>首次缺失(北京时间)</th><th>状态与说明</th><th style="width:155px;">操作</th></tr></thead>
+          <thead><tr><th>任务编号</th><th>唯一原目标钱包</th><th>模型 / 币种与锁定参数</th><th class="num">前台预扣入账</th><th>首次缺失(北京时间)</th><th>状态与说明</th><th style="width:155px;">操作</th></tr></thead>
           <tbody>
             ${pRows.length ? pRows.map(p => `
               <tr>
@@ -2440,7 +2440,7 @@ function openResolvePending(taskId) {
   const isUsd = p.currency === 'USD';
   document.getElementById('rpInfoBox').innerHTML = `
     <div>任务编号：<strong>${p.taskId}</strong> ｜ 唯一原目标钱包：<strong>${p.wallet}</strong>（<code>${p.walletId}</code>）</div>
-    <div>暂显预估：<strong>${fmt(p.preholdPts)} 点</strong> ｜ 锁定倍率：<strong>${p.lockedMarkup.toFixed(1)}x</strong> ｜ 结算币种：<strong>${isUsd ? `美元 USD（锁定折算率 ${p.lockedFx.toFixed(3)}）` : '人民币 CNY（直计不乘汇率）'}</strong> ｜ 已延迟：<strong>${p.hours}h</strong></div>
+    <div>前台预扣入账：<strong>${fmt(p.preholdPts)} 点</strong> ｜ 锁定倍率：<strong>${p.lockedMarkup.toFixed(1)}x</strong> ｜ 结算币种：<strong>${isUsd ? `美元 USD（锁定折算率 ${p.lockedFx.toFixed(3)}）` : '人民币 CNY（直计不乘汇率）'}</strong> ｜ 已延迟：<strong>${p.hours}h</strong></div>
   `;
   document.getElementById('rpMode').value = 'actual';
   document.getElementById('rpCostLabel').textContent = isUsd
@@ -2482,7 +2482,7 @@ function updateRpPreview() {
   const rmb = p.currency === 'USD' ? orig * p.lockedFx : orig;
   const diff = p.preholdPts - finalPts;
   const formulaLine = mode === 'free'
-    ? '按 0 点免单处理，全额退还暂显预估点数'
+    ? '按 0 点免单处理，全额退还前台预扣入账点数'
     : p.currency === 'USD'
       ? `折算过程：$${orig.toFixed(4)} × 锁定折算率 ${p.lockedFx.toFixed(3)} = ¥${rmb.toFixed(4)} × ${p.lockedMarkup.toFixed(1)}x × 100 → 向上取整 <strong>${fmt(finalPts)} 点</strong>（原预估 ${fmt(p.preholdPts)} 点）`
       : `折算过程：¥${rmb.toFixed(4)} × ${p.lockedMarkup.toFixed(1)}x × 100 → 向上取整 <strong>${fmt(finalPts)} 点</strong>（原预估 ${fmt(p.preholdPts)} 点）`;

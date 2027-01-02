@@ -1067,7 +1067,7 @@ const state = {
   wallets: {
     brand: {
       id: 'W-OP-101', name: '华东品牌运营中心 · 品牌共享账户',
-      balance: 0, inflightHold: 15, totalIn: 0, totalOut: 0, dailyAvg: 0,
+      balance: 0, inflightHold: 0, totalIn: 0, totalOut: 0, dailyAvg: 0,
       alertEnabled: true, alertThreshold: 20000, alert7d: true, alert3d: true,
       alertInbox: true, alertSms: true,
       alertPhones: '13800138000', alertReceivers: ['E912', 'E914'],
@@ -1271,8 +1271,8 @@ const state = {
       taskId: 'AI202612310082', billNo: 'BL202612310082', time: '2026-12-31 07:35:22',
       poolType: 'brand', poolName: '品牌共享账户', shopId: 'S302', shopName: '杭州湖滨银泰店', sourceShop: '',
       staffId: 'E912', staffName: '张文静', moduleCode: 'M_CANVAS', module: '营销画布 2.0', featureCode: 'canvas_ai_advice', feature: '画布 AI 结论生成',
-      modelName: '模型 C · 晓柚深度思考版', status: '已完成', points: -15, isEstimated: true, canRetry: false, trigger: '员工主动使用',
-      attempts: [{ idx: 1, time: '07:35:20', result: '内容已生成，费用核对中，暂显预估 15 点（暂不计入已确认消耗，最终扣点可能变化）', pts: 15 }]
+      modelName: '模型 C · 晓柚深度思考版', status: '已完成', points: -15, canRetry: false, trigger: '员工主动使用',
+      attempts: [{ idx: 1, time: '07:35:20', result: '生成完成，从品牌共享账户扣除 15 点', pts: 15 }]
     },
     {
       taskId: 'AI202612310076', billNo: 'BL202612310076', time: '2026-12-31 06:45:10',
@@ -2328,8 +2328,7 @@ function openExportConfirm(kind) {
   const shopMeta = state.dims.shop.find(x => x.id === targetShopId);
   const activeShopName = shopMeta ? shopMeta.name.replace(/\s*\[.*\]/, '') + ' · 门店自购账户' : '门店自购账户';
   const reconcileSnap = showLedger ? computeWalletReconcile(walletKey, startMs, endExclMs, targetShopId) : null;
-  const confirmedOutSnap = hotRowsSnap.filter(b => !b.isEstimated).reduce((s, b) => s + Math.abs(b.points), 0);
-  const estimatedOutSnap = hotRowsSnap.filter(b => b.isEstimated).reduce((s, b) => s + Math.abs(b.points), 0);
+  const confirmedOutSnap = hotRowsSnap.reduce((s, b) => s + Math.abs(b.points), 0);
   const viewLbl = state.billWalletView === 'brand' ? '品牌共享账户' : state.billWalletView === 'shop' ? activeShopName : state.billWalletView === 'mgr_brand_usage' ? '本店员工使用品牌共享明细(不含品牌余额)' : '全部账户混合';
   const timeText = state.billRange === '12h' ? '2026-12-30 21:40 至 2026-12-31 09:40（近 12 小时）' : `${startStr} 至 ${endStr}`;
   const filterNotes = [];
@@ -2353,7 +2352,6 @@ function openExportConfirm(kind) {
       coldRowsSnap,
       hotRowsSnap,
       confirmedOutSnap,
-      estimatedOutSnap,
       coldExcludedReason
     }
   };
@@ -2501,7 +2499,7 @@ function renderOverview(c) {
           <div class="kpi-meta">${hasDailyAvg ? `按近 7 个完整自然日（12-24 ~ 12-30）日均消耗 ${fmtCompact(w.dailyAvg)} 点估算` : '近 7 个完整自然日（12-24 ~ 12-30）暂无消耗记录'}</div>
         </div>
         <div class="kpi-card"><div class="kpi-label"><span>累计入账点数</span></div><div class="kpi-val" title="精确：${fmt(w.totalIn)} 点">${fmtCompact(w.totalIn)}</div><div class="kpi-meta">${Math.abs(w.totalIn) >= 10000 ? `精确：${fmt(w.totalIn)} 点 · ` : ''}含历史结转、套餐充值、赠送与线下入账</div></div>
-        <div class="kpi-card"><div class="kpi-label"><span>累计已确认消耗</span></div><div class="kpi-val" title="精确：${fmt(w.totalOut)} 点">${fmtCompact(w.totalOut)}</div><div class="kpi-meta">${Math.abs(w.totalOut) >= 10000 ? `精确：${fmt(w.totalOut)} 点 · ` : ''}不含核对中预估与 0 点失败记录</div></div>
+        <div class="kpi-card"><div class="kpi-label"><span>累计已消耗点数</span></div><div class="kpi-val" title="精确：${fmt(w.totalOut)} 点">${fmtCompact(w.totalOut)}</div><div class="kpi-meta">${Math.abs(w.totalOut) >= 10000 ? `精确：${fmt(w.totalOut)} 点 · ` : ''}仅统计实际消耗，不含 0 点失败记录</div></div>
       </div>
       <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding-top:10px;border-top:1px solid var(--border);font-size:12px;color:var(--text-muted);">
         <span>余额提醒：${alertSummaryText} <button type="button" class="link-btn" style="font-size:12px;margin-left:4px;" onclick="openAlertModal('${poolKey}')">去设置</button></span>
@@ -2511,7 +2509,7 @@ function renderOverview(c) {
 
     <div class="view-block">
       <div class="block-head">
-        <div class="block-title">消耗统计 <span class="block-sub">本周期已确认总消耗 ${fmtCompactHtml(periodGrandTotalPts, ' 点')}</span></div>
+        <div class="block-title">消耗统计 <span class="block-sub">本周期总消耗 ${fmtCompactHtml(periodGrandTotalPts, ' 点')}</span></div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
           ${!isMgr ? `
             <div class="seg-group">
@@ -2582,7 +2580,7 @@ function renderOverview(c) {
 
       ${isTrend ? `
         <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--text-muted);margin-bottom:6px;">
-          <span>每日已确认消耗趋势（共 ${trendFull.length} 天，可左右滑动查看）</span>
+          <span>每日消耗趋势（共 ${trendFull.length} 天，可左右滑动查看）</span>
           <span><strong>单位：点</strong></span>
         </div>
         <div class="bar-chart" style="margin-bottom:14px;">
@@ -2610,7 +2608,7 @@ function renderOverview(c) {
                 <th>${isTrend ? `<button type="button" class="th-sort-btn" onclick="toggleDashSort('name')">北京日期${renderSortArrowsGeneric(state.dashSortKey, state.dashSortDir, 'name')}</button>` : '名称'}</th>
               `}
               <th class="num"><button type="button" class="th-sort-btn" onclick="toggleDashSort('calls')">使用次数${renderSortArrowsGeneric(state.dashSortKey, state.dashSortDir, 'calls')}</button></th>
-              <th class="num"><button type="button" class="th-sort-btn" onclick="toggleDashSort('pts')">已确认消耗（点）${renderSortArrowsGeneric(state.dashSortKey, state.dashSortDir, 'pts')}</button></th>
+              <th class="num"><button type="button" class="th-sort-btn" onclick="toggleDashSort('pts')">消耗点数（点）${renderSortArrowsGeneric(state.dashSortKey, state.dashSortDir, 'pts')}</button></th>
               <th class="num">${!isTrend ? `<button type="button" class="th-sort-btn" onclick="toggleDashSort('share')">占比（占全周期）${renderSortArrowsGeneric(state.dashSortKey, state.dashSortDir, 'share')}</button>` : '占比'}</th>
               <th style="width:110px;">操作</th>
             </tr>
@@ -2634,7 +2632,7 @@ function renderOverview(c) {
                   <td><button type="button" class="link-btn" onclick="${drillCall}">查看明细</button></td>
                 </tr>
               `;
-            }).join('') : `<tr><td colspan="6"><div class="empty-box"><div class="et">${activeFilterTags.length ? '当前筛选条件无匹配统计记录' : '当前账户与周期下暂无已确认消耗记录'}</div>${activeFilterTags.length ? `<button type="button" class="btn btn-plain" onclick="state.dashSearch='';state.dashModuleFilter='all';state.dashAreaFilter='all';state.dashShopFilter='all';state.dashPage=1;renderPage()">清空筛选</button>` : ''}</div></td></tr>`}
+            }).join('') : `<tr><td colspan="6"><div class="empty-box"><div class="et">${activeFilterTags.length ? '当前筛选条件无匹配统计记录' : '当前账户与周期下暂无消耗记录'}</div>${activeFilterTags.length ? `<button type="button" class="btn btn-plain" onclick="state.dashSearch='';state.dashModuleFilter='all';state.dashAreaFilter='all';state.dashShopFilter='all';state.dashPage=1;renderPage()">清空筛选</button>` : ''}</div></td></tr>`}
           </tbody>
         </table>
         ${renderMerchantPager(totalCount, state.dashPage, state.dashPageSize, 'dashPage', 'dashPageSize')}
@@ -2816,11 +2814,10 @@ function getFilteredHotBills(isMgr) {
   });
 
   if (state.billStatusFilter !== 'all') {
-    if (state.billStatusFilter === 'done') list = list.filter(b => b.status.includes('完成') && !b.isEstimated);
+    if (state.billStatusFilter === 'done') list = list.filter(b => b.status.includes('完成'));
     else if (state.billStatusFilter === 'stopped') list = list.filter(b => b.status === '用户主动停止');
     else if (state.billStatusFilter === 'zero_fail') list = list.filter(b => b.status === '系统失败' || b.status === '系统异常（不扣点）');
     else if (state.billStatusFilter === 'pre_cancel') list = list.filter(b => b.status === '首字前取消');
-    else if (state.billStatusFilter === 'estimated') list = list.filter(b => b.isEstimated);
   }
   if (state.billModuleFilter !== 'all') list = list.filter(b => b.moduleCode === state.billModuleFilter);
   if (state.billDrillFilter) {
@@ -2957,15 +2954,15 @@ function downloadFrozenExportCsv(idx) {
     const actualShareSum = d.dim === 'trend' ? '-' : rows.reduce((s, r) => s + r.shareNum, 0).toFixed(1) + '%';
     const data = [['导出任务号', j.id, '统计范围', d.scopeLbl, '统计周期', `${d.rangeLabel} (${d.dateRangeText})`, '筛选条件', d.filterText, '导出时间(北京时间)', j.createdAt]];
     if (d.dim === 'module' && d.funcView === 'feature') {
-      data.push(['序号', '所属业务板块', '具体 AI 功能', '使用次数', '已确认消耗（点）', '占比']);
+      data.push(['序号', '所属业务板块', '具体 AI 功能', '使用次数', '消耗点数（点）', '占比']);
       rows.forEach((r, i) => data.push([i + 1, r.module, r.feature, r.calls, r.pts, r.share]));
       data.push(['筛选合计', `共 ${rows.length} 项功能`, '', totalCalls, totalPts, actualShareSum]);
     } else if (d.dim === 'module') {
-      data.push(['序号', '业务板块', '包含功能数', '使用次数', '已确认消耗（点）', '占比']);
+      data.push(['序号', '业务板块', '包含功能数', '使用次数', '消耗点数（点）', '占比']);
       rows.forEach((r, i) => data.push([i + 1, r.module, `${r.featureCount} 项`, r.calls, r.pts, r.share]));
       data.push(['筛选合计', `共 ${rows.length} 个板块`, '', totalCalls, totalPts, actualShareSum]);
     } else {
-      data.push(['序号', d.dim === 'trend' ? '北京日期' : '名称', '使用次数', '已确认消耗（点）', '占比']);
+      data.push(['序号', d.dim === 'trend' ? '北京日期' : '名称', '使用次数', '消耗点数（点）', '占比']);
       rows.forEach((r, i) => data.push([i + 1, r.name, r.calls, r.pts, r.share]));
       data.push(['筛选合计', `共 ${rows.length} 条`, totalCalls, totalPts, actualShareSum]);
     }
@@ -2978,27 +2975,27 @@ function downloadFrozenExportCsv(idx) {
   if (snap.coldExcludedReason) data.push(['导出范围说明', snap.coldExcludedReason]);
   if (snap.showLedger && snap.reconcileSnap) {
     const r = snap.reconcileSnap;
-    data.push(['当前账户余额变动汇总', snap.walletName, `期初:${r.openBal}`, `本期入账:+${r.periodIn}`, `本期已确认消耗:-${r.periodOut}`, `期末:${r.closeBal}`]);
+    data.push(['当前账户余额变动汇总', snap.walletName, `期初:${r.openBal}`, `本期入账:+${r.periodIn}`, `本期总消耗:-${r.periodOut}`, `期末:${r.closeBal}`]);
   } else {
     data.push(['账户范围说明', '混合账户或无余额权限视图，不含单一账户期初期末余额汇总']);
   }
-  data.push(['90天内筛选统计', `共 ${snap.hotRowsSnap.length} 笔`, `已确认消耗:-${snap.confirmedOutSnap} 点`, `另含核对中预估:${snap.estimatedOutSnap} 点`]);
+  data.push(['90天内筛选统计', `共 ${snap.hotRowsSnap.length} 笔`, `合计消耗:-${snap.confirmedOutSnap} 点`]);
   if (snap.coldRowsSnap.length) {
     data.push([]);
     data.push(['【90天前每日汇总】']);
     if (snap.showLedger) {
-      data.push(['北京日期/时段', '使用次数', '期初余额', '当日入账', '已确认总消耗', '期末余额']);
+      data.push(['北京日期/时段', '使用次数', '期初余额', '当日入账', '已消耗点数', '期末余额']);
       snap.coldRowsSnap.forEach(d => data.push([d.label, d.calls, d.openBal, d.inPts, -d.outPts, d.closeBal]));
     } else {
-      data.push(['北京日期/时段', '使用次数', '已确认总消耗（不含账户余额）']);
+      data.push(['北京日期/时段', '使用次数', '已消耗点数（不含账户余额）']);
       snap.coldRowsSnap.forEach(d => data.push([d.label, d.calls, -d.outPts]));
     }
   }
   if (snap.hotRowsSnap.length) {
     data.push([]);
     data.push(['【90天内逐次使用明细】']);
-    data.push(['北京时间', '消耗单号', '所属板块', '具体功能', '模型', '门店', '来源门店', '员工', '扣款账户', '状态', '点数变动', '是否预估']);
-    snap.hotRowsSnap.forEach(b => data.push([b.time, b.taskId, b.module, b.feature, b.modelName, b.shopName, b.sourceShop || '-', b.staffName, b.poolName, b.status, b.points, b.isEstimated ? '预估(最终扣点可能变化)' : '已确认']));
+    data.push(['北京时间', '消耗单号', '所属板块', '具体功能', '模型', '门店', '来源门店', '员工', '扣款账户', '状态', '点数变动']);
+    snap.hotRowsSnap.forEach(b => data.push([b.time, b.taskId, b.module, b.feature, b.modelName, b.shopName, b.sourceShop || '-', b.staffName, b.poolName, b.status, b.points]));
   }
   downloadCsv(`AI消耗账单_${j.id}.csv`, data);
   showToast(`已下载账单文件 ${j.id}（共 ${snap.coldRowsSnap.length + snap.hotRowsSnap.length} 条记录）`);
@@ -3050,8 +3047,7 @@ function renderBills(c) {
   const rec = showWalletLedgerStrip ? computeWalletReconcile(activeWalletKey, startMs, endExclMs, effectiveShopId) : null;
   const ledgerRangeLabel = state.billRange === '12h' ? '2026-12-30 21:40 至 2026-12-31 09:40（近 12 小时）' : `${startStr} 至 ${endStr}`;
 
-  const filteredConfirmedOut = hotRows.filter(b => !b.isEstimated).reduce((s, b) => s + Math.abs(b.points), 0);
-  const filteredEstimatedOut = hotRows.filter(b => b.isEstimated).reduce((s, b) => s + Math.abs(b.points), 0);
+  const filteredConfirmedOut = hotRows.reduce((s, b) => s + Math.abs(b.points), 0);
   const coldOrders = showWalletLedgerStrip
     ? state.rechargeOrders.filter(o => o.status === '已到账' && (activeWalletKey === 'brand' ? o.pool === 'brand' : (o.pool === 'shop' && o.shopId === effectiveShopId)) && parseBjMs(o.time) < BOUNDARY_90D_MS && o.time.slice(0, 10) >= startStr && o.time.slice(0, 10) <= endStr)
     : [];
@@ -3153,7 +3149,7 @@ function renderBills(c) {
         <div class="summary-strip">
           <div class="summary-cell"><div class="sl">期初余额（点）</div><div class="sv">${fmt(rec.openBal)}</div></div>
           <div class="summary-cell"><div class="sl">本期入账（点）</div><div class="sv" style="color:var(--success)">+${fmt(rec.periodIn)}</div></div>
-          <div class="summary-cell"><div class="sl">本期已确认总消耗（点）</div><div class="sv" style="color:var(--brand)">-${fmt(rec.periodOut)}</div></div>
+          <div class="summary-cell"><div class="sl">本期总消耗（点）</div><div class="sv" style="color:var(--brand)">-${fmt(rec.periodOut)}</div></div>
           <div class="summary-cell"><div class="sl">期末余额（点）</div><div class="sv">${fmt(rec.closeBal)}</div></div>
         </div>
       ` : `
@@ -3174,11 +3170,10 @@ function renderBills(c) {
           </select>
           <select class="ctrl-select" onchange="state.billStatusFilter=this.value;state.billSummaryPage=1;state.billDetailPage=1;renderPage()">
             <option value="all" ${state.billStatusFilter === 'all' ? 'selected' : ''}>全部状态</option>
-            <option value="done" ${state.billStatusFilter === 'done' ? 'selected' : ''}>已完成（已确认）</option>
+            <option value="done" ${state.billStatusFilter === 'done' ? 'selected' : ''}>已完成</option>
             <option value="stopped" ${state.billStatusFilter === 'stopped' ? 'selected' : ''}>用户主动停止（实扣）</option>
             <option value="zero_fail" ${state.billStatusFilter === 'zero_fail' ? 'selected' : ''}>系统失败 / 系统异常（0 点）</option>
             <option value="pre_cancel" ${state.billStatusFilter === 'pre_cancel' ? 'selected' : ''}>首字前取消（未计费0点/已计费实扣）</option>
-            <option value="estimated" ${state.billStatusFilter === 'estimated' ? 'selected' : ''}>费用核对中（预估）</option>
           </select>
           <input class="ctrl-input" style="width:210px;" id="billSearchInput" value="${state.billSearch}" placeholder="搜单号 / 员工 / 门店 / 功能" onkeydown="if(event.key==='Enter'){state.billSearch=this.value;state.billSummaryPage=1;state.billDetailPage=1;renderPage();}" />
           <button type="button" class="btn btn-plain" onclick="state.billSearch=document.getElementById('billSearchInput').value;state.billSummaryPage=1;state.billDetailPage=1;renderPage()">搜索</button>
@@ -3186,10 +3181,7 @@ function renderBills(c) {
         </div>
         ${state.billDrillFilter ? `<div class="notice-bar info" style="padding:8px 12px;"><span>当前筛选条件：<strong>${state.billDrillFilter.label}</strong></span><button type="button" class="link-btn" onclick="state.billDrillFilter=null;state.billModuleFilter='all';state.billDetailPage=1;renderPage()">清空该条件</button></div>` : ''}
         <div class="filter-sum-bar">
-          <span>
-            当前 90 天内筛选结果：共 <strong>${detTotal}</strong> 笔 ｜ 已确认消耗 <strong style="color:var(--brand);">-${fmt(filteredConfirmedOut)} 点</strong>
-            ${filteredEstimatedOut > 0 ? ` ｜ <span class="tag tag-warn">另含核对中预估 ${fmt(filteredEstimatedOut)} 点（暂不计入已确认消耗，最终扣点可能变化）</span>` : ''}
-          </span>
+          <span>当前 90 天内筛选结果：共 <strong>${detTotal}</strong> 笔 ｜ 合计消耗 <strong style="color:var(--brand);">-${fmt(filteredConfirmedOut)} 点</strong></span>
         </div>
       ` : ''}
 
@@ -3222,7 +3214,7 @@ function renderBills(c) {
               <tr>
                 <th>北京日期 / 时段</th><th class="num">使用次数</th>
                 ${showWalletLedgerStrip ? `<th class="num">期初余额（点）</th><th class="num">当日入账（点）</th>` : ''}
-                <th class="num">已确认总消耗（点）</th>
+                <th class="num">已消耗点数（点）</th>
                 ${showWalletLedgerStrip ? `<th class="num">期末余额（点）</th>` : ''}
               </tr>
             </thead>
@@ -3276,8 +3268,7 @@ function renderBills(c) {
                   ${state.summaryDim === 'feature' ? '<th>所属业务板块</th><th>具体 AI 功能</th>' : `<th>${state.summaryDim === 'module' ? '业务板块' : '名称'}</th>`}
                   <th>扣款账户</th>
                   <th class="num"><button type="button" class="th-sort-btn" onclick="state.billSummarySortKey='count';state.billSummarySortDir=state.billSummarySortDir==='desc'?'asc':'desc';renderPage()">使用次数${renderSortArrowsGeneric(state.billSummarySortKey, state.billSummarySortDir, 'count')}</button></th>
-                  <th class="num"><button type="button" class="th-sort-btn" onclick="state.billSummarySortKey='pts';state.billSummarySortDir=state.billSummarySortDir==='desc'?'asc':'desc';renderPage()">已确认消耗（点）${renderSortArrowsGeneric(state.billSummarySortKey, state.billSummarySortDir, 'pts')}</button></th>
-                  <th class="num">核对中预估（点）</th>
+                  <th class="num"><button type="button" class="th-sort-btn" onclick="state.billSummarySortKey='pts';state.billSummarySortDir=state.billSummarySortDir==='desc'?'asc':'desc';renderPage()">合计消耗（点）${renderSortArrowsGeneric(state.billSummarySortKey, state.billSummarySortDir, 'pts')}</button></th>
                   <th style="width:100px;">操作</th>
                 </tr>
               </thead>
@@ -3288,10 +3279,9 @@ function renderBills(c) {
                     <td>${row.pool}</td>
                     <td class="num">${row.count}</td>
                     <td class="num"><strong style="color:var(--brand)">-${fmt(row.confirmedPts)}</strong></td>
-                    <td class="num">${row.estimatedPts > 0 ? `<span class="tag tag-warn">预估 ${fmt(row.estimatedPts)}</span>` : '0'}</td>
                     <td><button type="button" class="link-btn" onclick="drillFromBillSummary('${row.drillType}','${row.drillId}','${row.drillLabel}')">查看明细</button></td>
                   </tr>
-                `).join('') : `<tr><td colspan="7">${hotEmptyHtml}</td></tr>`}
+                `).join('') : `<tr><td colspan="6">${hotEmptyHtml}</td></tr>`}
               </tbody>
             </table>
             ${renderMerchantPager(sumTotal, state.billSummaryPage, state.billSummaryPageSize, 'billSummaryPage', 'billSummaryPageSize')}
@@ -3317,7 +3307,7 @@ function renderBills(c) {
                       <td><div><strong>${b.feature}</strong></div><div style="font-size:12px;color:var(--text-muted)">${b.module} · ${b.modelName}</div></td>
                       <td><div>${b.staffName}</div><div style="font-size:12px;color:var(--text-muted)">${b.sourceShop ? `来源门店：${b.sourceShop}` : b.shopName}</div></td>
                       <td><span class="tag ${b.poolType === 'brand' ? 'tag-info' : 'tag-warn'}">${b.poolName}</span></td>
-                      <td>${renderBillStatusTag(b.status)}${b.isEstimated ? `<div style="margin-top:3px;"><span class="tag tag-warn">预估，最终扣点可能变化</span></div>` : ''}</td>
+                      <td>${renderBillStatusTag(b.status)}</td>
                       <td class="num"><strong style="color:${b.points === 0 ? 'var(--text-muted)' : 'var(--brand)'}">${b.points === 0 ? '0 点' : fmt(b.points) + ' 点'}</strong></td>
                       <td>
                         <button type="button" class="link-btn" onclick="openTaskDetail('${b.taskId}')">详情</button>
@@ -3345,11 +3335,10 @@ function buildBillSummary(list, dim) {
     else if (dim === 'module') { k = b.moduleCode; drillId = b.moduleCode; drillLabel = `板块：${b.module}`; }
     else { k = b.featureCode; drillId = b.featureCode; drillLabel = `${b.module} · ${b.feature}`; }
     const label = dim === 'shop' ? b.shopName : dim === 'staff' ? `${b.staffName}（${b.sourceShop ? '来源:' + b.sourceShop : b.shopName}）` : dim === 'module' ? b.module : `${b.module} · ${b.feature}`;
-    if (!map[k]) map[k] = { label, module: b.module, feature: b.feature, pools: new Set(), count: 0, confirmedPts: 0, estimatedPts: 0, drillType, drillId, drillLabel };
+    if (!map[k]) map[k] = { label, module: b.module, feature: b.feature, pools: new Set(), count: 0, confirmedPts: 0, drillType, drillId, drillLabel };
     map[k].pools.add(b.poolName);
     map[k].count += 1;
-    if (b.isEstimated) map[k].estimatedPts += Math.abs(b.points);
-    else map[k].confirmedPts += Math.abs(b.points);
+    map[k].confirmedPts += Math.abs(b.points);
   });
   return Object.values(map).map(x => ({ ...x, pool: x.pools.size > 1 ? '多个账户' : [...x.pools][0] }));
 }
@@ -3369,7 +3358,7 @@ function openTaskDetail(taskId) {
       <div><span style="color:var(--text-muted)">所属板块：</span>${b.module}</div>
       <div><span style="color:var(--text-muted)">具体功能：</span>${b.feature}</div>
       <div><span style="color:var(--text-muted)">扣款账户：</span>${b.poolName}</div>
-      <div><span style="color:var(--text-muted)">点数：</span><strong>${b.points} 点</strong>${b.isEstimated ? ' <span class="tag tag-warn">预估</span>' : ''}</div>
+      <div><span style="color:var(--text-muted)">点数：</span><strong>${b.points} 点</strong></div>
       <div><span style="color:var(--text-muted)">使用模型：</span>${b.modelName}</div>
       <div><span style="color:var(--text-muted)">状态：</span>${b.status}</div>
     </div>
