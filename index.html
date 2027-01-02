@@ -412,7 +412,7 @@
   </div>
 </div>
 
-<!-- ==================== 余额提醒设置弹窗（终审新拍板 #3：站内消息 + 短信通知双通道） ==================== -->
+<!-- ==================== 余额提醒设置弹窗 ==================== -->
 <div class="modal-mask" id="alertSettingModal" role="dialog" aria-modal="true" aria-labelledby="alDialogTitle">
   <div class="crm-dialog" style="width:620px;">
     <div class="dialog-hd">
@@ -423,7 +423,7 @@
       <input type="hidden" id="alertPoolKey" />
       <div class="notice-bar info" style="margin-bottom:12px;">
         <span>设置账户：<strong id="alertTargetName"></strong></span>
-        <span style="font-size:12px;">同一条件仅发一次，回升至阈值以上重新生效</span>
+        <span style="font-size:12px;">同一条件仅提醒一次，充值回升后重新生效</span>
       </div>
       <div class="form-row" style="display:flex;align-items:center;justify-content:space-between;">
         <label style="margin-bottom:0;">开启余额不足提醒</label>
@@ -432,14 +432,14 @@
       <div id="alertFormFields">
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
           <div class="form-row">
-            <label for="alertThresholdInput">固定余额阈值（首次跌破触发）</label>
+            <label for="alertThresholdInput">余额预警线（低于此点数时提醒）</label>
             <div style="display:flex;align-items:center;gap:6px;">
               <input class="ctrl-input" type="number" min="0" step="10000" id="alertThresholdInput" style="flex:1;" oninput="markModalDirty()" />
               <span style="font-size:13px;color:var(--text-sub);">点</span>
             </div>
           </div>
           <div class="form-row">
-            <label>按近 7 个北京自然日均消耗提醒</label>
+            <label>按近 7 天日均消耗提醒</label>
             <div style="display:flex;gap:12px;padding:6px 10px;background:#fafafa;border:1px solid var(--border);border-radius:4px;">
               <label style="display:inline-flex;align-items:center;gap:6px;font-weight:400;margin:0;cursor:pointer;"><input type="checkbox" id="al7d" onchange="markModalDirty()" /> 不足 7 天</label>
               <label style="display:inline-flex;align-items:center;gap:6px;font-weight:400;margin:0;cursor:pointer;"><input type="checkbox" id="al3d" onchange="markModalDirty()" /> 不足 3 天</label>
@@ -448,23 +448,23 @@
         </div>
 
         <div class="form-row">
-          <label>站内消息接收人（严格按具备该账户余额查看权限的人员过滤）</label>
+          <label>站内消息接收人（仅显示有权查看该账户余额的人员）</label>
           <div id="alertReceiversBox" style="display:flex;flex-wrap:wrap;gap:10px;padding:8px 10px;background:#fafafa;border:1px solid var(--border);border-radius:4px;"></div>
         </div>
 
         <div class="form-row">
-          <label>通知渠道（站内消息与短信通知分别独立配置；短信为唯一外推通道）</label>
+          <label>通知方式（站内消息与短信通知可分别开启）</label>
           <div style="display:flex;flex-direction:column;gap:10px;padding:10px 12px;border:1px solid var(--border);border-radius:4px;">
             <label style="display:flex;align-items:center;justify-content:space-between;margin:0;font-weight:400;cursor:pointer;">
-              <span><input type="checkbox" id="alChInbox" checked onchange="markModalDirty()" /> <strong>站内消息中心</strong>（独立开关，默认开启，点击直达对应账户额度总览）</span>
+              <span><input type="checkbox" id="alChInbox" checked onchange="markModalDirty()" /> <strong>站内消息</strong>（默认开启，点击消息可直接查看余额）</span>
               <span class="tag tag-ok">可用</span>
             </label>
             <div style="border-top:1px dashed var(--border);padding-top:8px;">
               <label style="display:flex;align-items:center;justify-content:space-between;margin:0 0 6px;font-weight:400;cursor:pointer;">
-                <span><input type="checkbox" id="alChSms" onchange="toggleSmsPhoneInput();markModalDirty()" /> <strong>短信通知</strong>（独立开关，唯一外推通道；开启须填写有效 11 位手机号）</span>
+                <span><input type="checkbox" id="alChSms" onchange="toggleSmsPhoneInput();markModalDirty()" /> <strong>短信通知</strong>（开启后须填写有效 11 位手机号）</span>
                 <span class="tag tag-gray">按现有短信渠道计费</span>
               </label>
-              <input class="ctrl-input" id="alSmsPhones" placeholder="开启短信通知时必填 11 位手机号（多个逗号分隔）；未开启或未配号将在日志标明原因" oninput="markModalDirty()" />
+              <input class="ctrl-input" id="alSmsPhones" placeholder="开启短信通知时必填 11 位手机号（多个用逗号分隔）" oninput="markModalDirty()" />
             </div>
           </div>
         </div>
@@ -513,7 +513,7 @@
   </div>
 </div>
 
-<!-- ==================== 失败任务 7 天内重试追收确认弹窗（校验期限 + 余额/配额差异化拦截） ==================== -->
+<!-- ==================== 失败任务 7 天内重试追收确认弹窗 ==================== -->
 <div class="modal-mask" id="retryConfirmModal" role="dialog" aria-modal="true" aria-labelledby="rtTitle">
   <div class="crm-dialog" style="width:520px;">
     <div class="dialog-hd">
@@ -524,7 +524,7 @@
       <input type="hidden" id="retryTaskId" />
       <div id="retryInfoBox" class="diff-box"></div>
       <div class="notice-bar" style="margin-bottom:0;">
-        <span>规则提示：在 <strong>7 天（168 小时）重试有效期内</strong>沿原记录重试成功后，将合并结算此前有效尝试成本；继续固定使用<strong>原扣款账户</strong>。若原账户余额不足将引导充值；若原账户个人日/月上限已满，则拦截并提示等待重置或联系管理员调额。</span>
+        <span>提示：在 <strong>7 天内</strong>重试成功后，会合并结算此前已产生的点数，并继续从<strong>原扣款账户</strong>扣点。若原账户余额不足将引导充值；若已达个人每日/每月上限，请等待重置或联系管理员调高上限。</span>
       </div>
     </div>
     <div class="dialog-ft">
@@ -534,7 +534,7 @@
   </div>
 </div>
 
-<!-- ==================== 导出任务中心弹窗（冻结创建时快照，含冷段+热段） ==================== -->
+<!-- ==================== 导出任务中心弹窗 ==================== -->
 <div class="modal-mask" id="exportJobsModal" role="dialog" aria-modal="true" aria-labelledby="ejTitle">
   <div class="crm-dialog" style="width:680px;">
     <div class="dialog-hd">
@@ -543,7 +543,7 @@
     </div>
     <div class="dialog-bd">
       <div class="notice-bar info" style="margin-bottom:12px;">
-        <span>每条导出任务均冻结创建时的筛选条件、账户口径、冷汇总与热明细快照；后续修改页面筛选不影响已生成任务的下载结果。</span>
+        <span>每次导出均按发起当时的筛选条件生成文件，后续修改页面条件不会影响已生成的文件内容。</span>
       </div>
       <div id="exportJobsBody"></div>
     </div>
@@ -599,7 +599,7 @@
         <input class="ctrl-input" type="number" min="1" step="5000" id="quotaEditMonth" placeholder="输入每月点数上限" oninput="markModalDirty()" />
       </div>
       <div class="notice-bar info" style="margin-bottom:0;">
-        <span>生效规则：已用 + 进行中预估 + 本次预估 须同时满足日上限与月上限；达到上限后仅跳过该账户并尝试顺延下一账户。</span>
+        <span>说明：已用 + 进行中预估 + 本次预估 需同时不超过每日和每月上限；达到上限后将自动改用其他可用账户。</span>
       </div>
     </div>
     <div class="dialog-ft">
@@ -623,12 +623,12 @@
         <label class="switch"><input type="checkbox" id="cGuardEnabled" checked onchange="toggleCGuardFields();markModalDirty()" /><span class="slider"></span></label>
       </div>
       <div id="cGuardFormFields">
-        <div class="form-row"><label for="cDayMax">单个会员每日最多使用（次/北京自然日）</label><input class="ctrl-input" type="number" min="1" id="cDayMax" oninput="markModalDirty()" /></div>
-        <div class="form-row"><label for="cMonMax">单个会员每月最多使用（次/北京自然月）</label><input class="ctrl-input" type="number" min="1" id="cMonMax" oninput="markModalDirty()" /></div>
+        <div class="form-row"><label for="cDayMax">单个会员每日最多使用（次/天）</label><input class="ctrl-input" type="number" min="1" id="cDayMax" oninput="markModalDirty()" /></div>
+        <div class="form-row"><label for="cMonMax">单个会员每月最多使用（次/月）</label><input class="ctrl-input" type="number" min="1" id="cMonMax" oninput="markModalDirty()" /></div>
         <div class="form-row" style="margin-bottom:0;"><label for="cBudgetCap">本板块每日总点数上限（点/天 · 含进行中预估）</label><input class="ctrl-input" type="number" min="1000" step="5000" id="cBudgetCap" oninput="markModalDirty()" /></div>
       </div>
       <div id="cGuardDisableReasonBox" style="display:none;margin-top:12px;">
-        <div class="notice-bar danger"><span>高危提示：关闭会员端限额保护后，会员高频触发可能导致品牌点数快速消耗。点击保存后需再次进入高危二次确认。</span></div>
+        <div class="notice-bar danger"><span>风险提示：关闭限额保护后，会员高频使用可能导致品牌点数快速消耗，保存前需再次确认。</span></div>
         <div class="form-row" style="margin-bottom:0;">
           <label for="cGuardDisableReason" style="color:var(--danger);">关闭保护原因（必填）</label>
           <input class="ctrl-input" id="cGuardDisableReason" placeholder="例如：双旦大促临时放开会员穿搭推荐次数限制" oninput="markModalDirty()" />
@@ -646,7 +646,7 @@
 <div class="modal-mask" id="cGuardCloseConfirmModal" role="dialog" aria-modal="true" aria-labelledby="cgccTitle">
   <div class="crm-dialog" style="width:460px;">
     <div class="dialog-hd" style="color:var(--danger);">
-      <span id="cgccTitle">高危操作二次确认 · 关闭会员端限额保护</span>
+      <span id="cgccTitle">再次确认 · 关闭会员端限额保护</span>
       <button type="button" class="dialog-close" aria-label="关闭" onclick="cancelDisableCEndGuard()">&times;</button>
     </div>
     <div class="dialog-bd">
@@ -679,7 +679,7 @@
 <div class="modal-mask" id="staffLifecycleModal" role="dialog" aria-modal="true" aria-labelledby="slTitle">
   <div class="crm-dialog" style="width:820px;">
     <div class="dialog-hd">
-      <span id="slTitle">员工列表 · 删除守卫（在途任务/未完成充值单）与停用 365 自然日到期演示</span>
+      <span id="slTitle">员工离职停用与删除处理</span>
       <button type="button" class="dialog-close" aria-label="关闭" onclick="closeModal('staffLifecycleModal')">&times;</button>
     </div>
     <div class="dialog-bd" id="staffLifecycleBody"></div>
@@ -689,7 +689,7 @@
   </div>
 </div>
 
-<!-- ==================== 删除员工二次确认弹窗（无在途时展示实时余额并确认作废） ==================== -->
+<!-- ==================== 删除员工二次确认弹窗（确认个人余额作废） ==================== -->
 <div class="modal-mask" id="deleteStaffConfirmModal" role="dialog" aria-modal="true" aria-labelledby="dscTitle">
   <div class="crm-dialog" style="width:460px;">
     <div class="dialog-hd" style="color:var(--danger);">
@@ -704,7 +704,7 @@
   </div>
 </div>
 
-<!-- ==================== 未保存修改防丢确认弹窗（真正回滚 + 范围不绕过预览） ==================== -->
+<!-- ==================== 未保存修改防丢确认弹窗 ==================== -->
 <div class="modal-mask" id="unsavedConfirmModal" role="dialog" aria-modal="true" aria-labelledby="ucTitle">
   <div class="crm-dialog" style="width:450px;">
     <div class="dialog-hd">
@@ -770,7 +770,7 @@ const state = {
       alertInbox: true, alertSms: true,
       alertPhones: '13800138000', alertReceivers: ['E912', 'E914'],
       lastInboxLog: '2026-12-30 09:00 已送达张文静、刘晨（站内消息中心）',
-      lastSmsLog: '2026-12-30 09:00 已发送短信至 138****8000（余额提醒唯一外推通道）'
+      lastSmsLog: '2026-12-30 09:00 已发送短信至 138****8000'
     },
     shop: {
       id: 'W-SH-301', name: '南京西路直营店 · 门店自购账户',
@@ -951,7 +951,7 @@ const state = {
       poolType: 'brand', poolName: '品牌共享账户', shopId: 'S302', shopName: '杭州湖滨银泰店', sourceShop: '',
       staffId: 'E912', staffName: '张文静', moduleCode: 'M_CANVAS', module: '营销画布 2.0', featureCode: 'canvas_ai_advice', feature: '画布 AI 结论生成',
       modelName: '模型 C · 晓柚深度思考版', status: '已完成', points: -150, isEstimated: true, canRetry: false, trigger: '员工主动使用',
-      attempts: [{ idx: 1, time: '07:35:20', result: '内容已生成，费用核对中，暂显预估 150 点（不计入已确认净消耗，最终扣点可能变化）', pts: 150 }]
+      attempts: [{ idx: 1, time: '07:35:20', result: '内容已生成，费用核对中，暂显预估 150 点（暂不计入已确认消耗，最终扣点可能变化）', pts: 150 }]
     },
     {
       taskId: 'AI202612310076', billNo: 'BL202612310076', time: '2026-12-31 06:45:10',
@@ -1108,14 +1108,14 @@ const state = {
       poolType: 'brand', poolName: '品牌共享账户', shopId: 'S301', shopName: '南京西路直营店', sourceShop: '',
       staffId: 'E908', staffName: '陈晓雪', moduleCode: 'M_GUIDE', module: '导购私域工具', featureCode: 'guide_script_polish', feature: '导购话术润色',
       modelName: '模型 A · 晓柚极速版', status: '已完成', points: -1400, isEstimated: false, canRetry: false, trigger: '员工主动使用',
-      attempts: [{ idx: 1, time: '10:15:00', result: '边界日热段记录（2026-10-02 09:40 后归入逐次明细，与上方 00:00–09:40 边界冷段无缝衔接）', pts: 1400 }]
+      attempts: [{ idx: 1, time: '10:15:00', result: '2026-10-02 09:40 之后的使用明细（与当日早间汇总无缝衔接）', pts: 1400 }]
     }
   ],
 
   // 按钱包隔离的冷汇总（精确对齐 INITIAL_LEDGER_BASE + state.rechargeOrders；含 2026-10-02 00:00–09:40 边界冷段）
   coldArchiveByScope: {
     brand: [
-      { date: '2026-10-02', label: '2026-10-02（00:00–09:40 边界冷段）', isBoundaryPart: true, openBal: 1193580, inPts: 0,      outPts: 11580, closeBal: 1182000, calls: 1840 },
+      { date: '2026-10-02', label: '2026-10-02（00:00–09:40 汇总）', isBoundaryPart: true, openBal: 1193580, inPts: 0,      outPts: 11580, closeBal: 1182000, calls: 1840 },
       { date: '2026-10-01', label: '2026-10-01',                                              openBal: 1230400, inPts: 0,      outPts: 36820, closeBal: 1193580, calls: 6120 },
       { date: '2026-09-30', label: '2026-09-30',                                              openBal: 1269100, inPts: 0,      outPts: 38700, closeBal: 1230400, calls: 6390 },
       { date: '2026-09-29', label: '2026-09-29',                                              openBal: 1301580, inPts: 0,      outPts: 32480, closeBal: 1269100, calls: 5410 },
@@ -1125,12 +1125,12 @@ const state = {
       { date: '2026-09-25', label: '2026-09-25',                                              openBal: 938900,  inPts: 0,      outPts: 42200, closeBal: 896700,  calls: 7035 }
     ],
     shop: [
-      { date: '2026-10-02', label: '2026-10-02（00:00–09:40 边界冷段）', isBoundaryPart: true, openBal: 140000, inPts: 0,      outPts: 1500,  closeBal: 138500, calls: 260 },
+      { date: '2026-10-02', label: '2026-10-02（00:00–09:40 汇总）', isBoundaryPart: true, openBal: 140000, inPts: 0,      outPts: 1500,  closeBal: 138500, calls: 260 },
       { date: '2026-09-30', label: '2026-09-30',                                              openBal: 152000, inPts: 0,      outPts: 12000, closeBal: 140000, calls: 1920 },
       { date: '2026-09-28', label: '2026-09-28',                                              openBal: 42000,  inPts: 110000, outPts: 0,     closeBal: 152000, calls: 0 }
     ],
     mgr_brand_usage: [
-      { date: '2026-10-02', label: '2026-10-02（00:00–09:40 边界冷段 · 仅本店消耗）', isBoundaryPart: true, outPts: 1420, calls: 228 },
+      { date: '2026-10-02', label: '2026-10-02（00:00–09:40 汇总 · 仅本店消耗）', isBoundaryPart: true, outPts: 1420, calls: 228 },
       { date: '2026-10-01', label: '2026-10-01（仅本店消耗）',                                              outPts: 4860, calls: 812 },
       { date: '2026-09-30', label: '2026-09-30（仅本店消耗）',                                              outPts: 5120, calls: 845 },
       { date: '2026-09-28', label: '2026-09-28（仅本店消耗）',                                              outPts: 4910, calls: 790 }
@@ -1427,7 +1427,7 @@ function renderSideNav() {
         <div class="aside-group-title">${ICONS.ai}<span>i店务小程序端</span></div>
         <div style="font-size:12px;color:var(--text-muted);line-height:1.7;">
           入口：底部「个人中心」→「我的 AI 额度」<br/>
-          仅支持微信支付；严格按当前登录人权限展示个人/门店视图；员工删除或停用到期后不可充值与调用。
+          仅支持微信支付；按当前登录员工身份展示对应额度；员工离职到期或删除后不可继续充值与使用。
         </div>
       </div>
     `;
@@ -1473,38 +1473,38 @@ function renderStaffLifecycleModal() {
   const demoStaff = state.dims.staff.filter(s => ['E908', 'E910', 'E913'].includes(s.id));
   document.getElementById('staffLifecycleBody').innerHTML = `
     <div class="notice-bar info" style="display:block;line-height:1.7;">
-      <div><strong>① 停用 365 个北京自然日到期与在途处置（终审拍板 1A）：</strong>第 366 日 <code>00:00:00</code> 实时门槛立即禁止恢复原余额、充值与新调用；若仍有个人池在途任务，进入「到期锁定待核销」，待在途真实结算（<strong>允许扣成负余额，不截为零</strong>）完成后，正余额作废，负余额真实留痕 5 年（前台可用余额示 0 并明示历史欠费）。</div>
-      <div style="margin-top:4px;"><strong>② 删除员工未完成充值单拦截（终审拍板 2A）：</strong>存在个人池在途任务，或存在<code>待支付/支付中</code>（可手动关闭或 15 分钟自动关闭）/<code>支付成功待核对</code>（不可直接关闭，须核实到账）订单时，均暂不允许删除；处置完毕后再展示最新余额二次确认删除。</div>
+      <div><strong>① 员工离职停用 365 天到期规则：</strong>停用满 365 天后的次日 <code>00:00</code> 起，不再支持恢复原余额、充值或使用 AI；若当时仍有进行中的个人任务，账户将进入「到期结算中」，待任务完成真实扣点后（允许扣为负数），剩余正余额作废，欠费记录将在后台保留 5 年（前台可用余额显示 0）。</div>
+      <div style="margin-top:4px;"><strong>② 删除员工前检查：</strong>若员工还有进行中的个人 AI 任务，或有<code>支付中</code>（可手动关闭或 15 分钟后自动关闭）/<code>支付成功待核对</code>（需等待核实到账）的个人充值单，暂不支持删除；处理完成后会重新确认最新余额再删除。</div>
     </div>
     <table class="crm-table">
       <thead>
         <tr>
-          <th>员工 / 门店</th><th>账户状态</th><th class="num">个人余额</th><th>在途任务 / 未完成充值单</th><th style="width:270px;">交互演示操作</th>
+          <th>员工 / 门店</th><th>账户状态</th><th class="num">个人余额</th><th>进行中任务 / 未完成充值单</th><th style="width:270px;">操作</th>
         </tr>
       </thead>
       <tbody>
         ${demoStaff.map(s => {
           const { paying, pendingVerify } = getStaffUnfinishedOrders(s.id);
           const balHtml = s.status === '已到期作废'
-            ? (s.voidedNegPts < 0 ? `<strong>0 点</strong><div style="font-size:11px;color:var(--danger);">历史欠费 ${fmt(s.voidedNegPts)} 点(留痕5年)</div>` : `<strong>0 点</strong><div style="font-size:11px;color:var(--text-muted);">余额已到期作废</div>`)
+            ? (s.voidedNegPts < 0 ? `<strong>0 点</strong><div style="font-size:11px;color:var(--danger);">历史欠费 ${fmt(s.voidedNegPts)} 点（后台保留 5 年）</div>` : `<strong>0 点</strong><div style="font-size:11px;color:var(--text-muted);">余额已到期作废</div>`)
             : `<strong style="color:${s.personalBal < 0 ? 'var(--danger)' : 'var(--text-main)'};">${fmt(s.personalBal)} 点</strong>`;
-          const statusCls = s.status === '正常' ? 'tag-ok' : (s.status === '已停用' || s.status === '到期锁定待核销') ? 'tag-warn' : 'tag-err';
+          const statusCls = s.status === '正常' ? 'tag-ok' : (s.status === '已停用' || s.status === '到期结算中') ? 'tag-warn' : 'tag-err';
           return `
             <tr>
               <td><strong>${s.name}</strong><div style="font-size:11px;color:var(--text-muted);">${s.shopName}</div></td>
               <td><span class="tag ${statusCls}">${s.status}</span></td>
               <td class="num">${balHtml}</td>
               <td style="font-size:12px;">
-                <div>在途任务：${s.inflightCount > 0 ? `<span class="tag tag-warn">${s.inflightCount} 笔（预估 ${s.inflightHoldPts} 点）</span>` : '0 笔'}</div>
+                <div>进行中任务：${s.inflightCount > 0 ? `<span class="tag tag-warn">${s.inflightCount} 笔（预估 ${s.inflightHoldPts} 点）</span>` : '0 笔'}</div>
                 ${paying.map(o => `<div style="margin-top:3px;"><span class="tag tag-warn">${o.status} ${o.no}</span> <button type="button" class="link-btn" style="font-size:11px;" onclick="closeStaffPayingOrder('${o.no}')">手动关闭订单</button></div>`).join('')}
                 ${pendingVerify.map(o => `<div style="margin-top:3px;"><span class="tag tag-err">${o.status} ${o.no}</span> <button type="button" class="link-btn" style="font-size:11px;" onclick="verifyStaffPendingOrder('${o.no}')">模拟核实到账(+${fmt(o.pts)})</button></div>`).join('')}
               </td>
               <td>
-                ${s.status === '已删除' ? '<span style="font-size:12px;color:var(--text-muted);">已删除（不可充值/不可调用，历史快照留5年）</span>' : `
-                  ${s.inflightCount > 0 ? `<button type="button" class="link-btn" onclick="settleStaffInflight('${s.id}', ${s.id === 'E913' ? 35 : 15})">结算在途(实扣${s.id === 'E913' ? 35 : 15}点)</button>` : ''}
-                  ${s.status === '已停用' ? `<button type="button" class="link-btn warn" onclick="simulateExpire366('${s.id}')">模拟第366日00:00到期</button>` : ''}
+                ${s.status === '已删除' ? '<span style="font-size:12px;color:var(--text-muted);">已删除（不可充值与使用，历史账单保留 5 年）</span>' : `
+                  ${s.inflightCount > 0 ? `<button type="button" class="link-btn" onclick="settleStaffInflight('${s.id}', ${s.id === 'E913' ? 35 : 15})">完成任务结算(实扣${s.id === 'E913' ? 35 : 15}点)</button>` : ''}
+                  ${s.status === '已停用' ? `<button type="button" class="link-btn warn" onclick="simulateExpire366('${s.id}')">模拟停用满 365 天到期</button>` : ''}
                   ${(s.status === '正常' || s.status === '已停用') ? `<button type="button" class="link-btn warn" onclick="toggleDeactivateStaff('${s.id}')">${s.status === '已停用' ? '恢复启用' : '离职停用'}</button>` : ''}
-                  ${s.status === '到期锁定待核销' ? `<button type="button" class="link-btn warn" onclick="toggleDeactivateStaff('${s.id}')">尝试恢复(拦截)</button>` : ''}
+                  ${s.status === '到期结算中' ? `<button type="button" class="link-btn warn" onclick="toggleDeactivateStaff('${s.id}')">尝试恢复启用</button>` : ''}
                   <button type="button" class="link-btn danger" onclick="attemptDeleteStaff('${s.id}')">删除员工</button>
                 `}
               </td>
@@ -1539,13 +1539,13 @@ function simulateExpire366(id) {
   const s = state.dims.staff.find(x => x.id === id);
   if (!s) return;
   if (s.inflightCount > 0) {
-    s.status = '到期锁定待核销';
-    showToast(`${s.name} 已达第 366 日 00:00 门槛：尚有 ${s.inflightCount} 笔在途任务，已进入「到期锁定待核销」（禁止恢复、充值及新调用）`);
+    s.status = '到期结算中';
+    showToast(`${s.name} 停用已满 365 天：尚有 ${s.inflightCount} 笔进行中任务，账户已进入「到期结算中」（不可恢复、充值或继续使用）`);
   } else {
     s.status = '已到期作废';
     if (s.personalBal < 0) s.voidedNegPts = s.personalBal;
     s.personalBal = 0;
-    showToast(`${s.name} 已达第 366 日 00:00 门槛且无在途任务，剩余余额已作废`);
+    showToast(`${s.name} 停用已满 365 天且无进行中任务，剩余余额已作废`);
   }
   syncWalletsFromSources(); renderStaffLifecycleModal(); renderPage();
 }
@@ -1557,27 +1557,27 @@ function settleStaffInflight(id, actualCost) {
   s.inflightCount = Math.max(0, s.inflightCount - 1);
   s.inflightHoldPts = s.inflightCount > 0 ? s.inflightHoldPts : 0;
   s.personalBal -= cost; // 不截零！例如 10 - 35 = -25
-  if (s.status === '到期锁定待核销' && s.inflightCount === 0) {
+  if (s.status === '到期结算中' && s.inflightCount === 0) {
     s.status = '已到期作废';
     if (s.personalBal < 0) {
       s.voidedNegPts = s.personalBal;
       s.personalBal = 0;
-      showToast(`${s.name} 在途任务补扣 ${cost} 点后形成真实负余额 ${fmt(s.voidedNegPts)} 点（留痕 5 年，前台可用余额示 0），账户已转入「已到期作废」`);
+      showToast(`${s.name} 进行中任务实扣 ${cost} 点后产生欠费 ${fmt(s.voidedNegPts)} 点（后台保留 5 年，前台可用余额显示 0），账户已到期作废`);
     } else {
       const voided = s.personalBal;
       s.personalBal = 0;
-      showToast(`${s.name} 在途任务已结算（实扣 ${cost} 点），最终剩余 ${fmt(voided)} 点已正式到期作废`);
+      showToast(`${s.name} 进行中任务已结算（实扣 ${cost} 点），剩余 ${fmt(voided)} 点已到期作废`);
     }
   } else {
-    showToast(`${s.name} 在途任务已结算（实扣 ${cost} 点），真实结算后余额 ${fmt(s.personalBal)} 点`);
+    showToast(`${s.name} 进行中任务已结算（实扣 ${cost} 点），结算后余额 ${fmt(s.personalBal)} 点`);
   }
   syncWalletsFromSources(); renderStaffLifecycleModal(); renderPage();
 }
 function toggleDeactivateStaff(id) {
   const s = state.dims.staff.find(x => x.id === id);
   if (!s) return;
-  if (s.status === '到期锁定待核销' || s.status === '已到期作废' || s.status === '已删除') {
-    showToast(`操作拦截：${s.name} 当前状态为「${s.status}」，已达第 366 日门槛或已终态，不可恢复原余额！`);
+  if (s.status === '到期结算中' || s.status === '已到期作废' || s.status === '已删除') {
+    showToast(`无法恢复：${s.name} 当前状态为「${s.status}」，已超过 365 天保留期或已失效，无法恢复原余额。`);
     return;
   }
   if (s.status === '已停用') {
@@ -1594,18 +1594,18 @@ function attemptDeleteStaff(id) {
   if (!s) return;
   const { paying, pendingVerify } = getStaffUnfinishedOrders(id);
   const blockers = [];
-  if (s.inflightCount > 0) blockers.push(`${s.inflightCount} 笔个人池进行中/待查任务`);
+  if (s.inflightCount > 0) blockers.push(`${s.inflightCount} 笔进行中的个人 AI 任务`);
   if (paying.length > 0) blockers.push(`${paying.length} 笔支付中充值订单（可先手动关闭或等 15 分钟自动关闭）`);
   if (pendingVerify.length > 0) blockers.push(`${pendingVerify.length} 笔支付成功待核对订单（不可直接关闭，须待平台/财务核实到账）`);
   if (blockers.length > 0) {
-    showToast(`拦截删除：${s.name} 尚有 ${blockers.join('、')}，请先完成处置后重新确认余额再删除！`);
+    showToast(`暂不可删除：${s.name} 还有 ${blockers.join('、')}，请先处理后再删除。`);
     return;
   }
   state.pendingDeleteStaffId = id;
   document.getElementById('dscBody').innerHTML = `
-    <div>员工：<strong>${s.name}</strong>（${s.shopName}）｜个人池在途任务：<strong>0 笔</strong>｜未完成充值单：<strong>0 笔</strong></div>
+    <div>员工：<strong>${s.name}</strong>（${s.shopName}）｜进行中任务：<strong>0 笔</strong>｜未完成充值单：<strong>0 笔</strong></div>
     <div style="margin-top:6px;">最终实际个人余额：<strong style="color:var(--danger);">${fmt(s.personalBal)} 点</strong></div>
-    <div style="margin-top:6px;">确认删除后，其个人账户将转为「已删除作废」（<strong>不可充值、不可新调用、不可重试</strong>），剩余正余额直接作废不可恢复；历史账单姓名快照留存后台 5 年。</div>
+    <div style="margin-top:6px;">确认删除后，该员工的个人账户将作废（<strong>不可充值、不可继续使用或重试</strong>），剩余余额清零且不可恢复；历史消费记录与员工姓名将在后台保留 5 年。</div>
   `;
   openModal('deleteStaffConfirmModal');
 }
@@ -1618,7 +1618,7 @@ function confirmDeleteStaff() {
   syncWalletsFromSources();
   closeModal('deleteStaffConfirmModal');
   renderStaffLifecycleModal(); renderPage();
-  showToast(`已删除 ${s.name}，个人账户已永久关闭作废（不可充值、不可调用与重试）`);
+  showToast(`已删除 ${s.name}，个人账户已作废，不再支持充值与使用`);
 }
 
 function setHeaderMeta(title, crumb, tip) {
@@ -1787,7 +1787,7 @@ function drillToBills(type, id, label, exactDate) {
     state.billRange = 'custom'; state.billCustomStart = b.startStr; state.billCustomEnd = b.endStr;
   }
   requestSwitchPage('bills');
-  showToast(`已按编码 ID 与当前账户口径带入账单明细：${label}`);
+  showToast(`已为您筛选相关账单明细：${label}`);
 }
 
 function downloadCsv(filename, rowsArr) {
@@ -1809,17 +1809,17 @@ function exportDashCsv() {
   const totalPts = rows.reduce((s, r) => s + r.pts, 0);
   const actualShareSum = dim === 'trend' ? '-' : rows.reduce((s, r) => s + r.shareNum, 0).toFixed(1) + '%';
 
-  const data = [['账户口径', scopeLbl, '统计周期', rangeLabels[state.dashRange], '占比分母口径', '当前账户与周期筛选前全量确认消耗', '导出时间(北京时间)', '2026-12-31 09:40']];
+  const data = [['统计范围', scopeLbl, '统计周期', rangeLabels[state.dashRange], '占比说明', '占所选周期全部已确认消耗的比例', '导出时间(北京时间)', '2026-12-31 09:40']];
   if (dim === 'module' && state.dashFuncView === 'feature') {
-    data.push(['序号', '所属业务板块', '具体 AI 功能', '使用次数', '已确认净消耗（点）', '占比']);
+    data.push(['序号', '所属业务板块', '具体 AI 功能', '使用次数', '已确认消耗（点）', '占比']);
     rows.forEach((r, idx) => data.push([idx + 1, r.module, r.feature, r.calls, r.pts, r.share]));
     data.push(['筛选合计', `共 ${rows.length} 项功能`, '', totalCalls, totalPts, actualShareSum]);
   } else if (dim === 'module') {
-    data.push(['序号', '业务板块', '包含功能数', '使用次数', '已确认净消耗（点）', '占比']);
+    data.push(['序号', '业务板块', '包含功能数', '使用次数', '已确认消耗（点）', '占比']);
     rows.forEach((r, idx) => data.push([idx + 1, r.module, `${r.featureCount} 项`, r.calls, r.pts, r.share]));
     data.push(['筛选合计', `共 ${rows.length} 个板块`, '', totalCalls, totalPts, actualShareSum]);
   } else {
-    data.push(['序号', dim === 'trend' ? '北京日期' : '名称', '使用次数', '已确认净消耗（点）', '占比']);
+    data.push(['序号', dim === 'trend' ? '北京日期' : '名称', '使用次数', '已确认消耗（点）', '占比']);
     rows.forEach((r, idx) => data.push([idx + 1, r.name, r.calls, r.pts, r.share]));
     data.push(['筛选合计', `共 ${rows.length} 条`, totalCalls, totalPts, actualShareSum]);
   }
@@ -1837,7 +1837,7 @@ function renderOverview(c) {
   setHeaderMeta(
     isMgr ? '额度总览（本店自购账户）' : '额度总览',
     isMgr ? '设置 / AI 管理 / 额度总览（门店视角）' : '设置 / AI 管理 / 额度总览',
-    '所有统计与提醒统一使用北京时间。余额统计、流水、冷热账单与导出完全同源；余额提醒仅支持站内消息与短信通知（唯一外推通道）。'
+    '所有统计与提醒统一使用北京时间。余额、账单、统计与导出数据保持一致；余额不足时可通过站内消息和短信提醒相关人员。'
   );
 
   const { rows: sortedRows, periodGrandTotalPts } = getDashSortedRows(isMgr);
@@ -1877,15 +1877,15 @@ function renderOverview(c) {
         <div class="kpi-card">
           <div class="kpi-label"><span>当前可用点数</span>${w.balance < 0 ? '<span class="tag tag-err">待补扣</span>' : '<span class="dot-on" style="color:var(--success);font-size:12px;">正常</span>'}</div>
           <div class="kpi-val ${w.balance < 0 ? 'danger' : 'brand'}">${fmt(w.balance)} <span style="font-size:13px;font-weight:400;color:var(--text-muted)">点</span></div>
-          <div class="kpi-meta">${w.balance < 0 ? '当前存在待补扣点数，暂停本账户新调用，充值优先抵扣' : '本账户用完仅暂停本账户新使用（员工可顺延其他有余额账户）'}</div>
+          <div class="kpi-meta">${w.balance < 0 ? '当前存在待补扣点数，暂停本账户新使用，下次充值优先抵扣' : '本账户用完仅暂停本账户使用，员工可自动改用其他有余额账户'}</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-label"><span>预计可用天数</span>${!hasDailyAvg ? '<span class="tag tag-gray">不触发天数提醒</span>' : `<span class="tag ${estDays < 7 ? 'tag-err' : 'tag-info'}">${estDays < 7 ? '低于 7 天' : '余额充裕'}</span>`}</div>
           <div class="kpi-val" style="font-size:${hasDailyAvg ? '22px' : '16px'};">${hasDailyAvg ? `约 ${estDays} 天` : '暂无足够消耗数据'}</div>
-          <div class="kpi-meta">${hasDailyAvg ? `按近 7 个北京自然日均净消耗 ${fmt(w.dailyAvg)} 点估算` : '近 7 个完整北京自然日均净消耗为 0'}</div>
+          <div class="kpi-meta">${hasDailyAvg ? `按近 7 天日均消耗 ${fmt(w.dailyAvg)} 点估算` : '近 7 天暂无消耗记录'}</div>
         </div>
-        <div class="kpi-card"><div class="kpi-label"><span>累计入账点数</span></div><div class="kpi-val">${fmt(w.totalIn)}</div><div class="kpi-meta">与期初锚点 + 全部已到账套餐订单逐笔一致</div></div>
-        <div class="kpi-card"><div class="kpi-label"><span>累计已确认消耗</span></div><div class="kpi-val">${fmt(w.totalOut)}</div><div class="kpi-meta">冷汇总 + 已确认热账单逐笔一致（不含预估与 0 点单）</div></div>
+        <div class="kpi-card"><div class="kpi-label"><span>累计入账点数</span></div><div class="kpi-val">${fmt(w.totalIn)}</div><div class="kpi-meta">含历史结转、套餐充值、赠送与线下入账</div></div>
+        <div class="kpi-card"><div class="kpi-label"><span>累计已确认消耗</span></div><div class="kpi-val">${fmt(w.totalOut)}</div><div class="kpi-meta">不含核对中预估与 0 点失败记录</div></div>
       </div>
       <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding-top:10px;border-top:1px solid var(--border);font-size:12px;color:var(--text-muted);">
         <span>余额提醒：${alertSummaryText} <button type="button" class="link-btn" style="font-size:12px;margin-left:4px;" onclick="openAlertModal('${poolKey}')">去设置</button></span>
@@ -1895,7 +1895,7 @@ function renderOverview(c) {
 
     <div class="view-block">
       <div class="block-head">
-        <div class="block-title">消耗统计 <span class="block-sub">账户口径：${dashScope === 'brand' ? '品牌共享账户' : dashScope === 'shop' ? '南京西路直营店自购账户' : '本店员工品牌消耗（不含品牌余额）'} ｜ 全周期确认消耗 ${fmt(periodGrandTotalPts)} 点</span></div>
+        <div class="block-title">消耗统计 <span class="block-sub">统计范围：${dashScope === 'brand' ? '品牌共享账户' : dashScope === 'shop' ? '南京西路直营店自购账户' : '本店员工使用品牌共享（不含品牌余额）'} ｜ 本周期共消耗 ${fmt(periodGrandTotalPts)} 点</span></div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
           ${!isMgr ? `
             <button type="button" class="btn ${state.dashDim === 'shop' ? 'btn-plain' : 'btn-default'}" onclick="setDashDim('shop')">按门店</button>
@@ -1938,7 +1938,7 @@ function renderOverview(c) {
       </div>
 
       ${isTrend ? `
-        <div style="font-size:12px;color:var(--text-muted);margin-bottom:6px;">完整展示所选周期全部 ${trendFull.length} 个北京自然日真实同源趋势（横向可滚动）：</div>
+        <div style="font-size:12px;color:var(--text-muted);margin-bottom:6px;">展示所选周期内全部 ${trendFull.length} 天的每日消耗趋势（可左右滑动查看）：</div>
         <div class="bar-chart" style="margin-bottom:14px;">
           ${trendFull.map(t => `
             <div class="bar-col">
@@ -1964,7 +1964,7 @@ function renderOverview(c) {
                 <th>${isTrend ? `<button type="button" class="th-sort-btn" onclick="toggleDashSort('name')">北京日期${renderSortArrowsGeneric(state.dashSortKey, state.dashSortDir, 'name')}</button>` : '名称'}</th>
               `}
               <th class="num"><button type="button" class="th-sort-btn" onclick="toggleDashSort('calls')">使用次数${renderSortArrowsGeneric(state.dashSortKey, state.dashSortDir, 'calls')}</button></th>
-              <th class="num"><button type="button" class="th-sort-btn" onclick="toggleDashSort('pts')">已确认净消耗（点）${renderSortArrowsGeneric(state.dashSortKey, state.dashSortDir, 'pts')}</button></th>
+              <th class="num"><button type="button" class="th-sort-btn" onclick="toggleDashSort('pts')">已确认消耗（点）${renderSortArrowsGeneric(state.dashSortKey, state.dashSortDir, 'pts')}</button></th>
               <th class="num">${!isTrend ? `<button type="button" class="th-sort-btn" onclick="toggleDashSort('share')">占比（占全周期）${renderSortArrowsGeneric(state.dashSortKey, state.dashSortDir, 'share')}</button>` : '占比'}</th>
               <th style="width:110px;">操作</th>
             </tr>
@@ -2116,7 +2116,7 @@ function clearFineBillFilters() {
   state.billSearch = ''; state.billDrillFilter = null;
   state.billSummaryPage = 1; state.billDetailPage = 1;
   renderPage();
-  showToast('已清空明细级筛选条件，恢复展示 90 天前冷汇总段');
+  showToast('已清空筛选条件，恢复展示 90 天前每日汇总');
 }
 
 function getFilteredHotBills(isMgr) {
@@ -2183,7 +2183,7 @@ function applyCustomDateRange(presetStart, presetEnd) {
   const s = presetStart || document.getElementById('billCustomStart').value;
   const e = presetEnd || document.getElementById('billCustomEnd').value;
   if (!s || !e) { showToast('请选择开始与结束日期'); return; }
-  if (s < MIN_365D_STR) { showToast('前台历史账单最远支持查询近 365 个北京自然日（后台审计留存 5 年）'); return; }
+  if (s < MIN_365D_STR) { showToast('页面最远支持查询近 365 天记录（更早记录后台保留 5 年，如需调取请联系客服）'); return; }
   const d1 = new Date(s + 'T00:00:00+08:00'), d2 = new Date(e + 'T00:00:00+08:00');
   if (d2 < d1) { showToast('结束日期不能早于开始日期'); return; }
   const diffDays = Math.round((d2 - d1) / 86400000) + 1;
@@ -2191,7 +2191,7 @@ function applyCustomDateRange(presetStart, presetEnd) {
   state.billRange = 'custom'; state.billCustomStart = s; state.billCustomEnd = e;
   state.billSummaryPage = 1; state.billDetailPage = 1; renderPage();
   const spans90 = d1.getTime() < BOUNDARY_90D_MS && new Date(nextBjDateStr(e) + 'T00:00:00+08:00').getTime() > BOUNDARY_90D_MS;
-  showToast(spans90 ? '区间跨越 90 天精确边界（10-02 09:40），已按左闭右开无缺口分段展示' : `已应用北京日期区间：${s} 至 ${e}`);
+  showToast(spans90 ? '所选时间超过 90 天，已自动分段展示（90 天前按日汇总 + 90 天内逐次明细）' : `已查询日期范围：${s} 至 ${e}`);
 }
 function resetBillFilters() {
   state.billRange = '12h'; state.billSearch = ''; state.billStatusFilter = 'all'; state.billModuleFilter = 'all';
@@ -2204,7 +2204,7 @@ function openExportJobsModal(createNew) {
     const { startMs, endExclMs, startStr, endStr } = getDateBounds();
     const fineFiltered = hasFineBillFilters();
     const spansCold = startMs < BOUNDARY_90D_MS;
-    const coldExcludedReason = (spansCold && fineFiltered) ? '因当前启用了板块/状态/关键词/下钻明细级筛选，90 天前冷汇总按日存储不支持明细级过滤，本次导出仅含 90 天内热明细段' : '';
+    const coldExcludedReason = (spansCold && fineFiltered) ? '使用板块、状态或关键词筛选时，90 天前每日汇总暂不参与筛选，本次仅导出 90 天内明细' : '';
     const hotRowsSnap = JSON.parse(JSON.stringify(getFilteredHotBills(isMgr)));
     const coldRowsSnap = JSON.parse(JSON.stringify(getColdDailyRowsForView(isMgr)));
     const showLedger = (!isMgr && (state.billWalletView === 'brand' || state.billWalletView === 'shop')) || (isMgr && state.billWalletView === 'shop');
@@ -2215,22 +2215,22 @@ function openExportJobsModal(createNew) {
     const viewLbl = state.billWalletView === 'brand' ? '品牌共享账户' : state.billWalletView === 'shop' ? '南京西路直营店自购账户' : state.billWalletView === 'mgr_brand_usage' ? '本店员工使用品牌共享明细(不含品牌余额)' : '全部账户混合';
     state.exportJobs.unshift({
       id: 'EXP-' + Date.now().toString().slice(-8), createdAt: '2026-12-31 09:40',
-      scope: `${viewLbl} · ${startStr}~${endStr}${coldRowsSnap.length ? '（含冷段+热段）' : coldExcludedReason ? '（细筛选已排除冷段）' : ''}`,
+      scope: `${viewLbl} · ${startStr}~${endStr}${coldRowsSnap.length ? '（含90天前汇总+90天内明细）' : coldExcludedReason ? '（仅90天内筛选明细）' : ''}`,
       rows: hotRowsSnap.length + coldRowsSnap.length, status: '已完成', error: '',
       snapshot: { viewLbl, walletName: showLedger ? state.wallets[walletKey].name : '', showLedger, reconcileSnap, coldRowsSnap, hotRowsSnap, confirmedOutSnap, estimatedOutSnap, coldExcludedReason }
     });
-    showToast('已创建导出任务并冻结当前筛选、冷段与热段快照');
+    showToast('已按当前条件生成导出任务，可随时下载');
   }
   renderExportJobsBody(); openModal('exportJobsModal');
 }
 function renderExportJobsBody() {
   if (!state.exportJobs.length) {
-    document.getElementById('exportJobsBody').innerHTML = `<div style="text-align:center;color:var(--text-muted);padding:24px;">暂无导出任务，请点击「导出账单」生成冻结快照任务</div>`;
+    document.getElementById('exportJobsBody').innerHTML = `<div style="text-align:center;color:var(--text-muted);padding:24px;">暂无导出记录，请点击「导出账单」生成文件</div>`;
     return;
   }
   document.getElementById('exportJobsBody').innerHTML = `
     <table class="crm-table">
-      <thead><tr><th>任务号</th><th>创建时间(北京时间)</th><th>已冻结筛选与范围快照</th><th class="num">总条数</th><th>状态</th><th style="width:105px;">操作</th></tr></thead>
+      <thead><tr><th>任务号</th><th>创建时间(北京时间)</th><th>导出范围与条件</th><th class="num">总条数</th><th>状态</th><th style="width:105px;">操作</th></tr></thead>
       <tbody>
         ${state.exportJobs.map((j, idx) => `
           <tr>
@@ -2239,7 +2239,7 @@ function renderExportJobsBody() {
             <td>${j.scope}${j.snapshot.coldExcludedReason ? `<div style="font-size:11px;color:var(--warn);">${j.snapshot.coldExcludedReason}</div>` : ''}</td>
             <td class="num">${fmt(j.rows)}</td>
             <td><span class="tag ${j.status === '已完成' ? 'tag-ok' : 'tag-err'}">${j.status}</span></td>
-            <td>${j.status === '已完成' ? `<button type="button" class="link-btn" onclick="downloadFrozenExportCsv(${idx})">下载快照文件</button>` : `<button type="button" class="link-btn warn" onclick="retryExportJob(${idx})">失败重试</button>`}</td>
+            <td>${j.status === '已完成' ? `<button type="button" class="link-btn" onclick="downloadFrozenExportCsv(${idx})">下载文件</button>` : `<button type="button" class="link-btn warn" onclick="retryExportJob(${idx})">失败重试</button>`}</td>
           </tr>
         `).join('')}
       </tbody>
@@ -2250,18 +2250,18 @@ function retryExportJob(idx) { state.exportJobs[idx].status = '已完成'; state
 function downloadFrozenExportCsv(idx) {
   const j = state.exportJobs[idx];
   const snap = j.snapshot;
-  const data = [['导出任务号', j.id, '冻结范围快照', j.scope, '生成时间(北京时间)', j.createdAt]];
-  if (snap.coldExcludedReason) data.push(['冷段排除说明', snap.coldExcludedReason]);
+  const data = [['导出任务号', j.id, '导出范围与条件', j.scope, '生成时间(北京时间)', j.createdAt]];
+  if (snap.coldExcludedReason) data.push(['导出范围说明', snap.coldExcludedReason]);
   if (snap.showLedger && snap.reconcileSnap) {
     const r = snap.reconcileSnap;
-    data.push(['单一账户真实同源流水汇总', snap.walletName, `期初:${r.openBal}`, `本期入账:+${r.periodIn}`, `本期已确认消耗:-${r.periodOut}`, `期末:${r.closeBal}`]);
+    data.push(['当前账户余额变动汇总', snap.walletName, `期初:${r.openBal}`, `本期入账:+${r.periodIn}`, `本期已确认消耗:-${r.periodOut}`, `期末:${r.closeBal}`]);
   } else {
-    data.push(['账户口径说明', '混合账户或无余额权限视图，不含单一账户期初期末余额汇总']);
+    data.push(['账户范围说明', '混合账户或无余额权限视图，不含单一账户期初期末余额汇总']);
   }
-  data.push(['90天内筛选统计', `共 ${snap.hotRowsSnap.length} 笔`, `已确认净消耗:-${snap.confirmedOutSnap} 点`, `另含核对中预估占用:${snap.estimatedOutSnap} 点`]);
+  data.push(['90天内筛选统计', `共 ${snap.hotRowsSnap.length} 笔`, `已确认消耗:-${snap.confirmedOutSnap} 点`, `另含核对中预估:${snap.estimatedOutSnap} 点`]);
   if (snap.coldRowsSnap.length) {
     data.push([]);
-    data.push(['【90天前按日冷汇总段】']);
+    data.push(['【90天前每日汇总】']);
     if (snap.showLedger) {
       data.push(['北京日期/时段', '使用次数', '期初余额', '当日入账', '已确认总消耗', '期末余额']);
       snap.coldRowsSnap.forEach(d => data.push([d.label, d.calls, d.openBal, d.inPts, -d.outPts, d.closeBal]));
@@ -2272,12 +2272,12 @@ function downloadFrozenExportCsv(idx) {
   }
   if (snap.hotRowsSnap.length) {
     data.push([]);
-    data.push(['【90天内逐次使用明细段】']);
+    data.push(['【90天内逐次使用明细】']);
     data.push(['北京时间', '消耗单号', '所属板块', '具体功能', '模型', '门店', '来源门店', '员工', '扣款账户', '状态', '点数变动', '是否预估']);
     snap.hotRowsSnap.forEach(b => data.push([b.time, b.taskId, b.module, b.feature, b.modelName, b.shopName, b.sourceShop || '-', b.staffName, b.poolName, b.status, b.points, b.isEstimated ? '预估(最终扣点可能变化)' : '已确认']));
   }
-  downloadCsv(`AI消耗账单快照_${j.id}.csv`, data);
-  showToast(`已按冻结快照下载 ${j.id}（冷段 ${snap.coldRowsSnap.length} 行 + 热段 ${snap.hotRowsSnap.length} 行）`);
+  downloadCsv(`AI消耗账单_${j.id}.csv`, data);
+  showToast(`已下载账单文件 ${j.id}（共 ${snap.coldRowsSnap.length + snap.hotRowsSnap.length} 条记录）`);
 }
 
 function renderBills(c) {
@@ -2288,7 +2288,7 @@ function renderBills(c) {
   setHeaderMeta(
     '消耗账单',
     isMgr ? '设置 / AI 管理 / 消耗账单（门店视角）' : '设置 / AI 管理 / 消耗账单',
-    '所有区间按北京时间左闭右开 [start, end) 统计；余额汇总、冷汇总与热明细 100% 同源核对；启用板块/状态/关键词/下钻细筛选时显式排除冷汇总段。'
+    '所有账单均按北京时间统计。90 天内可查每次使用明细，超过 90 天按天汇总；使用板块、状态或关键词筛选时仅筛查 90 天内明细。'
   );
 
   const { startMs, endExclMs, startStr, endStr } = getDateBounds();
@@ -2342,11 +2342,11 @@ function renderBills(c) {
             : `<span class="tag tag-gray">未开通「查看本店品牌共享消耗明细」权限</span>`}
         `}
         <div class="toolbar-right">
-          <select class="ctrl-select" style="width:155px;" aria-label="列表状态预览" onchange="state.billListState=this.value;renderPage()">
-            <option value="normal" ${state.billListState === 'normal' ? 'selected' : ''}>列表状态：正常数据</option>
-            <option value="loading" ${state.billListState === 'loading' ? 'selected' : ''}>列表状态：加载中</option>
-            <option value="empty" ${state.billListState === 'empty' ? 'selected' : ''}>列表状态：无业务数据空态</option>
-            <option value="error" ${state.billListState === 'error' ? 'selected' : ''}>列表状态：加载失败(含重试)</option>
+          <select class="ctrl-select" style="width:155px;" aria-label="页面状态示例" onchange="state.billListState=this.value;renderPage()">
+            <option value="normal" ${state.billListState === 'normal' ? 'selected' : ''}>状态示例：正常</option>
+            <option value="loading" ${state.billListState === 'loading' ? 'selected' : ''}>状态示例：加载中</option>
+            <option value="empty" ${state.billListState === 'empty' ? 'selected' : ''}>状态示例：暂无数据</option>
+            <option value="error" ${state.billListState === 'error' ? 'selected' : ''}>状态示例：加载失败</option>
           </select>
           <button type="button" class="btn btn-default" onclick="openExportJobsModal(false)">导出记录 (${state.exportJobs.length})</button>
           <button type="button" class="btn btn-plain" onclick="openExportJobsModal(true)">导出账单</button>
@@ -2354,7 +2354,7 @@ function renderBills(c) {
       </div>
 
       <div class="toolbar" style="margin-bottom:10px;">
-        <span class="ctrl-label">时间范围（北京时间左闭右开 · 前台最远 365 天）：</span>
+        <span class="ctrl-label">时间范围（北京时间 · 最远查近 365 天）：</span>
         <button type="button" class="btn ${state.billRange === '12h' ? 'btn-plain' : 'btn-default'}" onclick="setBillRange('12h')">近 12 小时</button>
         <button type="button" class="btn ${state.billRange === 'today' ? 'btn-plain' : 'btn-default'}" onclick="setBillRange('today')">今天</button>
         <button type="button" class="btn ${state.billRange === '7d' ? 'btn-plain' : 'btn-default'}" onclick="setBillRange('7d')">近 7 天</button>
@@ -2373,7 +2373,7 @@ function renderBills(c) {
       ` : ''}
 
       ${showWalletLedgerStrip ? `
-        <div style="font-size:12px;color:var(--text-muted);margin-bottom:6px;">单一账户同源流水汇总：<strong>${activeWallet.name}</strong>（${startStr} 至 ${endStr}，公式：期初 ${fmt(rec.openBal)} + 入账 ${fmt(rec.periodIn)} − 已确认消耗 ${fmt(rec.periodOut)} = 期末 ${fmt(rec.closeBal)}，不受下方细筛选影响）</div>
+        <div style="font-size:12px;color:var(--text-muted);margin-bottom:6px;">账户余额汇总：<strong>${activeWallet.name}</strong>（${startStr} 至 ${endStr}，期初 ${fmt(rec.openBal)} + 入账 ${fmt(rec.periodIn)} − 消耗 ${fmt(rec.periodOut)} = 期末 ${fmt(rec.closeBal)}）</div>
         <div class="summary-strip">
           <div class="summary-cell"><div class="sl">期初余额（点）</div><div class="sv">${fmt(rec.openBal)}</div></div>
           <div class="summary-cell"><div class="sl">本期入账（点）</div><div class="sv" style="color:var(--success)">+${fmt(rec.periodIn)}</div></div>
@@ -2383,7 +2383,7 @@ function renderBills(c) {
       ` : `
         <div class="notice-bar info">
           <span>${state.billWalletView === 'mgr_brand_usage'
-            ? '当前仅展示「南京西路直营店」员工使用品牌共享账户的热/冷消耗明细；按权限隔离规则，本视图严禁展示品牌余额、充值及期初期末汇总。'
+            ? '当前仅展示「南京西路直营店」员工使用品牌共享账户的消耗记录，不展示品牌账户余额及充值信息。'
             : '当前为多账户混合视图，已隐藏单一账户期初期末余额汇总；如需核对余额，请切换至单一账户。'}</span>
         </div>
       `}
@@ -2406,26 +2406,26 @@ function renderBills(c) {
           <button type="button" class="btn btn-plain" onclick="state.billSearch=document.getElementById('billSearchInput').value;state.billSummaryPage=1;state.billDetailPage=1;renderPage()">搜索</button>
           <button type="button" class="btn btn-default" onclick="resetBillFilters()">重置</button>
         </div>
-        ${state.billDrillFilter ? `<div class="notice-bar info" style="padding:8px 12px;"><span>已按编码 ID 带入筛选：<strong>${state.billDrillFilter.label}</strong></span><button type="button" class="link-btn" onclick="state.billDrillFilter=null;state.billModuleFilter='all';state.billDetailPage=1;renderPage()">清空该条件</button></div>` : ''}
+        ${state.billDrillFilter ? `<div class="notice-bar info" style="padding:8px 12px;"><span>当前筛选条件：<strong>${state.billDrillFilter.label}</strong></span><button type="button" class="link-btn" onclick="state.billDrillFilter=null;state.billModuleFilter='all';state.billDetailPage=1;renderPage()">清空该条件</button></div>` : ''}
         <div class="filter-sum-bar">
           <span>
-            当前 90 天内筛选结果：共 <strong>${detTotal}</strong> 笔 ｜ 已确认净消耗 <strong style="color:var(--brand);">-${fmt(filteredConfirmedOut)} 点</strong>
-            ${filteredEstimatedOut > 0 ? ` ｜ <span class="tag tag-warn">另含核对中预估占用 ${fmt(filteredEstimatedOut)} 点（最终扣点可能变化，不计入已确认净消耗）</span>` : ''}
+            当前 90 天内筛选结果：共 <strong>${detTotal}</strong> 笔 ｜ 已确认消耗 <strong style="color:var(--brand);">-${fmt(filteredConfirmedOut)} 点</strong>
+            ${filteredEstimatedOut > 0 ? ` ｜ <span class="tag tag-warn">另含核对中预估 ${fmt(filteredEstimatedOut)} 点（暂不计入已确认消耗，最终扣点可能变化）</span>` : ''}
           </span>
         </div>
       ` : ''}
 
       ${(spansCold && fineFiltered) ? `
         <div class="notice-bar danger">
-          <span><strong>90 天前冷汇总段已暂停展示：</strong>冷汇总按北京自然日存储，不支持按板块、状态、关键词或下钻 ID 过滤；当前页面与导出仅包含 90 天内热明细，避免冷段全量与已筛选热段混淆。</span>
-          <button type="button" class="btn btn-default" onclick="clearFineBillFilters()">清空明细筛选以查看冷段</button>
+          <span><strong>提示：</strong>90 天前记录仅按天汇总，暂不支持按板块、状态或关键词筛选；当前仅展示 90 天内的筛选结果。</span>
+          <button type="button" class="btn btn-default" onclick="clearFineBillFilters()">清空筛选查看 90 天前汇总</button>
         </div>
       ` : ''}
 
       ${state.billListState === 'loading' ? `
         <div style="text-align:center;padding:42px 16px;color:var(--text-muted);border:1px dashed var(--border);border-radius:4px;">正在按北京时间加载账户流水与明细，请稍候...</div>
       ` : state.billListState === 'empty' ? `
-        <div style="text-align:center;padding:42px 16px;color:var(--text-muted);border:1px dashed var(--border);border-radius:4px;">暂无业务账单记录（当前账户尚未产生 AI 调用消耗）</div>
+        <div style="text-align:center;padding:42px 16px;color:var(--text-muted);border:1px dashed var(--border);border-radius:4px;">暂无账单记录（当前账户尚未产生 AI 使用消耗）</div>
       ` : state.billListState === 'error' ? `
         <div class="notice-bar danger" style="justify-content:space-between;">
           <span>账单服务加载失败（超时或网络异常），请重试。</span>
@@ -2434,12 +2434,12 @@ function renderBills(c) {
       ` : `
         ${isSplitView ? `
           <div class="notice-bar">
-            <span>所选区间跨越 90 天精确边界（北京时间 <code>2026-10-02 09:40</code>）：上段展示 09-25~10-01 整日及 <code>2026-10-02（00:00–09:40 边界冷段）</code>，下段展示 <code>2026-10-02 09:40</code> 起逐次明细，边界日零缺口。</span>
+            <span>所选时间超过 90 天：上方展示 <code>2026-10-02 09:40</code> 之前的每日汇总，下方展示 <code>2026-10-02 09:40</code> 之后的每次使用明细，衔接完整无遗漏。</span>
           </div>
         ` : ''}
 
         ${hasCold ? `
-          <div class="seg-title"><span class="tag tag-warn">90 天前冷汇总段</span><span>严格按当前账户权限过滤（共 ${coldRows.length} 行）</span></div>
+          <div class="seg-title"><span class="tag tag-warn">90 天前每日汇总</span><span>共 ${coldRows.length} 天</span></div>
           <div class="table-wrap" style="margin-bottom:12px;">
             <table class="crm-table">
               <thead>
@@ -2464,14 +2464,14 @@ function renderBills(c) {
           </div>
           ${showWalletLedgerStrip && coldOrders.length ? `
             <div class="diff-box" style="margin-bottom:16px;">
-              <div style="font-weight:600;margin-bottom:6px;">该冷区间充值订单记录（${activeWallet.name}，与当日入账及套餐快照逐笔一致）</div>
+              <div style="font-weight:600;margin-bottom:6px;">该时段充值记录（${activeWallet.name}）</div>
               ${coldOrders.map(o => `<div>单号 <code>${o.no}</code> ｜ ${o.time} ｜ ${o.tierName}（实付 ¥${o.saleRmb}） ｜ <strong style="color:var(--success);">+${fmt(o.pts)} 点</strong> <span class="tag tag-ok">${o.status}</span></div>`).join('')}
             </div>
           ` : ''}
         ` : ''}
 
         ${hasHotRange ? `
-          ${isSplitView ? `<div class="seg-title"><span class="tag tag-ok">90 天内明细段（自 2026-10-02 09:40 起）</span><span>共 ${detTotal} 笔</span></div>` : ''}
+          ${isSplitView ? `<div class="seg-title"><span class="tag tag-ok">90 天内逐次明细（2026-10-02 09:40 起）</span><span>共 ${detTotal} 笔</span></div>` : ''}
           <div class="crm-tabs" role="tablist">
             <button type="button" role="tab" class="crm-tab ${state.billTab === 'summary' ? 'active' : ''}" onclick="state.billTab='summary';renderPage()">按汇总查看</button>
             <button type="button" role="tab" class="crm-tab ${state.billTab === 'detail' ? 'active' : ''}" onclick="state.billTab='detail';renderPage()">按每次使用明细（90 天内 · 共 ${detTotal} 条）</button>
@@ -2492,7 +2492,7 @@ function renderBills(c) {
                     ${state.summaryDim === 'feature' ? '<th>所属业务板块</th><th>具体 AI 功能</th>' : `<th>${state.summaryDim === 'module' ? '业务板块' : '名称'}</th>`}
                     <th>扣款账户</th>
                     <th class="num"><button type="button" class="th-sort-btn" onclick="state.billSummarySortKey='count';state.billSummarySortDir=state.billSummarySortDir==='desc'?'asc':'desc';renderPage()">使用次数${renderSortArrowsGeneric(state.billSummarySortKey, state.billSummarySortDir, 'count')}</button></th>
-                    <th class="num"><button type="button" class="th-sort-btn" onclick="state.billSummarySortKey='pts';state.billSummarySortDir=state.billSummarySortDir==='desc'?'asc':'desc';renderPage()">已确认净消耗（点）${renderSortArrowsGeneric(state.billSummarySortKey, state.billSummarySortDir, 'pts')}</button></th>
+                    <th class="num"><button type="button" class="th-sort-btn" onclick="state.billSummarySortKey='pts';state.billSummarySortDir=state.billSummarySortDir==='desc'?'asc':'desc';renderPage()">已确认消耗（点）${renderSortArrowsGeneric(state.billSummarySortKey, state.billSummarySortDir, 'pts')}</button></th>
                     <th class="num">核对中预估（点）</th>
                     <th style="width:100px;">操作</th>
                   </tr>
@@ -2604,7 +2604,7 @@ function openRetryConfirm(taskId) {
   document.getElementById('retryTaskId').value = taskId;
   document.getElementById('retryInfoBox').innerHTML = `
     <div>原失败任务：<strong>${b.taskId}</strong>（${b.module} · ${b.feature}）</div>
-    <div>原扣款账户：<strong>${b.poolName}</strong>（固定原账户，不切换） ｜ 本次预估占用：<strong>${b.estPts || 65} 点</strong></div>
+    <div>原扣款账户：<strong>${b.poolName}</strong>（固定原账户，不切换） ｜ 本次预估消耗：<strong>${b.estPts || 65} 点</strong></div>
     <div>重试有效期截止：<strong>${b.retryDeadline}（北京时间）</strong></div>
   `;
   openModal('retryConfirmModal');
@@ -2631,10 +2631,10 @@ function confirmRetryTask() {
     if (opStaff) {
       const q = resolveStaffQuota(opStaff);
       if (q.day !== null && opStaff.brandUsedDay + holdPts + estPts > q.day) {
-        closeModal('retryConfirmModal'); showToast(`已拦截重试：${opStaff.name} 品牌当日已用+在途+本次(${opStaff.brandUsedDay + holdPts + estPts}) 超过日上限 ${fmt(q.day)} 点，请等待次日 00:00 重置或调额`); return;
+        closeModal('retryConfirmModal'); showToast(`无法重试：${opStaff.name} 今日品牌额度已满（上限 ${fmt(q.day)} 点），请等待明日 00:00 重置或联系管理员调高上限`); return;
       }
       if (q.month !== null && opStaff.brandUsedMonth + holdPts + estPts > q.month) {
-        closeModal('retryConfirmModal'); showToast(`已拦截重试：${opStaff.name} 品牌当月已用+在途+本次(${opStaff.brandUsedMonth + holdPts + estPts}) 超过月上限 ${fmt(q.month)} 点，请等待次月 1 日重置或调额`); return;
+        closeModal('retryConfirmModal'); showToast(`无法重试：${opStaff.name} 本月品牌额度已满（上限 ${fmt(q.month)} 点），请等待次月 1 日重置或联系管理员调高上限`); return;
       }
     }
   } else if (b.poolType === 'shop') {
@@ -2716,7 +2716,7 @@ function resolveShopPoolQuota(staffOrId) {
 }
 
 function renderPolicy(c) {
-  setHeaderMeta('权限与配额', '设置 / AI 管理 / 权限与配额', '管理品牌共享账户使用范围与三层配额覆盖；自检展示各门店真实余额、生效日/月上限、当前已用与在途预估占用。');
+  setHeaderMeta('权限与配额', '设置 / AI 管理 / 权限与配额', '管理谁可以使用品牌共享账户及每人每日/每月使用上限；下方可快速查询任意员工当前可用账户与剩余额度。');
   const kw = state.staffCheckKw.trim().toLowerCase();
   const matchedStaff = state.dims.staff.filter(s => !kw || `${s.name} ${s.shopName} ${s.roleName}`.toLowerCase().includes(kw));
   if (matchedStaff.length && !matchedStaff.some(s => s.id === state.staffCheckId)) state.staffCheckId = matchedStaff[0].id;
@@ -2725,7 +2725,7 @@ function renderPolicy(c) {
   c.innerHTML = `
     <div class="view-block">
       <div class="block-head">
-        <div class="block-title">员工可用额度自检 <span class="block-sub">实时按所属门店真实余额 + 生效覆盖上限 + 在途占用评估三池可用状态</span></div>
+        <div class="block-title">员工可用额度自检 <span class="block-sub">快速查询该员工在品牌、门店、个人三个账户的当前可用情况</span></div>
         <div style="display:flex;gap:6px;">
           <button type="button" class="btn ${state.staffCheckMode === 'active' ? 'btn-plain' : 'btn-default'}" onclick="state.staffCheckMode='active';runStaffCheck();renderPage()">按已生效规则</button>
           <button type="button" class="btn ${state.staffCheckMode === 'draft' ? 'btn-plain' : 'btn-default'}" onclick="state.staffCheckMode='draft';runStaffCheck();renderPage()">按待保存草稿</button>
@@ -2885,7 +2885,7 @@ function openScopePreviewModal() {
       <div>本次新增覆盖：<strong style="color:var(--success);">+${added.length} 人</strong> ${added.length ? `（${added.join('、')}）` : ''}</div>
       <div>本次移除覆盖：<strong style="color:var(--danger);">-${removed.length} 人</strong> ${removed.length ? `（${removed.join('、')}）` : ''}</div>
     </div>
-    <div class="notice-bar info" style="margin-bottom:0;"><span>保存后立即对新调用生效，在途任务仍在原账户结算。</span></div>
+    <div class="notice-bar info" style="margin-bottom:0;"><span>保存后立即对新使用生效，正在进行中的任务仍按原账户结算。</span></div>
   `;
   openModal('scopePreviewModal');
 }
@@ -2921,10 +2921,10 @@ function runStaffCheck() {
   const personalReady = s.status === '正常' && s.personalBal > 0;
   box.innerHTML = `
     <div class="notice-bar ${brandReady || shopReady || personalReady ? 'info' : 'danger'}" style="margin-bottom:0;display:block;line-height:1.75;">
-      <div><strong>${s.name}</strong>（${s.roleName} · ${s.shopName} · 状态：<strong>${s.status}</strong> · 在途占用 ${s.inflightHoldPts} 点）【${useSaved ? '已生效规则' : '待保存草稿'}】</div>
+      <div><strong>${s.name}</strong>（${s.roleName} · ${s.shopName} · 状态：<strong>${s.status}</strong> · 进行中预估 ${s.inflightHoldPts} 点）【${useSaved ? '已生效规则' : '待保存草稿'}】</div>
       <div>① <strong>品牌共享账户</strong>：${brandReady ? `<span class="tag tag-ok">可用</span>` : `<span class="tag tag-err">不可用/跳过</span>`}（${res.reason}｜日限 ${q.day !== null ? fmt(q.day) : '不限'}[已用${fmt(s.brandUsedDay)}] / 月限 ${q.month !== null ? fmt(q.month) : '不限'}[已用${fmt(s.brandUsedMonth)}]｜来源：${q.source}）</div>
       <div>② <strong>所属门店自购账户（${s.shopName}）</strong>：${shopReady ? `<span class="tag tag-ok">可用</span>` : `<span class="tag tag-err">${shopBal <= 0 ? '本店余额为 0' : '不可用/已达限额'}</span>`}（本店真实余额 ${fmt(shopBal)} 点｜门店单人限额：日 ${sq.day !== null ? fmt(sq.day) : '不限'} / 月 ${sq.month !== null ? fmt(sq.month) : '不限'}｜来源：${sq.source}）</div>
-      <div>③ <strong>员工个人自购账户</strong>：${s.status !== '正常' ? `<span class="tag tag-err">不可用（${s.status}）</span>` : personalReady ? `<span class="tag tag-ok">有余额可用（${fmt(s.personalBal)} 点）</span>` : `<span class="tag tag-gray">余额为 0（需充值）</span>`}（个人账户不设限额，首次顺延需弹窗确认）</div>
+      <div>③ <strong>员工个人自购账户</strong>：${s.status !== '正常' ? `<span class="tag tag-err">不可用（${s.status}）</span>` : personalReady ? `<span class="tag tag-ok">有余额可用（${fmt(s.personalBal)} 点）</span>` : `<span class="tag tag-gray">余额为 0（需充值）</span>`}（个人账户不设限额，首次改用时会弹窗请员工确认）</div>
     </div>
   `;
 }
@@ -2997,16 +2997,16 @@ function deleteQuotaRow(tab, idx) {
 
 // ================= 页面 4：模型与功能（严格按功能白名单过滤可选模型 + 关闭高危二次确认保留原弹窗状态） =================
 function renderFeatures(c) {
-  setHeaderMeta('模型与功能', '设置 / AI 管理 / 模型与功能', '每个 AI 功能仅可从平台为其开放的兼容模型白名单中选择（展示低/中/高消耗档位）；会员端按板块独立配置限额，关闭保护须经高危二次确认。');
+  setHeaderMeta('模型与功能', '设置 / AI 管理 / 模型与功能', '可按功能分别开关 AI 能力并选择对应模型（展示低/中/高消耗档位）；会员端按板块独立设置使用次数与点数上限。');
   c.innerHTML = `
     <div class="view-block">
       <div class="block-head">
-        <div class="block-title">AI 功能开关与模型选择 <span class="block-sub">仅展示该功能已开放的兼容模型（消耗档位：低 / 中 / 高）；实际消耗以账单为准</span>${state.featuresDirty ? `<span class="tag tag-warn">有未保存更改</span>` : ''}</div>
+        <div class="block-title">AI 功能开关与模型选择 <span class="block-sub">按功能选择合适模型（消耗档位：低 / 中 / 高），实际消耗以账单为准</span>${state.featuresDirty ? `<span class="tag tag-warn">有未保存更改</span>` : ''}</div>
         <button type="button" class="btn btn-primary" onclick="saveFeatureConfig()">保存设置</button>
       </div>
       <div class="table-wrap">
         <table class="crm-table">
-          <thead><tr><th>所属业务板块</th><th>具体 AI 功能</th><th>运行状态 / 计点说明</th><th style="width:330px;">选择模型（按功能白名单过滤）</th><th style="width:90px;">开关</th></tr></thead>
+          <thead><tr><th>所属业务板块</th><th>具体 AI 功能</th><th>运行状态 / 计点说明</th><th style="width:330px;">选择模型</th><th style="width:90px;">开关</th></tr></thead>
           <tbody>
             ${state.features.map((f, i) => {
               const allowedModels = state.models.filter(m => m.enabled && f.allowedModelCodes.includes(m.code));
@@ -3050,7 +3050,7 @@ function renderFeatures(c) {
     </div>
 
     <div class="view-block">
-      <div class="block-head"><div class="block-title">会员端 AI 使用限额（按板块独立配置） <span class="block-sub">未登录访客禁止触发 · 关闭须填原因并经高危二次确认</span></div></div>
+      <div class="block-head"><div class="block-title">会员端 AI 使用限额（按板块独立配置） <span class="block-sub">仅限已登录会员使用 · 关闭保护须填写原因并再次确认</span></div></div>
       <div class="notice-bar">
         <span>计数与提示：已完成/用户主动停止计 1 次，系统失败与系统异常不计次，首字前取消未计费不计次、已计费计 1 次，同任务重试不重复计次；超限向会员明示北京时间恢复时间（明日 00:00 / 次月 1 日 00:00）。</span>
       </div>
@@ -3125,7 +3125,7 @@ function saveCEndGuard() {
     document.getElementById('cgccBody').innerHTML = `
       <div>目标业务板块：<strong>${g.module}</strong></div>
       <div style="margin-top:4px;">风险告知：关闭保护后，该板块不再限制单会员日/月使用次数及每日总点数上限，可能造成品牌共享账户点数快速消耗。</div>
-      <div style="margin-top:4px;">已填关闭原因（写入审计日志）：<strong>${disableReason}</strong></div>
+      <div style="margin-top:4px;">已填关闭原因（将记入操作日志）：<strong>${disableReason}</strong></div>
     `;
     document.getElementById('cGuardCloseConfirmModal').classList.add('show');
     state.activeModalId = 'cGuardCloseConfirmModal';
@@ -3148,7 +3148,7 @@ function confirmDisableCEndGuard() {
   if (p) {
     const g = state.cEndGuards[p.idx];
     Object.assign(g, { enabled: false, dailyPerMember: p.day, monthlyPerMember: p.mon, dailyBudgetCap: p.cap, disableReason: p.disableReason });
-    showToast(`已完成二次确认：已关闭【${g.module}】限额保护并记录审计原因`);
+    showToast(`已关闭【${g.module}】限额保护并记入操作日志`);
   }
   state.pendingCGuardDisable = null;
   document.getElementById('cGuardCloseConfirmModal').classList.remove('show');
@@ -3162,9 +3162,9 @@ function renderRolePerm(c) {
   setHeaderMeta('角色管理', '设置 / 员工管理 / 角色管理', '按角色分配电脑端与手机端操作权限；离开未保存时选择「放弃修改」将真正还原为上次保存状态。');
   const curActs = state.roleActions[state.selectedRolePreview];
   const webActions = [
-    { id: 'ai_brand_pool_view', name: '查看品牌共享账户余额、热/冷账单与品牌提醒' },
+    { id: 'ai_brand_pool_view', name: '查看品牌共享账户余额、账单与余额提醒' },
     { id: 'ai_brand_pool_recharge', name: '品牌共享账户充值' },
-    { id: 'ai_shop_pool_view', name: '查看管辖门店自购账户余额与热/冷账单' },
+    { id: 'ai_shop_pool_view', name: '查看管辖门店自购账户余额与账单' },
     { id: 'ai_shop_pool_recharge', name: '管辖门店自购账户充值与本店导购配额设置' },
     { id: 'ai_shop_brand_usage_view', name: '查看本店品牌共享消耗统计与明细（默认关闭，绝不展示品牌余额）', highlight: true },
     { id: 'ai_permission_quota_manage', name: '管理使用范围与三层上限' },
@@ -3178,7 +3178,7 @@ function renderRolePerm(c) {
   c.innerHTML = `
     <div class="view-block">
       <div class="block-head">
-        <div class="block-title">角色权限配置 <span class="block-sub">勾选保存后切换至「直营店长后台」或「i店务端」即可实时验证权限隔离</span>${state.rolePermDirty ? `<span class="tag tag-warn">有未保存更改</span>` : ''}</div>
+        <div class="block-title">角色权限配置 <span class="block-sub">勾选并保存后，切换至「直营店长后台」或「i店务端」即可查看实际效果</span>${state.rolePermDirty ? `<span class="tag tag-warn">有未保存更改</span>` : ''}</div>
         <button type="button" class="btn btn-primary" onclick="state.savedRoleActions=JSON.parse(JSON.stringify(state.roleActions));state.rolePermDirty=false;renderPage();showToast('角色权限已保存并立即生效')">保存角色权限</button>
       </div>
       <div class="toolbar">
@@ -3246,7 +3246,7 @@ function renderDwMobile(c) {
   const isShopTab = state.dwRoleTab === 'shop' && canShopTab;
   const isBlockedStaff = u.status !== '正常';
 
-  setHeaderMeta('我的 AI 额度（i店务手机端）', 'i店务 / 个人中心 / 我的 AI 额度', '按当前登录员工角色与权限严格隔离个人/门店视角；使用真实门店/员工配额覆盖与在途占用选池；删除或停用后不可充值与调用。');
+  setHeaderMeta('我的 AI 额度（i店务手机端）', 'i店务 / 个人中心 / 我的 AI 额度', '按当前登录员工身份展示对应额度与记录；员工停用到期或删除后不可充值与使用 AI。');
   const q = resolveStaffQuota(u);
   const sq = resolveShopPoolQuota(u);
   const sh = state.wallets.shop;
@@ -3266,7 +3266,7 @@ function renderDwMobile(c) {
 
   c.innerHTML = `
     <div class="toolbar" style="margin-bottom:12px;">
-      <span class="ctrl-label">切换 i店务登录员工（验证角色权限隔离与删除拦截）：</span>
+      <span class="ctrl-label">切换 i店务登录员工：</span>
       <button type="button" class="btn ${u.id === 'E908' ? 'btn-plain' : 'btn-default'}" onclick="switchDwLoginStaff('E908')">普通导购：陈晓雪（无门店自购权）</button>
       <button type="button" class="btn ${u.id === 'E909' ? 'btn-plain' : 'btn-default'}" onclick="switchDwLoginStaff('E909')">直营店长：周明远（含南京西路店自购权）</button>
     </div>
@@ -3287,7 +3287,7 @@ function renderDwMobile(c) {
           ${isBlockedStaff ? `
             <div class="notice-bar danger" style="font-size:12px;margin-bottom:10px;display:block;line-height:1.6;">
               <strong>账户不可用（当前状态：${u.status}）</strong><br/>
-              ${u.status === '已删除' ? '该员工已删除，个人账户已作废，禁止充值、禁止新调用与重试。' : u.status === '到期锁定待核销' ? '停用已满第 366 日门槛，正在等待在途任务最终结算，禁止充值、恢复与新调用。' : '当前账户非正常在用状态，已限制新调用与充值。'}
+              ${u.status === '已删除' ? '该员工已删除，个人账户已作废，无法充值或继续使用 AI。' : u.status === '到期结算中' ? '离职停用已满 365 天，正在完成最后进行中任务的结算，无法充值、恢复或继续使用。' : '当前账户暂停使用，无法充值或使用 AI。'}
             </div>
           ` : ''}
 
@@ -3305,7 +3305,7 @@ function renderDwMobile(c) {
                 <span>个人余额自动扣费：<strong>${u.autoUsePersonal ? '已授权自动使用' : '每次使用前确认'}</strong></span>
                 <label class="switch" style="transform:scale(.85);" aria-label="切换个人余额自动使用"><input type="checkbox" ${u.autoUsePersonal ? 'checked' : ''} ${isBlockedStaff ? 'disabled' : ''} onchange="getActiveDwStaff().autoUsePersonal=this.checked;renderPage();showToast(this.checked?'已开启后续自动使用个人余额':'已切换为每次使用前确认')" /><span class="slider"></span></label>
               </div>
-            ` : `<div style="font-size:12px;color:var(--text-muted);">本店员工在品牌额度用满后自动顺延使用本店自购余额。</div>`}
+            ` : `<div style="font-size:12px;color:var(--text-muted);">本店员工在品牌额度用满后，将自动改用本店自购余额。</div>`}
           </div>
 
           ${!isShopTab ? `
@@ -3358,9 +3358,9 @@ function renderDwMobile(c) {
       </div>
 
       <div class="view-block" style="flex:1;min-width:340px;">
-        <div class="block-head"><div class="block-title">效果演示 · 导购话术润色（实时读取覆盖上限、在途占用与员工状态）</div></div>
+        <div class="block-head"><div class="block-title">体验试用 · 导购话术润色（查看自动扣款账户顺序）</div></div>
         <div class="notice-bar info">
-          <span>当前模拟员工：<strong>${u.name}（${u.shopName} · 状态：${u.status}）</strong>。选池严格按 <strong>① 品牌共享（准入 + 真实覆盖日/月上限 + 在途占用 + 余额）→ ② 所属门店自购（真实单人日/月上限 + 本店余额）→ ③ 个人自购（正常状态 + 余额 + 首次确认授权）</strong>。</span>
+          <span>当前体验员工：<strong>${u.name}（${u.shopName} · 状态：${u.status}）</strong>。使用 AI 时按顺序扣点：<strong>① 品牌共享账户 → ② 所属门店自购账户 → ③ 个人自购账户（首次扣个人余额前弹窗确认）</strong>。</span>
         </div>
         <div class="form-row"><label for="dwDemoText">导购原始话术</label><input class="ctrl-input" id="dwDemoText" value="亲，新到一批早春羊绒开衫，颜色很好看，周末有空来试穿呀" /></div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
@@ -3373,7 +3373,7 @@ function renderDwMobile(c) {
             <div style="margin-bottom:6px;"><strong>AI 润色结果：</strong>${state.dwLastResult.text}</div>
             <div style="font-size:12px;color:var(--text-sub);">实际扣款账户：<span class="tag tag-warn">${state.dwLastResult.poolName}</span> ｜ 实际扣除：<strong>${state.dwLastResult.pts} 点</strong> ｜ 说明：${state.dwLastResult.reason}</div>
           </div>
-        ` : `<div style="font-size:13px;color:var(--text-muted);">点击上方按钮验证真实覆盖规则选池；也可从左侧「员工列表」删除陈晓雪后回到此处验证强拦截。</div>`}
+        ` : `<div style="font-size:13px;color:var(--text-muted);">点击上方按钮可体验不同额度情况下的自动扣款顺序；也可在「员工列表」中停用或删除员工后回到此处体验拦截提示。</div>`}
       </div>
     </div>
   `;
@@ -3383,7 +3383,7 @@ function renderDwMobile(c) {
 function simulatePolish(pts, forcePersonal) {
   const u = getActiveDwStaff();
   if (u.status !== '正常') {
-    showToast(`操作拦截：员工 ${u.name} 当前状态为「${u.status}」，不可发起 AI 调用！`);
+    showToast(`无法使用：员工 ${u.name} 当前状态为「${u.status}」，不可使用 AI 功能。`);
     return;
   }
   const hold = u.inflightHoldPts || 0;
@@ -3392,7 +3392,7 @@ function simulatePolish(pts, forcePersonal) {
   const brandDayOk = bq.day === null || (u.brandUsedDay + hold + pts <= bq.day);
   const brandMonOk = bq.month === null || (u.brandUsedMonth + hold + pts <= bq.month);
   if (!forcePersonal && brandAllowed && brandDayOk && brandMonOk && state.wallets.brand.balance >= pts) {
-    executePolishDeduction(u, 'brand', '品牌共享账户', pts, `通过品牌准入并满足${bq.source}（日/月上限含在途），从品牌共享账户扣除`);
+    executePolishDeduction(u, 'brand', '品牌共享账户', pts, `通过品牌准入并满足${bq.source}（未超每日/每月上限），从品牌共享账户扣除`);
     return;
   }
   const sq = resolveShopPoolQuota(u);
@@ -3400,7 +3400,7 @@ function simulatePolish(pts, forcePersonal) {
   const shopDayOk = sq.day === null || (u.shopUsedDay + hold + pts <= sq.day);
   const shopMonOk = sq.month === null || (u.shopUsedMonth + hold + pts <= sq.month);
   if (!forcePersonal && shopDayOk && shopMonOk && shopBal >= pts) {
-    executePolishDeduction(u, 'shop', `${u.shopName}自购账户`, pts, `品牌账户跳过，满足${sq.source}（含在途），改扣门店自购账户`);
+    executePolishDeduction(u, 'shop', `${u.shopName}自购账户`, pts, `品牌账户跳过，满足${sq.source}（未超每日/每月上限），改扣门店自购账户`);
     return;
   }
   if (u.personalBal < pts) {
@@ -3515,7 +3515,7 @@ function createRechargeOrder() {
   document.getElementById('rcOrderStatusTitle').textContent = `订单已创建 · 状态：支付中（${payMethod}）`;
   document.getElementById('rcOrderSummaryBox').innerHTML = `
     <div>充值单号：<code>${orderNo}</code> ｜ 目标账户：<strong>${targetName}</strong></div>
-    <div>已冻结套餐快照：<strong>${sel.name}</strong>（原价 ¥${sel.origRmb}，实付现价 <strong>¥${sel.saleRmb}</strong>，应到账 <strong>${fmt(sel.basePts + sel.bonusPts)} 点</strong>）</div>
+    <div>已选套餐：<strong>${sel.name}</strong>（原价 ¥${sel.origRmb}，实付现价 <strong>¥${sel.saleRmb}</strong>，应到账 <strong>${fmt(sel.basePts + sel.bonusPts)} 点</strong>）</div>
   `;
 }
 function finishSimulatedPay(outcome) {
@@ -3529,7 +3529,7 @@ function finishSimulatedPay(outcome) {
     showToast(`充值成功：${ord.targetName} 到账 +${fmt(ord.totalPts)} 点（实付 ¥${ord.saleRmb}）`);
   } else if (outcome === 'pending') {
     statusText = '支付成功待核对';
-    showToast('订单已记为「支付成功待核对」，系统将于每日北京时间 02:00 自动对账列入待处理清单，经财务/平台核实后按原套餐快照补入点数');
+    showToast('订单已记为「支付成功待核对」，系统将于每日北京时间 02:00 自动对账列入待处理清单，经平台核实后按原下单套餐补入点数');
   } else {
     statusText = '已关闭';
     showToast('已取消支付，订单状态更新为「已关闭」，未产生扣款');
