@@ -108,6 +108,9 @@
   .btn-default:hover:not(:disabled) { color: var(--brand); border-color: var(--brand-plain-bd); }
   .btn-danger { background: var(--danger); border-color: var(--danger); color: #fff; font-weight: 500; }
   .btn-xs { height: 24px; padding: 0 7px; font-size: 12px; }
+  .btn:disabled { opacity: .42; cursor: not-allowed; }
+  .kpi-card.clickable { cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+  .kpi-card.clickable:hover { border-color: var(--brand); box-shadow: 0 2px 8px rgba(255,109,0,.12); }
   .link-btn { background: none; border: none; padding: 2px 5px; font-size: 13px; color: var(--link); cursor: pointer; white-space: nowrap; }
   .link-btn:hover { text-decoration: underline; }
   .link-btn.danger { color: var(--danger); }
@@ -1397,7 +1400,7 @@ function renderAccounts(c) {
               <tr>
                 <th>运营中心 ID</th><th>公司名称（演示样例）</th><th>门店数</th>
                 <th class="num">品牌共享池余额（点）</th><th class="num">门店自购池汇总（点）</th><th class="num">个人自购池汇总（点）</th>
-                <th>AI 商业化门控</th><th style="width:165px;">操作</th>
+                <th>AI 功能总开关</th><th style="width:165px;">操作</th>
               </tr>
             </thead>
             <tbody>
@@ -1910,8 +1913,8 @@ function renderCost(c) {
     <div class="kpi-grid">
       <div class="kpi-card"><div class="kpi-label"><span>本月已结算点数基准折算值</span><span class="tag tag-info">内部参考</span></div><div class="kpi-val brand">¥18,642.50</div><div class="kpi-meta">对应 18,642,500 点（非实收现金营收，套餐含折扣赠送）</div></div>
       <div class="kpi-card"><div class="kpi-label"><span>本月上游供应商实扣成本</span></div><div class="kpi-val">¥11,480.20</div><div class="kpi-meta">已扣减缓存折扣与供应商退款</div></div>
-      <div class="kpi-card"><div class="kpi-label"><span>满 72h 待人工核结任务</span><span class="tag ${openPending72?'tag-err':'tag-ok'}">${openPending72?'需核结':'已清零'}</span></div><div class="kpi-val" style="color:${openPending72?'var(--danger)':'var(--success)'}">${openPending72} 笔</div><div class="kpi-meta">未满 72h 仅可重查，满 72h 开放人工核结</div></div>
-      <div class="kpi-card"><div class="kpi-label"><span>每日充值对账差异待处理</span><span class="tag ${openDiffCount?'tag-err':'tag-ok'}">${openDiffCount?'待核实补点':'平账'}</span></div><div class="kpi-val" style="color:${openDiffCount?'var(--danger)':'var(--success)'}">${openDiffCount} 笔</div><div class="kpi-meta">核实补点严格入订单原目标钱包</div></div>
+      <div class="kpi-card clickable" onclick="document.getElementById('costPendingSection')?.scrollIntoView({behavior:'smooth',block:'start'})"><div class="kpi-label"><span>满 72h 待人工核结任务</span><span class="tag ${openPending72?'tag-err':'tag-ok'}">${openPending72?'点击去处理 →':'已清零'}</span></div><div class="kpi-val" style="color:${openPending72?'var(--danger)':'var(--success)'}">${openPending72} 笔</div><div class="kpi-meta">未满 72h 仅可重查，满 72h 开放人工核结</div></div>
+      <div class="kpi-card clickable" onclick="document.getElementById('costDiffSection')?.scrollIntoView({behavior:'smooth',block:'start'})"><div class="kpi-label"><span>每日充值对账差异待处理</span><span class="tag ${openDiffCount?'tag-err':'tag-ok'}">${openDiffCount?'点击去补点 →':'已平账'}</span></div><div class="kpi-val" style="color:${openDiffCount?'var(--danger)':'var(--success)'}">${openDiffCount} 笔</div><div class="kpi-meta">核实补点严格入订单原目标钱包</div></div>
     </div>
 
     <div class="view-block">
@@ -1933,9 +1936,9 @@ function renderCost(c) {
       </div>
     </div>
 
-    <div class="view-block">
+    <div class="view-block" id="costPendingSection">
       <div class="block-head">
-        <div class="block-title">上游费用延迟待查与满 72h 人工核结清单 <span class="block-sub">未满 72h 仅支持重查；满 72h 核结后置 cost_status=3 阻断迟到账单重复扣退</span></div>
+        <div class="block-title">上游费用延迟待查与满 72h 人工核结清单 <span class="block-sub">未满 72h 仅支持重查；满 72h 人工核结后，后续迟到账单仅作记录不再重复扣退</span></div>
       </div>
       <div class="toolbar">
         <input class="ctrl-input" style="width:220px;" id="pendingSearchInput" value="${state.pendingSearch}" placeholder="搜任务号 / 运营中心 / 钱包" onkeydown="if(event.key==='Enter'){state.pendingSearch=this.value;state.pendingPage=1;renderPage();}" />
@@ -1979,7 +1982,7 @@ function renderCost(c) {
       </div>
     </div>
 
-    <div class="view-block">
+    <div class="view-block" id="costDiffSection">
       <div class="block-head">
         <div class="block-title">每日充值对账差异待处理清单（北京时间 02:00 自动核对） <span class="block-sub">核实补点严格入订单绑定的唯一原目标钱包（支持品牌/门店/个人三池）</span></div>
       </div>
