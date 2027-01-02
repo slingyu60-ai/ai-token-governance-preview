@@ -29,6 +29,7 @@
     font-size: 14px; line-height: 1.5; color: var(--text-main); background: var(--bg-page); min-height: 100vh;
   }
   button, input, select, textarea { font-family: inherit; font-size: 14px; }
+  input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); cursor: pointer; }
   button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
 
   .admin-header {
@@ -130,7 +131,7 @@
     background: #fff9f2; border: 1px solid #ffe4c4; color: #8c4b00;
     display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
   }
-  .notice-bar.info { background: #f0f7ff; border-color: #bae0ff; color: #0958d9; }
+  .notice-bar.info { background: var(--brand-plain-bg); border-color: var(--brand-plain-bd); color: #8c4b00; }
   .notice-bar.danger { background: #fff2f0; border-color: #ffccc7; color: #cf1322; }
 
   .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
@@ -166,7 +167,7 @@
   .tag-ok { color: var(--success); background: #f6ffed; border-color: #b7eb8f; }
   .tag-warn { color: #d46b08; background: #fff7e6; border-color: #ffd591; }
   .tag-err { color: var(--danger); background: #fff1f0; border-color: #ffa39e; }
-  .tag-info { color: var(--link); background: #e6f4ff; border-color: #91caff; }
+  .tag-info { color: #d46b08; background: var(--brand-plain-bg); border-color: var(--brand-plain-bd); }
   .tag-gray { color: var(--text-muted); background: #f5f5f5; border-color: #d9d9d9; }
   .dot-on::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--success); margin-right: 6px; vertical-align: middle; }
 
@@ -1018,7 +1019,7 @@ function runDangerConfirm() {
   if (typeof fn === 'function') fn();
 }
 
-function tierTagClass(tag) { return tag === '低' ? 'tag-ok' : tag === '中' ? 'tag-info' : 'tag-warn'; }
+function tierTagClass(tag) { return tag === '低' ? 'tag-ok' : tag === '中' ? 'tag-info' : 'tag-err'; }
 function getModelName(code) {
   if (!code) return '无预设兼容替代';
   const m = state.logicalModels.find(x => x.code === code);
