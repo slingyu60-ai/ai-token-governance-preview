@@ -869,29 +869,54 @@
   </div>
 </div>
 
-<!-- ==================== 会员端板块 AI 限额弹窗 ==================== -->
+<!-- ==================== 会员端板块 AI 限额与扣费归属弹窗 ==================== -->
 <div class="modal-mask" id="cEndGuardModal" role="dialog" aria-modal="true" aria-labelledby="cgDialogTitle">
-  <div class="crm-dialog" style="width:500px;">
+  <div class="crm-dialog" style="width:580px;">
     <div class="dialog-hd">
-      <span id="cgDialogTitle">会员端板块 AI 使用限额设置</span>
+      <span id="cgDialogTitle">会员端板块 AI 限额与扣费归属设置</span>
       <button type="button" class="dialog-close" aria-label="关闭" onclick="requestCloseModal('cEndGuardModal')">&times;</button>
     </div>
     <div class="dialog-bd">
       <input type="hidden" id="cGuardIdx" />
-      <div class="form-row" style="display:flex;align-items:center;justify-content:space-between;">
-        <label style="margin-bottom:0;">启用该板块会员限额保护</label>
+      <div class="form-row">
+        <label>扣费承担方式（依据会员归属门店 <code>member.shop_id</code> 判定 · 单次不拆单、绝不跨池顺延）</label>
+        <div style="display:flex;flex-direction:column;gap:6px;font-size:13px;background:#fafafa;border:1px solid var(--border);border-radius:4px;padding:10px 12px;">
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:400;margin:0;"><input type="radio" name="cPayerMode" value="brand_only" onchange="toggleCPayerScope();markModalDirty()" /> <span><strong>品牌统一承担</strong>（全部会员消耗均扣「品牌共享账户」）</span></label>
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:400;margin:0;"><input type="radio" name="cPayerMode" value="all_shop_self_pay" onchange="toggleCPayerScope();markModalDirty()" /> <span><strong>全部门店按会员归属自费</strong>（按会员归属门店扣「门店自购账户」，余额不足不顺延品牌池）</span></label>
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:400;margin:0;"><input type="radio" name="cPayerMode" value="selected_shop_self_pay" onchange="toggleCPayerScope();markModalDirty()" /> <span><strong>指定独立核算门店自费，其余由品牌统一承担</strong>（适合直营/加盟混合经营）</span></label>
+        </div>
+      </div>
+      <div id="cSelfPayShopsBox" class="form-row" style="display:none;">
+        <label>勾选独立自费门店（归属以下门店的会员将唯一扣除该门店自购账户，不占品牌板块日预算）</label>
+        <div id="cSelfPayShopCheckList" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px 10px;border:1px solid var(--brand-plain-bd);background:#fffaf5;border-radius:4px;font-size:12px;"></div>
+      </div>
+      <div id="cUnassignedRow" class="form-row" style="display:none;">
+        <label for="cUnassignedPolicy">无归属门店会员（<code>member.shop_id = 0</code>）兜底方式</label>
+        <select class="ctrl-select" id="cUnassignedPolicy" onchange="markModalDirty()">
+          <option value="brand">走品牌共享账户（默认推荐）</option>
+          <option value="block">暂不可用（仅限已归属自费门店的会员使用）</option>
+        </select>
+      </div>
+      <div class="form-row" style="display:flex;align-items:center;justify-content:space-between;padding-top:6px;border-top:1px dashed var(--border);">
+        <label style="margin-bottom:0;">启用该板块单人限次与品牌日预算保护</label>
         <label class="switch"><input type="checkbox" id="cGuardEnabled" checked onchange="toggleCGuardFields();markModalDirty()" /><span class="slider"></span></label>
       </div>
       <div id="cGuardFormFields">
-        <div class="form-row"><label for="cDayMax">单个会员每日最多使用（次/天）</label><input class="ctrl-input" type="number" min="1" id="cDayMax" oninput="markModalDirty()" /></div>
-        <div class="form-row"><label for="cMonMax">单个会员每月最多使用（次/月）</label><input class="ctrl-input" type="number" min="1" id="cMonMax" oninput="markModalDirty()" /></div>
-        <div class="form-row" style="margin-bottom:0;"><label for="cBudgetCap">本板块每日总点数上限（点/天 · 含进行中预估）</label><input class="ctrl-input" type="number" min="100" step="500" id="cBudgetCap" oninput="markModalDirty()" /></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;">
+          <div class="form-row"><label for="cDayMax">基础免费每日上限（次）</label><input class="ctrl-input" type="number" min="1" id="cDayMax" oninput="markModalDirty()" /></div>
+          <div class="form-row"><label for="cMonMax">基础免费每月上限（次）</label><input class="ctrl-input" type="number" min="1" id="cMonMax" oninput="markModalDirty()" /></div>
+          <div class="form-row"><label for="cHardDailyMax">单日防刷硬上限（含付费包）</label><input class="ctrl-input" type="number" min="1" id="cHardDailyMax" oninput="markModalDirty()" /></div>
+        </div>
+        <div class="form-row" style="margin-bottom:0;"><label for="cBudgetCap">本板块品牌池每日总点数上限（点/天 · 含进行中预估，自费门店消耗不占此预算）</label><input class="ctrl-input" type="number" min="100" step="500" id="cBudgetCap" oninput="markModalDirty()" /></div>
+        <div style="font-size:11.5px;color:var(--text-muted);margin-top:6px;line-height:1.55;">
+          说明：① 此处为 C 端基础免费限次唯一配置源（业务侧不再重复配会员等级差异化免费次）；② 若业务侧开启 1.1B 付费加次包/赠次，消费已购次数时自动豁免免费日/月上限，仅受防刷硬上限与目标钱包余额约束；③ 品牌池或自费门店余额不足时对会员端脱敏提示「体验人数较多请稍后再试」且绝不扣次数，后台立即告警对应管理员/店长。
+        </div>
       </div>
       <div id="cGuardDisableReasonBox" style="display:none;margin-top:12px;">
-        <div class="notice-bar danger"><span>风险提示：关闭限额保护后，会员高频使用可能导致品牌点数快速消耗，保存前需再次确认。</span></div>
+        <div class="notice-bar danger"><span>风险提示：关闭限额保护后，会员高频使用可能导致点数快速消耗，保存前需再次确认。</span></div>
         <div class="form-row" style="margin-bottom:0;">
           <label for="cGuardDisableReason" style="color:var(--danger);">关闭保护原因（必填）</label>
-          <input class="ctrl-input" id="cGuardDisableReason" placeholder="例如：双旦大促临时放开会员穿搭推荐次数限制" oninput="markModalDirty()" />
+          <input class="ctrl-input" id="cGuardDisableReason" placeholder="例如：双旦大促临时放开会员穿搭试穿次数限制" oninput="markModalDirty()" />
         </div>
       </div>
     </div>
@@ -1184,16 +1209,21 @@ const state = {
   ],
 
   models: [
-    { code: 'model_a_fast', name: '模型 A · 晓柚极速版', tierLevel: '低', tierDesc: '消耗低 · 适合日常短文案', enabled: true },
-    { code: 'model_b_std',  name: '模型 B · 晓柚主力版', tierLevel: '中', tierDesc: '消耗中 · 均衡推荐', enabled: true },
-    { code: 'model_c_pro',  name: '模型 C · 晓柚深度思考版', tierLevel: '高', tierDesc: '消耗高 · 适合复杂分析', enabled: true }
+    { code: 'model_a_fast',  name: '模型 A · 晓柚极速版',     capabilityType: 'text_llm',   tierLevel: '低', tierDesc: '消耗低 · 适合日常短文案', enabled: true },
+    { code: 'model_b_std',   name: '模型 B · 晓柚主力版',     capabilityType: 'text_llm',   tierLevel: '中', tierDesc: '消耗中 · 均衡推荐', enabled: true },
+    { code: 'model_c_pro',   name: '模型 C · 晓柚深度思考版', capabilityType: 'text_llm',   tierLevel: '高', tierDesc: '消耗高 · 适合复杂分析', enabled: true },
+    { code: 'model_v1_vton', name: '模型 V1 · 晓柚试穿换装版', capabilityType: 'image_vton', tierLevel: '中', tierDesc: '消耗中 · 商详单品试穿与爆款预渲染专用', enabled: true },
+    { code: 'model_q1_qc',   name: '模型 Q1 · 晓柚图像质检版', capabilityType: 'vision_qc',  tierLevel: '低', tierDesc: '消耗低 · 本人照光线/遮挡/合规质检专用', enabled: true }
   ],
-  // 每个功能绑定平台允许的可选模型白名单（含模型异常暂停状态展示能力）
+  // 每个功能绑定平台允许的同能力类型可选模型白名单（含模型异常暂停状态展示能力）
   features: [
-    { code: 'guide_script_polish',  moduleCode: 'M_GUIDE',     module: '导购私域工具', name: '导购话术润色',     trigger: '员工主动使用', desc: '按实际输入输出与所选模型计点',       allowedModelCodes: ['model_a_fast', 'model_b_std'], selectedModel: 'model_a_fast', enabled: true, runtimeStatus: '正常可用', runtimeReason: '' },
-    { code: 'guide_moments_copy',   moduleCode: 'M_GUIDE',     module: '导购私域工具', name: '朋友圈种草文案生成', trigger: '员工主动使用', desc: '按实际输入输出与所选模型计点',       allowedModelCodes: ['model_a_fast', 'model_b_std'], selectedModel: 'model_a_fast', enabled: true, runtimeStatus: '正常可用', runtimeReason: '' },
-    { code: 'canvas_ai_advice',     moduleCode: 'M_CANVAS',    module: '营销画布 2.0', name: '画布 AI 结论生成',  trigger: '员工主动使用', desc: '按任务实际消耗结算，以账单为准',     allowedModelCodes: ['model_b_std', 'model_c_pro'],  selectedModel: 'model_b_std',  enabled: true, runtimeStatus: '正常可用', runtimeReason: '' },
-    { code: 'lifecycle_ai_insight', moduleCode: 'M_LIFECYCLE', module: '会员旅程 2.0', name: '会员看板 AI 洞察',  trigger: '员工主动使用', desc: '按任务实际消耗结算，以账单为准',     allowedModelCodes: ['model_b_std', 'model_c_pro'],  selectedModel: 'model_b_std',  enabled: true, runtimeStatus: '已暂停（原模型已停用）', runtimeReason: '原选用模型已停用且无自动兼容替代' }
+    { code: 'guide_script_polish',  moduleCode: 'M_GUIDE',     module: '导购私域工具',   name: '导购话术润色',       capabilityType: 'text_llm',   poolPolicy: '三池顺延',     trigger: '员工主动使用', desc: '按实际消耗结算，以账单为准',                                     allowedModelCodes: ['model_a_fast', 'model_b_std'], selectedModel: 'model_a_fast',  enabled: true, runtimeStatus: '正常可用', runtimeReason: '' },
+    { code: 'guide_moments_copy',   moduleCode: 'M_GUIDE',     module: '导购私域工具',   name: '朋友圈种草文案生成', capabilityType: 'text_llm',   poolPolicy: '三池顺延',     trigger: '员工主动使用', desc: '按实际消耗结算，以账单为准',                                     allowedModelCodes: ['model_a_fast', 'model_b_std'], selectedModel: 'model_a_fast',  enabled: true, runtimeStatus: '正常可用', runtimeReason: '' },
+    { code: 'canvas_ai_advice',     moduleCode: 'M_CANVAS',    module: '营销画布 2.0',   name: '画布 AI 结论生成',    capabilityType: 'text_llm',   poolPolicy: '三池顺延',     trigger: '员工主动使用', desc: '按任务实际消耗结算，以账单为准',                                 allowedModelCodes: ['model_b_std', 'model_c_pro'],  selectedModel: 'model_b_std',   enabled: true, runtimeStatus: '正常可用', runtimeReason: '' },
+    { code: 'lifecycle_ai_insight', moduleCode: 'M_LIFECYCLE', module: '会员旅程 2.0',   name: '会员看板 AI 洞察',    capabilityType: 'text_llm',   poolPolicy: '三池顺延',     trigger: '员工主动使用', desc: '按任务实际消耗结算，以账单为准',                                 allowedModelCodes: ['model_b_std', 'model_c_pro'],  selectedModel: 'model_b_std',   enabled: true, runtimeStatus: '已暂停（原模型已停用）', runtimeReason: '原选用模型已停用且无自动兼容替代' },
+    { code: 'c_outfit_tryon',       moduleCode: 'M_C_OUTFIT',  module: '会员端 AI 穿搭', name: '会员端单品 AI 试穿',  capabilityType: 'image_vton', poolPolicy: '按C端归属路由', trigger: '会员主动使用', desc: '缓存命中免扣不入账；非缓存按实扣点；成图异常拦截0点',         allowedModelCodes: ['model_v1_vton'],               selectedModel: 'model_v1_vton', enabled: true, runtimeStatus: '正常可用', runtimeReason: '' },
+    { code: 'c_outfit_photo_qc',    moduleCode: 'M_C_OUTFIT',  module: '会员端 AI 穿搭', name: '本人照上传质检',      capabilityType: 'vision_qc',  poolPolicy: '按C端归属路由', trigger: '会员主动使用', desc: '会员端不扣试穿次数；调用收费视觉模型时按实扣点，本地校验0点',   allowedModelCodes: ['model_q1_qc'],                 selectedModel: 'model_q1_qc',   enabled: true, runtimeStatus: '正常可用', runtimeReason: '' },
+    { code: 'b_outfit_prerender',   moduleCode: 'M_C_OUTFIT',  module: '会员端 AI 穿搭', name: '后台爆款一键预渲染',  capabilityType: 'image_vton', poolPolicy: '仅扣品牌池',   trigger: '后台批量操作', desc: '仅扣品牌共享账户（不顺延门店/个人池），触发前需确认预估总点数', allowedModelCodes: ['model_v1_vton'],               selectedModel: 'model_v1_vton', enabled: true, runtimeStatus: '正常可用', runtimeReason: '' }
   ],
   savedFeatures: null,
   featuresDirty: false,
@@ -1203,8 +1233,8 @@ const state = {
     { code: 'cron_lifecycle_daily', module: '会员旅程 2.0', name: '会员看板 AI 洞察每日自动刷新', cycle: '每日 08:00（北京时间）', enabled: false, confirmedAt: '' }
   ],
   cEndGuards: [
-    { code: 'c_outfit', module: '会员端 AI 穿搭', enabled: true, dailyPerMember: 5, monthlyPerMember: 60, dailyBudgetCap: 3000, disableReason: '' },
-    { code: 'c_qa',     module: '会员端智能导购问答', enabled: true, dailyPerMember: 10, monthlyPerMember: 120, dailyBudgetCap: 2000, disableReason: '' }
+    { code: 'c_outfit', module: '会员端 AI 穿搭', enabled: true, payerMode: 'selected_shop_self_pay', selfPayShopIds: ['S301', 'S303'], unassignedPolicy: 'brand', dailyPerMember: 5, monthlyPerMember: 60, hardDailyCap: 30, dailyBudgetCap: 3000, disableReason: '' },
+    { code: 'c_qa',     module: '会员端智能导购问答', enabled: true, payerMode: 'brand_only', selfPayShopIds: [], unassignedPolicy: 'brand', dailyPerMember: 10, monthlyPerMember: 120, hardDailyCap: 50, dailyBudgetCap: 2000, disableReason: '' }
   ],
 
   // 消耗统计状态（显式按钱包权限隔离：总部 brand / 店长默认 shop，开通品牌明细权后可切 mgr_brand_usage）
@@ -1238,6 +1268,13 @@ const state = {
       staffId: 'E910', staffName: '王思涵', moduleCode: 'M_GUIDE', module: '导购私域工具', featureCode: 'guide_script_polish', feature: '导购话术润色',
       modelName: '模型 A · 晓柚极速版', status: '已完成', points: -260, isEstimated: false, canRetry: false, trigger: '员工主动使用',
       attempts: [{ idx: 1, time: '09:20:13', result: '批量话术润色完成，从品牌共享账户实际扣除 260 点', pts: 260 }]
+    },
+    {
+      taskId: 'AI202612310093', billNo: 'BL202612310093', time: '2026-12-31 09:05:12',
+      poolType: 'shop', poolName: '南京西路直营店自购账户', shopId: 'S301', shopName: '南京西路直营店', sourceShop: '南京西路直营店',
+      staffId: '0', staffName: '会员端（按归属门店自费）', moduleCode: 'M_C_OUTFIT', module: '会员端 AI 穿搭', featureCode: 'c_outfit_tryon', feature: '会员端单品 AI 试穿',
+      modelName: '模型 V1 · 晓柚试穿换装版', status: '已完成', points: -18, isEstimated: false, canRetry: false, trigger: '会员主动使用',
+      attempts: [{ idx: 1, time: '09:05:09', result: '会员端单品试穿出图完成（归属独立自费门店：南京西路直营店），从南京西路直营店自购账户扣除 18 点', pts: 18 }]
     },
     {
       taskId: 'AI202612310091', billNo: 'BL202612310091', time: '2026-12-31 08:46:30',
@@ -1298,9 +1335,9 @@ const state = {
     {
       taskId: 'AI202612310055', billNo: 'BL202612310055', time: '2026-12-31 01:42:08',
       poolType: 'brand', poolName: '品牌共享账户', shopId: '0', shopName: '无操作门店', sourceShop: '广州天环广场店',
-      staffId: '0', staffName: '会员端（无操作员工）', moduleCode: 'M_C_OUTFIT', module: '会员端 AI 穿搭', featureCode: 'c_outfit_rec', feature: '智能穿搭推荐',
-      modelName: '模型 A · 晓柚极速版', status: '已完成', points: -110, isEstimated: false, canRetry: false, trigger: '会员主动使用',
-      attempts: [{ idx: 1, time: '01:42:06', result: '会员端生成完成（来源门店：广州天环广场店），从品牌共享账户扣除 110 点', pts: 110 }]
+      staffId: '0', staffName: '会员端（品牌统一承担）', moduleCode: 'M_C_OUTFIT', module: '会员端 AI 穿搭', featureCode: 'c_outfit_tryon', feature: '会员端单品 AI 试穿',
+      modelName: '模型 V1 · 晓柚试穿换装版', status: '已完成', points: -110, isEstimated: false, canRetry: false, trigger: '会员主动使用',
+      attempts: [{ idx: 1, time: '01:42:06', result: '会员端单品试穿完成（归属门店：广州天环广场店，属品牌统一承担范围），从品牌共享账户扣除 110 点', pts: 110 }]
     },
     {
       taskId: 'AI202612310041', billNo: 'BL202612310041', time: '2026-12-31 08:02:00',
@@ -3999,9 +4036,26 @@ function confirmQuotaDeleteOrClear() {
   }
 }
 
-// ================= 页面 4：模型与功能（区分统一保存与独立弹窗生效 + 模型停用暂停清晰恢复指引） =================
+function featureCapTag(cap) {
+  if (cap === 'image_vton') return '<span class="tag tag-warn">试穿换装</span>';
+  if (cap === 'vision_qc') return '<span class="tag tag-info">图像质检</span>';
+  return '<span class="tag tag-gray">文本对话</span>';
+}
+function formatCPayerSummary(g) {
+  if (g.payerMode === 'all_shop_self_pay') return '<span class="tag tag-warn">全部门店自费</span><div style="font-size:11px;color:var(--text-muted);margin-top:2px;">按会员归属门店扣自购账户</div>';
+  if (g.payerMode === 'selected_shop_self_pay') {
+    const names = (g.selfPayShopIds || []).map(id => {
+      const sh = state.dims.shop.find(x => x.id === id);
+      return sh ? sh.name.replace(/\s*\[.*\]/, '') : id;
+    });
+    return `<span class="tag tag-warn">${names.length} 家独立门店自费</span><div style="font-size:11px;color:var(--text-muted);margin-top:2px;" title="${names.join('、')}">${names.slice(0, 2).join('、')}${names.length > 2 ? ' 等' : ''}；其余品牌承担</div>`;
+  }
+  return '<span class="tag tag-info">品牌统一承担</span><div style="font-size:11px;color:var(--text-muted);margin-top:2px;">全部扣品牌共享账户</div>';
+}
+
+// ================= 页面 4：模型与功能（区分统一保存与独立弹窗生效 + 能力类型强隔离 + C端多经营模式扣费路由） =================
 function renderFeatures(c) {
-  setHeaderMeta('模型与功能', '设置 / AI 管理 / 模型与功能', '可按功能分别开关 AI 能力并选择对应模型（展示低/中/高消耗档位）；会员端按板块独立设置使用次数与点数上限。');
+  setHeaderMeta('模型与功能', '设置 / AI 管理 / 模型与功能', '按能力类型隔离选择对应模型（展示低/中/高消耗档位）；会员端按板块独立配置扣费承担方式（品牌承担 / 按会员归属门店自费）与使用限额。');
   const pausedFeatures = state.features.filter(f => f.runtimeStatus !== '正常可用');
   c.innerHTML = `
     ${pausedFeatures.length ? `
@@ -4018,25 +4072,29 @@ function renderFeatures(c) {
         </div>
       </div>
       <div class="notice-bar info" style="margin-bottom:12px;font-size:12px;">
-        <span>消耗档位参考：<strong>低</strong>（日常短文案，省点数）｜ <strong>中</strong>（均衡推荐）｜ <strong>高</strong>（复杂分析，效果更强、消耗较高）；最终扣点以实际使用账单为准。</span>
+        <span>消耗档位参考：<strong>低</strong>（轻任务省点数）｜ <strong>中</strong>（均衡推荐）｜ <strong>高</strong>（深度分析效果更强、消耗较高）；下拉框按能力类型（文本对话 / 试穿换装 / 图像质检）严格隔离，最终扣点均按实际消耗账单结算。</span>
       </div>
       <div class="table-wrap">
         <table class="crm-table">
-          <thead><tr><th>所属业务板块</th><th>具体 AI 功能</th><th>运行状态 / 计点说明</th><th style="width:360px;">选择模型</th><th style="width:80px;">开关</th></tr></thead>
+          <thead><tr><th>所属业务板块</th><th>具体 AI 功能</th><th>运行状态 / 扣款与计点说明</th><th style="width:350px;">选择模型（按能力类型隔离）</th><th style="width:80px;">开关</th></tr></thead>
           <tbody>
             ${state.features.map((f, i) => {
-              const allowedModels = state.models.filter(m => m.enabled && f.allowedModelCodes.includes(m.code));
+              const allowedModels = state.models.filter(m => m.enabled && f.allowedModelCodes.includes(m.code) && (!f.capabilityType || m.capabilityType === f.capabilityType));
               const isPaused = f.runtimeStatus !== '正常可用';
               return `
                 <tr style="${isPaused ? 'background:#fff5f5;' : ''}">
-                  <td><span class="tag tag-info">${f.module}</span></td><td><strong>${f.name}</strong></td>
+                  <td><span class="tag tag-info">${f.module}</span></td>
+                  <td>
+                    <div><strong>${f.name}</strong></div>
+                    <div style="margin-top:3px;">${featureCapTag(f.capabilityType)} <span class="tag tag-gray">${f.poolPolicy || '三池顺延'}</span></div>
+                  </td>
                   <td>
                     <span class="tag ${isPaused ? 'tag-err' : 'tag-ok'}">${f.runtimeStatus}</span>
                     ${isPaused ? `<div style="font-size:12px;color:var(--danger);margin-top:4px;line-height:1.5;"><strong>暂停原因：</strong>${f.runtimeReason || '原模型已停用且无自动兼容替代'}<br/><strong>恢复指引：</strong>请在右侧下拉框重新选择可用模型，并点击右上角「保存设置」恢复。</div>`
                       : `<div style="font-size:12px;color:var(--text-sub);margin-top:3px;">${f.trigger} · ${f.desc}</div>`}
                   </td>
                   <td>
-                    <select class="ctrl-select" style="width:100%;max-width:348px;${isPaused ? 'border-color:var(--danger);' : ''}" onchange="onFeatureModelChange(${i}, this.value)">
+                    <select class="ctrl-select" style="width:100%;max-width:338px;${isPaused ? 'border-color:var(--danger);' : ''}" onchange="onFeatureModelChange(${i}, this.value)">
                       ${isPaused ? `<option value="" selected disabled>请重选以下可用模型以恢复...</option>` : ''}
                       ${allowedModels.map(m => `<option value="${m.code}" ${!isPaused && f.selectedModel === m.code ? 'selected' : ''}>${m.name} · ${m.tierDesc}</option>`).join('')}
                     </select>
@@ -4051,7 +4109,7 @@ function renderFeatures(c) {
     </div>
 
     <div class="view-block">
-      <div class="block-head"><div class="block-title">AI 自动定时任务 <span class="tag tag-gray">独立弹窗确认后立即生效</span> <span class="block-sub">不设预算封顶 · 品牌余额不足自动跳过</span></div></div>
+      <div class="block-head"><div class="block-title">AI 自动定时任务 <span class="tag tag-gray">独立弹窗确认后立即生效</span> <span class="block-sub">仅扣品牌共享账户 · 不设预算封顶 · 余额不足自动跳过</span></div></div>
       <div class="table-wrap">
         <table class="crm-table">
           <thead><tr><th>所属业务板块</th><th>自动任务名称</th><th>运行时间</th><th>当前状态</th><th style="width:100px;">开关</th></tr></thead>
@@ -4069,22 +4127,23 @@ function renderFeatures(c) {
     </div>
 
     <div class="view-block">
-      <div class="block-head"><div class="block-title">会员端 AI 使用限额（按板块独立配置） <span class="tag tag-gray">独立弹窗确认后立即生效</span> <span class="block-sub">仅限已登录会员使用 · 关闭保护须填写原因并再次确认</span></div></div>
+      <div class="block-head"><div class="block-title">会员端 AI 扣费归属与使用限额（按板块独立配置） <span class="tag tag-gray">独立弹窗确认后立即生效</span> <span class="block-sub">基础免费限次唯一配置源 · 支持按会员归属门店独立自费</span></div></div>
       <div class="notice-bar">
-        <span>计数与提示：已完成/用户主动停止计 1 次，系统失败与系统异常不计次，首字前取消未计费不计次、已计费计 1 次，同任务重试不重复计次；超限向会员明示北京时间恢复时间（明日 00:00 / 次月 1 日 00:00）。</span>
+        <span>规则说明：仅限已登录会员使用；命中缓存直接秒出且不计费不扣次；命中独立自费门店时唯一扣除该门店自购账户（余额不足绝不顺延品牌池，对会员端脱敏提示且不扣次数）；1.1 阶段若开启会员付费加次包，消费已购次数豁免基础免费限次、仅受单日防刷硬上限保护。</span>
       </div>
       <div class="table-wrap">
         <table class="crm-table">
-          <thead><tr><th>已开通会员端业务板块</th><th>保护状态</th><th class="num">单会员每日上限</th><th class="num">单会员每月上限</th><th class="num">本板块每日总点数上限</th><th style="width:110px;">操作</th></tr></thead>
+          <thead><tr><th>已开通会员端业务板块</th><th>扣费承担方式（按归属门店）</th><th>保护状态</th><th class="num">基础免费日/月上限</th><th class="num">单日防刷硬上限</th><th class="num">品牌池日点数上限</th><th style="width:110px;">操作</th></tr></thead>
           <tbody>
             ${state.cEndGuards.map((g, idx) => `
               <tr>
                 <td><strong>${g.module}</strong></td>
+                <td>${formatCPayerSummary(g)}</td>
                 <td>${g.enabled ? '<span class="tag tag-ok">保护已开启</span>' : `<span class="tag tag-err">保护已关闭</span><div style="font-size:11px;color:var(--text-muted);margin-top:2px;">原因：${g.disableReason}</div>`}</td>
-                <td class="num">${g.enabled ? `${g.dailyPerMember} 次/天` : '—'}</td>
-                <td class="num">${g.enabled ? `${g.monthlyPerMember} 次/月` : '—'}</td>
-                <td class="num">${g.enabled ? `<strong>${fmt(g.dailyBudgetCap)}</strong> 点/天` : '—'}</td>
-                <td><button type="button" class="link-btn" onclick="openCEndGuardModal(${idx})">设置限额</button></td>
+                <td class="num">${g.enabled ? `${g.dailyPerMember} 次/天 · ${g.monthlyPerMember} 次/月` : '—'}</td>
+                <td class="num">${g.enabled ? `${g.hardDailyCap || 30} 次/天` : '—'}</td>
+                <td class="num">${g.enabled ? (g.payerMode === 'all_shop_self_pay' ? '<span style="color:var(--text-muted)">全门店自费</span>' : `<strong>${fmt(g.dailyBudgetCap)}</strong> 点/天`) : '—'}</td>
+                <td><button type="button" class="link-btn" onclick="openCEndGuardModal(${idx})">设置规则</button></td>
               </tr>
             `).join('')}
           </tbody>
@@ -4119,16 +4178,34 @@ function confirmEnableCron() {
   if (ct) { ct.enabled = true; ct.confirmedAt = '2026-12-31 09:40'; }
   closeModal('cronConfirmModal'); renderPage(); showToast('已开启该 AI 自动任务（不设预算封顶）');
 }
+function toggleCPayerScope() {
+  const mode = document.querySelector('input[name="cPayerMode"]:checked')?.value || 'brand_only';
+  document.getElementById('cSelfPayShopsBox').style.display = mode === 'selected_shop_self_pay' ? 'block' : 'none';
+  document.getElementById('cUnassignedRow').style.display = mode === 'brand_only' ? 'none' : 'block';
+}
 function openCEndGuardModal(idx) {
   const g = state.cEndGuards[idx];
   document.getElementById('cGuardIdx').value = idx;
-  document.getElementById('cgDialogTitle').textContent = `会员端限额设置 · ${g.module}`;
+  document.getElementById('cgDialogTitle').textContent = `会员端扣费与限额设置 · ${g.module}`;
+  const mode = g.payerMode || 'brand_only';
+  document.querySelectorAll('input[name="cPayerMode"]').forEach(el => { el.checked = el.value === mode; });
+  const selectedIds = new Set(g.selfPayShopIds || []);
+  document.getElementById('cSelfPayShopCheckList').innerHTML = state.dims.shop.map(sh => `
+    <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:400;margin:0;">
+      <input type="checkbox" name="cSelfPayShopChk" value="${sh.id}" ${selectedIds.has(sh.id) ? 'checked' : ''} onchange="markModalDirty()" />
+      <span>${sh.name}</span>
+    </label>
+  `).join('');
+  document.getElementById('cUnassignedPolicy').value = g.unassignedPolicy || 'brand';
   document.getElementById('cGuardEnabled').checked = !!g.enabled;
   document.getElementById('cDayMax').value = g.dailyPerMember;
   document.getElementById('cMonMax').value = g.monthlyPerMember;
+  document.getElementById('cHardDailyMax').value = g.hardDailyCap || 30;
   document.getElementById('cBudgetCap').value = g.dailyBudgetCap;
   document.getElementById('cGuardDisableReason').value = g.disableReason || '';
-  toggleCGuardFields(); openModal('cEndGuardModal');
+  toggleCPayerScope();
+  toggleCGuardFields();
+  openModal('cEndGuardModal');
 }
 function toggleCGuardFields() {
   const on = document.getElementById('cGuardEnabled').checked;
@@ -4139,26 +4216,36 @@ function toggleCGuardFields() {
 function saveCEndGuard() {
   const idx = parseInt(document.getElementById('cGuardIdx').value, 10);
   const g = state.cEndGuards[idx];
+  const payerMode = document.querySelector('input[name="cPayerMode"]:checked')?.value || 'brand_only';
+  const selfPayShopIds = payerMode === 'selected_shop_self_pay'
+    ? [...document.querySelectorAll('input[name="cSelfPayShopChk"]:checked')].map(el => el.value)
+    : [];
+  const unassignedPolicy = document.getElementById('cUnassignedPolicy').value || 'brand';
+  if (payerMode === 'selected_shop_self_pay' && !selfPayShopIds.length) {
+    showToast('请至少勾选 1 家独立自费门店，或切换为「品牌统一承担」');
+    return;
+  }
   const enabled = document.getElementById('cGuardEnabled').checked;
   const day = Math.max(1, parseInt(document.getElementById('cDayMax').value, 10) || 1);
   const mon = Math.max(1, parseInt(document.getElementById('cMonMax').value, 10) || 1);
+  const hardDailyCap = Math.max(day, parseInt(document.getElementById('cHardDailyMax').value, 10) || 30);
   const cap = Math.max(100, parseInt(document.getElementById('cBudgetCap').value, 10) || 100);
   const disableReason = document.getElementById('cGuardDisableReason').value.trim();
-  if (enabled && mon < day) { showToast('单会员每月上限不能低于每日上限'); return; }
+  if (enabled && mon < day) { showToast('基础免费每月上限不能低于每日上限'); return; }
   if (!enabled) {
     if (!disableReason) { showToast('关闭会员端限额保护必须填写原因'); return; }
-    state.pendingCGuardDisable = { idx, day, mon, cap, disableReason };
+    state.pendingCGuardDisable = { idx, payerMode, selfPayShopIds, unassignedPolicy, day, mon, hardDailyCap, cap, disableReason };
     document.getElementById('cgccBody').innerHTML = `
       <div>目标业务板块：<strong>${g.module}</strong></div>
-      <div style="margin-top:4px;">风险告知：关闭保护后，该板块不再限制单会员日/月使用次数及每日总点数上限，可能造成品牌共享账户点数快速消耗。</div>
+      <div style="margin-top:4px;">风险告知：关闭保护后，该板块不再限制单会员日/月使用次数及每日总点数上限，可能造成点数快速消耗。</div>
       <div style="margin-top:4px;">已填关闭原因（将记入操作日志）：<strong>${disableReason}</strong></div>
     `;
     document.getElementById('cGuardCloseConfirmModal').classList.add('show');
     state.activeModalId = 'cGuardCloseConfirmModal';
     return;
   }
-  Object.assign(g, { enabled: true, dailyPerMember: day, monthlyPerMember: mon, dailyBudgetCap: cap, disableReason: '' });
-  closeModal('cEndGuardModal'); renderPage(); showToast(`【${g.module}】会员端限额已保存`);
+  Object.assign(g, { enabled: true, payerMode, selfPayShopIds, unassignedPolicy, dailyPerMember: day, monthlyPerMember: mon, hardDailyCap, dailyBudgetCap: cap, disableReason: '' });
+  closeModal('cEndGuardModal'); renderPage(); showToast(`【${g.module}】会员端扣费归属与限额已保存`);
 }
 function cancelDisableCEndGuard() {
   state.pendingCGuardDisable = null;
@@ -4172,7 +4259,7 @@ function confirmDisableCEndGuard() {
   const p = state.pendingCGuardDisable;
   if (p) {
     const g = state.cEndGuards[p.idx];
-    Object.assign(g, { enabled: false, dailyPerMember: p.day, monthlyPerMember: p.mon, dailyBudgetCap: p.cap, disableReason: p.disableReason });
+    Object.assign(g, { enabled: false, payerMode: p.payerMode, selfPayShopIds: p.selfPayShopIds, unassignedPolicy: p.unassignedPolicy, dailyPerMember: p.day, monthlyPerMember: p.mon, hardDailyCap: p.hardDailyCap, dailyBudgetCap: p.cap, disableReason: p.disableReason });
     showToast(`已关闭【${g.module}】限额保护并记入操作日志`);
   }
   state.pendingCGuardDisable = null;

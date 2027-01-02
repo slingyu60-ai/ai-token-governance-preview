@@ -605,7 +605,15 @@
         <div class="form-row"><label for="nmName">对外展示名称</label><input class="ctrl-input" id="nmName" placeholder="例如：模型 D · 晓柚多模态版" oninput="markModalDirty()" /></div>
         <div class="form-row"><label for="nmCode">逻辑模型编码（英文唯一）</label><input class="ctrl-input" id="nmCode" placeholder="例如：model_d_vision" oninput="markModalDirty()" /></div>
       </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;">
+        <div class="form-row">
+          <label for="nmCapability">能力类型（强隔离）</label>
+          <select class="ctrl-select" id="nmCapability" onchange="markModalDirty()">
+            <option value="text_llm" selected>文本对话（text_llm）</option>
+            <option value="image_vton">试穿换装（image_vton）</option>
+            <option value="vision_qc">图像质检（vision_qc）</option>
+          </select>
+        </div>
         <div class="form-row">
           <label for="nmTag">对外消耗档位</label>
           <select class="ctrl-select" id="nmTag" onchange="markModalDirty()"><option value="低">低</option><option value="中" selected>中</option><option value="高">高</option></select>
@@ -623,6 +631,8 @@
         <div class="form-row">
           <label for="nmPrimary">主底层物理模型</label>
           <select class="ctrl-select" id="nmPrimary" onchange="markModalDirty()">
+            <option value="visual_001 (魔柚换装底座·真实成本直传不二次加价)">visual_001 (魔柚换装底座·真实成本直传)</option>
+            <option value="vision-qc-lite (阿里云视觉审核通道)">vision-qc-lite (阿里云视觉审核通道)</option>
             <option value="qwen-vl-max (阿里云通道)">qwen-vl-max (阿里云通道)</option>
             <option value="qwen-flash-2026 (阿里云通道)">qwen-flash-2026 (阿里云通道)</option>
             <option value="deepseek-v3.2 (火山引擎通道)">deepseek-v3.2 (火山引擎通道)</option>
@@ -632,6 +642,7 @@
         <div class="form-row">
           <label for="nmFallback">容灾备物理模型</label>
           <select class="ctrl-select" id="nmFallback" onchange="markModalDirty()">
+            <option value="vton-backup-v2 (备选视觉通道)">vton-backup-v2 (备选视觉通道)</option>
             <option value="gemini-2.5-flash (Vertex通道)">gemini-2.5-flash (Vertex通道)</option>
             <option value="deepseek-chat (火山引擎通道)">deepseek-chat (火山引擎通道)</option>
             <option value="qwen-max-latest (阿里云通道)">qwen-max-latest (阿里云通道)</option>
@@ -639,8 +650,8 @@
         </div>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;">
-        <div class="form-row" style="margin-bottom:0;"><label for="nmMarkup">加价倍率</label><input class="ctrl-input" type="number" step="0.1" min="1.0" max="5.0" id="nmMarkup" value="1.5" oninput="markModalDirty()" /></div>
-        <div class="form-row" style="margin-bottom:0;"><label for="nmMaxTokens">max_tokens</label><input class="ctrl-input" type="number" step="256" min="256" id="nmMaxTokens" value="4096" oninput="markModalDirty()" /></div>
+        <div class="form-row" style="margin-bottom:0;"><label for="nmMarkup">加价倍率（品牌统一成本×倍率×100）</label><input class="ctrl-input" type="number" step="0.1" min="1.0" max="5.0" id="nmMarkup" value="1.5" oninput="markModalDirty()" /></div>
+        <div class="form-row" style="margin-bottom:0;"><label for="nmMaxTokens">max_tokens（生图填 0）</label><input class="ctrl-input" type="number" step="256" min="0" id="nmMaxTokens" value="4096" oninput="markModalDirty()" /></div>
         <div class="form-row" style="margin-bottom:0;"><label for="nmTimeoutMs">timeout_ms</label><input class="ctrl-input" type="number" step="1000" min="5000" id="nmTimeoutMs" value="30000" oninput="markModalDirty()" /></div>
       </div>
     </div>
@@ -700,11 +711,29 @@
       </div>
       <div class="form-row"><label for="nfName">具体 AI 功能名称</label><input class="ctrl-input" id="nfName" placeholder="例如：导购跟进纪要总结" oninput="markModalDirty()" /></div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div class="form-row">
+          <label for="nfCapability">能力类型（白名单按同能力强隔离）</label>
+          <select class="ctrl-select" id="nfCapability" onchange="renderNfModelsBox();markModalDirty()">
+            <option value="text_llm" selected>文本对话（text_llm）</option>
+            <option value="image_vton">试穿换装（image_vton）</option>
+            <option value="vision_qc">图像质检（vision_qc）</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label for="nfPoolPolicy">扣款池策略</label>
+          <select class="ctrl-select" id="nfPoolPolicy" onchange="markModalDirty()">
+            <option value="cascade_3pool" selected>三池顺延（品牌 → 门店 → 个人）</option>
+            <option value="brand_only">仅扣品牌共享池（定时/爆款预渲染）</option>
+            <option value="c_end_routed">按 C 端归属路由（品牌或会员归属门店自费）</option>
+          </select>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
         <div class="form-row"><label for="nfTrigger">触发端类型</label><select class="ctrl-select" id="nfTrigger" onchange="markModalDirty()"><option value="B端人工">B端人工</option><option value="B端定时任务">B端定时任务</option><option value="C端会员">C端会员</option></select></div>
         <div class="form-row"><label for="nfBilling">计费方式</label><select class="ctrl-select" id="nfBilling" onchange="markModalDirty()"><option value="轻量 Redis 软预扣">轻量 Redis 软预扣</option><option value="重任务预扣结算">重任务预扣结算</option></select></div>
       </div>
       <div class="form-row" style="margin-bottom:0;">
-        <label>开放模型白名单（至少勾选 1 个对外模型 · 标注当前启停状态）</label>
+        <label>开放模型白名单（仅展示同能力类型对外模型 · 至少勾选 1 个）</label>
         <div class="check-grid" id="nfModelsBox" style="grid-template-columns:1fr;"></div>
       </div>
     </div>
@@ -859,25 +888,39 @@ const state = {
 
   logicalModels: [
     {
-      code: 'model_a_fast', name: '模型 A · 晓柚极速版', tierTag: '低',
-      allowedModules: ['导购私域工具', '基础文本辅助'],
+      code: 'model_a_fast', name: '模型 A · 晓柚极速版', capabilityType: 'text_llm', tierTag: '低',
+      allowedModules: ['导购私域工具', '基础文本辅助', 'C 端会员 AI 问答'],
       fallbackLogical: 'model_b_std',
       primary: 'qwen-flash-2026 (阿里云通道)', fallback: 'deepseek-chat (火山引擎通道)',
       markup: 1.5, maxTokens: 2048, timeoutMs: 25000, scope: 'all', enabled: true
     },
     {
-      code: 'model_b_std', name: '模型 B · 晓柚主力版', tierTag: '中',
-      allowedModules: ['导购私域工具', '营销画布 2.0', '会员旅程 2.0', 'AI 定时任务', 'C 端会员 AI 穿搭'],
+      code: 'model_b_std', name: '模型 B · 晓柚主力版', capabilityType: 'text_llm', tierTag: '中',
+      allowedModules: ['导购私域工具', '营销画布 2.0', '会员旅程 2.0', 'AI 定时任务', 'C 端会员 AI 问答'],
       fallbackLogical: 'model_a_fast',
       primary: 'deepseek-v3.2 (火山引擎通道)', fallback: 'qwen-max-latest (阿里云通道)',
       markup: 1.5, maxTokens: 4096, timeoutMs: 35000, scope: 'all', enabled: true
     },
     {
-      code: 'model_c_pro', name: '模型 C · 晓柚深度思考版', tierTag: '高',
+      code: 'model_c_pro', name: '模型 C · 晓柚深度思考版', capabilityType: 'text_llm', tierTag: '高',
       allowedModules: ['营销画布 2.0', '会员旅程 2.0'],
       fallbackLogical: '',
       primary: 'gemini-2.5-pro (Vertex通道)', fallback: 'deepseek-r1 (火山引擎通道)',
       markup: 1.6, maxTokens: 8192, timeoutMs: 60000, scope: 'all', enabled: true
+    },
+    {
+      code: 'model_v1_vton', name: '模型 V1 · 晓柚试穿换装版', capabilityType: 'image_vton', tierTag: '中',
+      allowedModules: ['C 端会员 AI 穿搭'],
+      fallbackLogical: '',
+      primary: 'visual_001 (魔柚换装底座·真实成本直传不二次加价)', fallback: 'vton-backup-v2 (备选视觉通道)',
+      markup: 1.5, maxTokens: 0, timeoutMs: 45000, scope: 'all', enabled: true
+    },
+    {
+      code: 'model_q1_qc', name: '模型 Q1 · 晓柚图像质检版', capabilityType: 'vision_qc', tierTag: '低',
+      allowedModules: ['C 端会员 AI 穿搭'],
+      fallbackLogical: '',
+      primary: 'vision-qc-lite (阿里云视觉审核通道)', fallback: 'qwen-vl-flash (阿里云通道)',
+      markup: 1.5, maxTokens: 512, timeoutMs: 12000, scope: 'all', enabled: true
     }
   ],
   // 真实租户当前选用映射（停用模型时逐功能逐运营中心精确计算影响并实际落盘切换或暂停状态）
@@ -885,6 +928,7 @@ const state = {
     { opId: 'OP-101', opName: '示范服饰集团 A', featureCode: 'guide_script_polish', modelCode: 'model_a_fast', status: '正常', note: '' },
     { opId: 'OP-101', opName: '示范服饰集团 A', featureCode: 'guide_moments_copy', modelCode: 'model_b_std', status: '正常', note: '' },
     { opId: 'OP-101', opName: '示范服饰集团 A', featureCode: 'canvas_ai_advice', modelCode: 'model_b_std', status: '正常', note: '' },
+    { opId: 'OP-101', opName: '示范服饰集团 A', featureCode: 'c_outfit_tryon', modelCode: 'model_v1_vton', status: '正常', note: '' },
     { opId: 'OP-102', opName: '示范轻奢女装 B', featureCode: 'cron_ai_refresh', modelCode: 'model_b_std', status: '正常', note: '' },
     { opId: 'OP-104', opName: '示范运动鞋服 D', featureCode: 'canvas_ai_advice', modelCode: 'model_c_pro', status: '正常', note: '' }
   ],
@@ -948,12 +992,14 @@ const state = {
     { billNo: 'BL-20261229-102', walletId: 'W-OP102-BRAND', feature: '会员看板 AI 洞察', netPts: 10, refundedPts: 0 }
   ],
   featureRegistry: [
-    { code: 'guide_script_polish', module: '导购私域工具', name: '导购话术润色（首批预置）', trigger: 'B端人工', billing: '轻量 Redis 软预扣', allowedModelCodes: ['model_a_fast', 'model_b_std'], status: true },
-    { code: 'guide_moments_copy', module: '导购私域工具', name: '朋友圈种草文案生成', trigger: 'B端人工', billing: '轻量 Redis 软预扣', allowedModelCodes: ['model_a_fast', 'model_b_std'], status: true },
-    { code: 'canvas_ai_advice', module: '营销画布 2.0', name: '画布 AI 结论生成', trigger: 'B端人工', billing: '重任务预扣结算', allowedModelCodes: ['model_b_std', 'model_c_pro'], status: true },
-    { code: 'cron_ai_refresh', module: 'AI 定时任务', name: 'AI 定时刷新框架', trigger: 'B端定时任务', billing: '重任务预扣结算', allowedModelCodes: ['model_b_std'], status: true },
-    { code: 'c_end_outfit_ai', module: 'C 端会员 AI 穿搭', name: '会员端穿搭推荐', trigger: 'C端会员', billing: '重任务预扣结算', allowedModelCodes: ['model_b_std'], status: true },
-    { code: 'c_end_qa_ai', module: 'C 端会员 AI 问答', name: '会员端智能导购问答', trigger: 'C端会员', billing: '轻量 Redis 软预扣', allowedModelCodes: ['model_a_fast', 'model_b_std'], status: true }
+    { code: 'guide_script_polish', module: '导购私域工具', name: '导购话术润色（首批预置）', capabilityType: 'text_llm', trigger: 'B端人工', poolPolicy: 'cascade_3pool', billing: '轻量 Redis 软预扣', allowedModelCodes: ['model_a_fast', 'model_b_std'], status: true },
+    { code: 'guide_moments_copy', module: '导购私域工具', name: '朋友圈种草文案生成', capabilityType: 'text_llm', trigger: 'B端人工', poolPolicy: 'cascade_3pool', billing: '轻量 Redis 软预扣', allowedModelCodes: ['model_a_fast', 'model_b_std'], status: true },
+    { code: 'canvas_ai_advice', module: '营销画布 2.0', name: '画布 AI 结论生成', capabilityType: 'text_llm', trigger: 'B端人工', poolPolicy: 'cascade_3pool', billing: '重任务预扣结算', allowedModelCodes: ['model_b_std', 'model_c_pro'], status: true },
+    { code: 'cron_ai_refresh', module: 'AI 定时任务', name: 'AI 定时刷新框架', capabilityType: 'text_llm', trigger: 'B端定时任务', poolPolicy: 'brand_only', billing: '重任务预扣结算', allowedModelCodes: ['model_b_std'], status: true },
+    { code: 'c_outfit_tryon', module: 'C 端会员 AI 穿搭', name: '会员端单品 AI 试穿（含 1.1A Beta）', capabilityType: 'image_vton', trigger: 'C端会员', poolPolicy: 'c_end_routed', billing: '重任务预扣结算', allowedModelCodes: ['model_v1_vton'], status: true },
+    { code: 'c_outfit_photo_qc', module: 'C 端会员 AI 穿搭', name: '本人照上传质检（会员免次·按实扣点）', capabilityType: 'vision_qc', trigger: 'C端会员', poolPolicy: 'c_end_routed', billing: '轻量 Redis 软预扣', allowedModelCodes: ['model_q1_qc'], status: true },
+    { code: 'b_outfit_prerender', module: 'C 端会员 AI 穿搭', name: '后台爆款一键预渲染加速', capabilityType: 'image_vton', trigger: 'B端人工', poolPolicy: 'brand_only', billing: '重任务预扣结算', allowedModelCodes: ['model_v1_vton'], status: true },
+    { code: 'c_end_qa_ai', module: 'C 端会员 AI 问答', name: '会员端智能导购问答', capabilityType: 'text_llm', trigger: 'C端会员', poolPolicy: 'c_end_routed', billing: '轻量 Redis 软预扣', allowedModelCodes: ['model_a_fast', 'model_b_std'], status: true }
   ],
   manualCredits: [
     { no: 'MC-20261229-03', time: '2026-12-29 17:45', opId: 'OP-101', op: '示范服饰集团 A', walletId: 'W-OP101-BRAND', pool: '品牌共享账户（示范服饰集团 A）', type: '直接给运营中心加点', rmb: 0, pts: 5000, voidedPts: 0, balBefore: 123465, balAfter: 128465, contractRef: '—', related: '—', ref: '大客户续约直充审批单 #908', operator: 'admin' },
@@ -1173,6 +1219,16 @@ function runDangerConfirm() {
 }
 
 function tierTagClass(tag) { return tag === '低' ? 'tag-ok' : tag === '中' ? 'tag-info' : 'tag-err'; }
+function capBadge(cap) {
+  if (cap === 'image_vton') return '<span class="tag tag-warn">试穿换装</span>';
+  if (cap === 'vision_qc') return '<span class="tag tag-info">图像质检</span>';
+  return '<span class="tag tag-gray">文本对话</span>';
+}
+function poolPolicyBadge(p) {
+  if (p === 'brand_only') return '<span class="tag tag-info">仅扣品牌池</span>';
+  if (p === 'c_end_routed') return '<span class="tag tag-warn">C端归属路由</span>';
+  return '<span class="tag tag-gray">三池顺延</span>';
+}
 function getModelName(code) {
   if (!code) return '无预设兼容替代';
   const m = state.logicalModels.find(x => x.code === code);
@@ -1185,7 +1241,7 @@ function getWalletById(id) { return state.wallets.find(w => w.id === id); }
 
 // ================= 页面 1：模型切换平台（含动态 AI 功能注册表子页） =================
 function renderModels(c) {
-  setBreadcrumb('模型切换', '操作中心 / AI 管理 / 模型切换', '管理对外逻辑模型与底层通道热切换，并维护动态 AI 功能注册表与模型白名单；停用模型或关闭全局功能前均做影响确认并记入 5 年审计。');
+  setBreadcrumb('模型切换', '操作中心 / AI 管理 / 模型切换', '按能力类型（文本对话/试穿换装/图像质检）隔离管理对外逻辑模型与底层通道热切换，并维护动态 AI 功能注册表与扣款池策略。');
   c.innerHTML = `
     <div class="view-block" style="padding-bottom:6px;">
       <div class="crm-tabs" role="tablist" style="margin-bottom:0;border-bottom:none;">
@@ -1197,18 +1253,19 @@ function renderModels(c) {
     ${state.modelTab === 'features' ? `
       <div class="view-block">
         <div class="block-head">
-          <div class="block-title">动态 AI 功能注册表 <span class="block-sub">维护所属业务板块、具体 AI 功能及允许使用的对外模型白名单；全局关闭前须确认影响</span></div>
+          <div class="block-title">动态 AI 功能注册表 <span class="block-sub">按能力类型强隔离模型白名单，并定义扣款池策略（三池顺延 / 仅扣品牌池 / C端按会员归属门店路由）</span></div>
           <button type="button" class="btn btn-primary" onclick="openAddFeatureModal()">新增注册功能</button>
         </div>
         <div class="table-wrap">
           <table class="crm-table">
-            <thead><tr><th>功能编码</th><th>所属业务板块</th><th>具体 AI 功能名称</th><th>触发端类型</th><th>计费方式</th><th>开放模型白名单</th><th>全局启用</th></tr></thead>
+            <thead><tr><th>功能编码</th><th>所属业务板块</th><th>具体 AI 功能名称</th><th>能力类型</th><th>触发端 / 扣款池策略</th><th>计费方式</th><th>开放模型白名单</th><th>全局启用</th></tr></thead>
             <tbody>
               ${state.featureRegistry.length ? state.featureRegistry.map((f, idx) => `
                 <tr>
                   <td style="font-family:monospace;font-size:12px;">${f.code}</td>
                   <td><span class="tag tag-info">${f.module}</span></td><td><strong>${f.name}</strong></td>
-                  <td><span class="tag tag-gray">${f.trigger}</span></td><td>${f.billing}</td>
+                  <td>${capBadge(f.capabilityType)}</td>
+                  <td><span class="tag tag-gray">${f.trigger}</span> ${poolPolicyBadge(f.poolPolicy)}</td><td>${f.billing}</td>
                   <td>${f.allowedModelCodes.map(mc => {
                     const mObj = state.logicalModels.find(x => x.code === mc);
                     const disabledNote = mObj && !mObj.enabled ? ' (已停用)' : '';
@@ -1216,7 +1273,7 @@ function renderModels(c) {
                   }).join('')}</td>
                   <td><label class="switch" aria-label="全局启停 ${f.name}"><input type="checkbox" ${f.status?'checked':''} onchange="handleFeatureSwitch(${idx}, this)" /><span class="slider"></span></label></td>
                 </tr>
-              `).join('') : `<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:24px;">暂无已注册 AI 功能，请点击右上角「新增注册功能」添加</td></tr>`}
+              `).join('') : `<tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:24px;">暂无已注册 AI 功能，请点击右上角「新增注册功能」添加</td></tr>`}
             </tbody>
           </table>
         </div>
@@ -1224,17 +1281,17 @@ function renderModels(c) {
     ` : `
       <div class="view-block">
         <div class="block-head">
-          <div class="block-title">对外模型与底层通道配置 <span class="block-sub">保存后即时生效；停用时自动按功能支持范围切换替代模型或暂停</span></div>
+          <div class="block-title">对外模型与底层通道配置 <span class="block-sub">按能力类型隔离 · 无论上游按Token/按张/按次，品牌侧统一按实际人民币成本×倍率×100折算扣点</span></div>
           <button type="button" class="btn btn-primary" onclick="openAddModelModal()">新建对外模型</button>
         </div>
         <div class="notice-bar">
-          <span>说明：商家仅能看到「对外展示名称」与「消耗档位（低 / 中 / 高）」；正在进行中的任务仍按原模型完成，不会中断。</span>
+          <span>说明：商家仅能看到「对外展示名称」与「消耗档位（低 / 中 / 高）」；魔柚 <code>visual_001</code> 按底层真实成本直传不二次加价；正在进行中的任务仍按原模型完成。</span>
         </div>
         <div class="table-wrap">
           <table class="crm-table">
             <thead>
               <tr>
-                <th>对外展示模型（客户可见）</th><th>适用业务板块</th><th>停用预设兼容替代</th>
+                <th>对外展示模型（客户可见）</th><th>能力类型 / 适用板块</th><th>停用预设兼容替代</th>
                 <th>主 / 备物理模型（内部）</th><th class="num">加价倍率</th><th class="num">max_tokens / timeout</th>
                 <th style="width:82px;">状态</th><th style="width:84px;">操作</th>
               </tr>
@@ -1246,14 +1303,14 @@ function renderModels(c) {
                     <div><strong>${m.name}</strong> <span class="tag ${tierTagClass(m.tierTag)}">消耗档位：${m.tierTag}</span></div>
                     <div style="font-size:12px;color:var(--text-muted)">${m.code} · ${m.scope === 'canary' ? '<span style="color:var(--brand)">测试品牌灰度 (OP-1001)</span>' : '全网生效'}</div>
                   </td>
-                  <td>${m.allowedModules.map(x => `<span class="tag tag-gray" style="margin:2px;">${x}</span>`).join('')}</td>
+                  <td><div style="margin-bottom:4px;">${capBadge(m.capabilityType)}</div>${m.allowedModules.map(x => `<span class="tag tag-gray" style="margin:2px;">${x}</span>`).join('')}</td>
                   <td style="font-size:12px;">${m.fallbackLogical ? `<span class="tag tag-ok">${getModelName(m.fallbackLogical)}</span>` : '<span class="tag tag-err">无替代（停用将暂停功能）</span>'}</td>
                   <td>
                     <div><strong>主：</strong>${m.primary}</div>
                     <div style="font-size:12px;color:var(--text-sub);"><strong>备：</strong>${m.fallback}</div>
                   </td>
                   <td class="num"><strong style="color:var(--danger);">${m.markup.toFixed(1)}x</strong></td>
-                  <td class="num"><div>${fmt(m.maxTokens)}</div><div style="font-size:11px;color:var(--text-muted);">${m.timeoutMs} ms</div></td>
+                  <td class="num"><div>${m.maxTokens > 0 ? fmt(m.maxTokens) : '非文本/按图'}</div><div style="font-size:11px;color:var(--text-muted);">${m.timeoutMs} ms</div></td>
                   <td><label class="switch" aria-label="启停 ${m.name}"><input type="checkbox" ${m.enabled?'checked':''} onchange="handleModelSwitch(${idx}, this)" /><span class="slider"></span></label></td>
                   <td><button type="button" class="link-btn" onclick="openRouteEdit('${m.code}')">热切换</button></td>
                 </tr>
@@ -1443,6 +1500,7 @@ function handleModelSwitch(idx, checkbox) {
 function openAddModelModal() {
   document.getElementById('nmName').value = '';
   document.getElementById('nmCode').value = '';
+  document.getElementById('nmCapability').value = 'text_llm';
   document.getElementById('nmTag').value = '中';
   document.getElementById('nmModulesBox').innerHTML = ADMIN_MODULES.map((mod, i) => `
     <label><input type="checkbox" name="nmModChk" value="${mod}" ${i === 0 ? 'checked' : ''} onchange="markModalDirty()" /> <span>${mod}</span></label>
@@ -1457,22 +1515,24 @@ function openAddModelModal() {
 function confirmAddModel() {
   const name = document.getElementById('nmName').value.trim();
   const code = document.getElementById('nmCode').value.trim();
+  const capabilityType = document.getElementById('nmCapability').value;
   const tierTag = document.getElementById('nmTag').value;
   const fallbackLogical = document.getElementById('nmFallbackLogical').value;
   const mods = [...document.querySelectorAll('input[name="nmModChk"]:checked')].map(el => el.value);
   const primary = document.getElementById('nmPrimary').value;
   const fallback = document.getElementById('nmFallback').value;
   const markup = parseFloat(document.getElementById('nmMarkup').value) || 1.5;
-  const maxTokens = parseInt(document.getElementById('nmMaxTokens').value, 10) || 4096;
+  const maxTokens = parseInt(document.getElementById('nmMaxTokens').value, 10);
+  const safeMaxTokens = Number.isNaN(maxTokens) ? 4096 : Math.max(0, maxTokens);
   const timeoutMs = parseInt(document.getElementById('nmTimeoutMs').value, 10) || 30000;
   if (!name || !code) { showToast('请填写对外展示名称与唯一逻辑编码'); return; }
   if (!mods.length) { showToast('请至少勾选 1 个适用业务板块'); return; }
   if (state.logicalModels.some(x => x.code === code)) { showToast(`编码 ${code} 已存在`); return; }
   state.logicalModels.push({
-    code, name, tierTag, allowedModules: mods,
-    fallbackLogical, primary, fallback, markup, maxTokens, timeoutMs, scope: 'all', enabled: true
+    code, name, capabilityType, tierTag, allowedModules: mods,
+    fallbackLogical, primary, fallback, markup, maxTokens: safeMaxTokens, timeoutMs, scope: 'all', enabled: true
   });
-  const snap = { tierTag, primary, fallback, fallbackLogical, markup, maxTokens, timeoutMs, scope: 'all', effectiveScope: 'all' };
+  const snap = { capabilityType, tierTag, primary, fallback, fallbackLogical, markup, maxTokens: safeMaxTokens, timeoutMs, scope: 'all', effectiveScope: 'all' };
   const audId = 'AUD-' + Date.now().toString().slice(-8);
   state.routeAudits.unshift({ id: audId, time: nowBJ(), operator: 'admin', modelCode: code, model: name, effectiveScope: 'all', beforeSnap: snap, afterSnap: snap, scope: '全网生效', reason: '新建对外逻辑模型' });
   state.globalAudits.unshift({ id: 'GA-' + Date.now().toString().slice(-8), time: nowBJ(), date: todayBJ(), operator: 'admin (平台超管)', target: code, action: '新建对外逻辑模型', scope: '全网生效', reason: '新建发布', ref: audId, beforeJson: null, afterJson: snap });
@@ -2096,32 +2156,41 @@ function confirmManualCredit() {
   showToast(`已校验密码并更新唯一钱包【${w.name}】，余额 ${fmt(balBefore)} → ${fmt(w.balance)} 点`);
 }
 
-function openAddFeatureModal() {
-  document.getElementById('nfCode').value = '';
-  document.getElementById('nfName').value = '';
+function renderNfModelsBox() {
+  const cap = document.getElementById('nfCapability').value;
   const box = document.getElementById('nfModelsBox');
-  if (!state.logicalModels.length) {
-    box.innerHTML = `<div style="font-size:12px;color:var(--danger);">当前尚未发布任何对外模型，请先在「对外模型与路由配置」中新建对外模型。</div>`;
+  const matched = state.logicalModels.filter(m => (m.capabilityType || 'text_llm') === cap);
+  if (!matched.length) {
+    box.innerHTML = `<div style="font-size:12px;color:var(--danger);">当前尚未发布「${cap}」能力类型的对外模型，请先在「对外模型与路由配置」中新建对应能力模型。</div>`;
   } else {
-    box.innerHTML = state.logicalModels.map((m, i) => `
+    box.innerHTML = matched.map((m, i) => `
       <label><input type="checkbox" name="nfModelChk" value="${m.code}" ${i < 2 && m.enabled ? 'checked' : ''} onchange="markModalDirty()" />
         <span>${m.name}（<code>${m.code}</code> · ${m.enabled ? '<span style="color:var(--success)">启用</span>' : '<span style="color:var(--danger)">已停用</span>'}）</span>
       </label>
     `).join('');
   }
+}
+function openAddFeatureModal() {
+  document.getElementById('nfCode').value = '';
+  document.getElementById('nfName').value = '';
+  document.getElementById('nfCapability').value = 'text_llm';
+  document.getElementById('nfPoolPolicy').value = 'cascade_3pool';
+  renderNfModelsBox();
   openModal('addFeatureModal');
 }
 function confirmAddFeature() {
   const code = document.getElementById('nfCode').value.trim();
   const module = document.getElementById('nfModule').value;
   const name = document.getElementById('nfName').value.trim();
+  const capabilityType = document.getElementById('nfCapability').value;
+  const poolPolicy = document.getElementById('nfPoolPolicy').value;
   const trigger = document.getElementById('nfTrigger').value;
   const billing = document.getElementById('nfBilling').value;
   const allowedModelCodes = [...document.querySelectorAll('input[name="nfModelChk"]:checked')].map(el => el.value);
   if (!code || !name) { showToast('请填写功能编码与功能名称'); return; }
-  if (!allowedModelCodes.length) { showToast('请至少勾选 1 个允许使用的对外模型'); return; }
+  if (!allowedModelCodes.length) { showToast('请至少勾选 1 个同能力类型对外模型'); return; }
   if (state.featureRegistry.some(f => f.code === code)) { showToast(`功能编码 ${code} 已存在`); return; }
-  state.featureRegistry.push({ code, module, name, trigger, billing, allowedModelCodes, status: true });
+  state.featureRegistry.push({ code, module, name, capabilityType, trigger, poolPolicy, billing, allowedModelCodes, status: true });
   closeModal('addFeatureModal'); renderPage(); showToast(`已注册新功能【${module} · ${name}】`);
 }
 
