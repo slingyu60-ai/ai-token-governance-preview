@@ -889,7 +889,7 @@ const state = {
   logicalModels: [
     {
       code: 'model_a_fast', name: '模型 A · 晓柚极速版', capabilityType: 'text_llm', tierTag: '低',
-      allowedModules: ['导购私域工具', '基础文本辅助', 'C 端会员 AI 问答'],
+      allowedModules: ['导购私域工具', '基础文本辅助', '营销画布 2.0', 'C 端会员 AI 问答'],
       fallbackLogical: 'model_b_std',
       primary: 'qwen-flash-2026 (阿里云通道)', fallback: 'deepseek-chat (火山引擎通道)',
       markup: 1.5, maxTokens: 2048, timeoutMs: 25000, scope: 'all', enabled: true
@@ -926,11 +926,11 @@ const state = {
   // 真实租户当前选用映射（停用模型时逐功能逐运营中心精确计算影响并实际落盘切换或暂停状态）
   tenantModelBindings: [
     { opId: 'OP-101', opName: '示范服饰集团 A', featureCode: 'guide_script_polish', modelCode: 'model_a_fast', status: '正常', note: '' },
-    { opId: 'OP-101', opName: '示范服饰集团 A', featureCode: 'guide_moments_copy', modelCode: 'model_b_std', status: '正常', note: '' },
-    { opId: 'OP-101', opName: '示范服饰集团 A', featureCode: 'canvas_ai_advice', modelCode: 'model_b_std', status: '正常', note: '' },
+    { opId: 'OP-101', opName: '示范服饰集团 A', featureCode: 'canvas_ai_audience_draft', modelCode: 'model_a_fast', status: '正常', note: '' },
+    { opId: 'OP-101', opName: '示范服饰集团 A', featureCode: 'canvas_ai_single_diag', modelCode: 'model_b_std', status: '正常', note: '' },
     { opId: 'OP-101', opName: '示范服饰集团 A', featureCode: 'c_outfit_tryon', modelCode: 'model_v1_vton', status: '正常', note: '' },
     { opId: 'OP-102', opName: '示范轻奢女装 B', featureCode: 'cron_ai_refresh', modelCode: 'model_b_std', status: '正常', note: '' },
-    { opId: 'OP-104', opName: '示范运动鞋服 D', featureCode: 'canvas_ai_advice', modelCode: 'model_c_pro', status: '正常', note: '' }
+    { opId: 'OP-104', opName: '示范运动鞋服 D', featureCode: 'canvas_ai_product_demand', modelCode: 'model_c_pro', status: '正常', note: '' }
   ],
   routeAudits: [
     {
@@ -985,8 +985,8 @@ const state = {
   ],
   // 归属具体唯一钱包的原任务账单（含已累计退点，防超额冲正）
   refundableBills: [
-    { billNo: 'BL-20261230-008', walletId: 'W-OP101-BRAND', feature: '画布 AI 结论生成', netPts: 21, refundedPts: 0 },
-    { billNo: 'BL-20261230-005', walletId: 'W-OP101-BRAND', feature: '营销人群智能圈选建议', netPts: 15, refundedPts: 5 },
+    { billNo: 'BL-20261230-008', walletId: 'W-OP101-BRAND', feature: '单画布诊断与调优（M5）', netPts: 21, refundedPts: 0 },
+    { billNo: 'BL-20261230-005', walletId: 'W-OP101-BRAND', feature: '✦ AI 圈人草稿', netPts: 15, refundedPts: 5 },
     { billNo: 'BL-20261231-088', walletId: 'W-OP101-S301', feature: '导购话术润色', netPts: 6, refundedPts: 0 },
     { billNo: 'BL-20261231-041', walletId: 'W-OP101-E908', feature: '导购话术润色', netPts: 2, refundedPts: 0 },
     { billNo: 'BL-20261229-102', walletId: 'W-OP102-BRAND', feature: '会员看板 AI 洞察', netPts: 10, refundedPts: 0 }
@@ -994,7 +994,12 @@ const state = {
   featureRegistry: [
     { code: 'guide_script_polish', module: '导购私域工具', name: '导购话术润色（首批预置）', capabilityType: 'text_llm', trigger: 'B端人工', poolPolicy: 'cascade_3pool', billing: '轻量 Redis 软预扣', allowedModelCodes: ['model_a_fast', 'model_b_std'], status: true },
     { code: 'guide_moments_copy', module: '导购私域工具', name: '朋友圈种草文案生成', capabilityType: 'text_llm', trigger: 'B端人工', poolPolicy: 'cascade_3pool', billing: '轻量 Redis 软预扣', allowedModelCodes: ['model_a_fast', 'model_b_std'], status: true },
-    { code: 'canvas_ai_advice', module: '营销画布 2.0', name: '画布 AI 结论生成', capabilityType: 'text_llm', trigger: 'B端人工', poolPolicy: 'cascade_3pool', billing: '重任务预扣结算', allowedModelCodes: ['model_b_std', 'model_c_pro'], status: true },
+    { code: 'canvas_ai_audience_draft', module: '营销画布 2.0', name: '✦ AI 圈人草稿（严格 JSON · <8s 超时）', capabilityType: 'text_llm', trigger: 'B端人工', poolPolicy: 'cascade_3pool', billing: '轻量 Redis 软预扣', jsonMode: true, sceneTimeoutMs: 8000, allowedModelCodes: ['model_a_fast', 'model_b_std'], status: true },
+    { code: 'canvas_ai_global_goal', module: '营销画布 2.0', name: '全局目标复盘与下期建议（M4 · 7天缓存）', capabilityType: 'text_llm', trigger: 'B端人工', poolPolicy: 'brand_only', billing: '重任务预扣结算', allowedModelCodes: ['model_b_std', 'model_c_pro'], status: true },
+    { code: 'canvas_ai_product_demand', module: '营销画布 2.0', name: '商品刚需选品建议（M3 · 7天缓存）', capabilityType: 'text_llm', trigger: 'B端人工', poolPolicy: 'brand_only', billing: '重任务预扣结算', allowedModelCodes: ['model_b_std', 'model_c_pro'], status: true },
+    { code: 'canvas_ai_single_diag', module: '营销画布 2.0', name: '单画布诊断与调优（M5 · 7天缓存）', capabilityType: 'text_llm', trigger: 'B端人工', poolPolicy: 'brand_only', billing: '重任务预扣结算', allowedModelCodes: ['model_b_std', 'model_c_pro'], status: true },
+    { code: 'canvas_ai_node_overview', module: '营销画布 2.0', name: '节点结论与优化建议（M6 · 7天缓存）', capabilityType: 'text_llm', trigger: 'B端人工', poolPolicy: 'brand_only', billing: '重任务预扣结算', allowedModelCodes: ['model_a_fast', 'model_b_std'], status: true },
+    { code: 'canvas_ai_roi_advice', module: '营销画布 2.0', name: '投产结论与优化建议（M7 · 7天缓存）', capabilityType: 'text_llm', trigger: 'B端人工', poolPolicy: 'brand_only', billing: '重任务预扣结算', allowedModelCodes: ['model_a_fast', 'model_b_std'], status: true },
     { code: 'cron_ai_refresh', module: 'AI 定时任务', name: 'AI 定时刷新框架', capabilityType: 'text_llm', trigger: 'B端定时任务', poolPolicy: 'brand_only', billing: '重任务预扣结算', allowedModelCodes: ['model_b_std'], status: true },
     { code: 'c_outfit_tryon', module: 'C 端会员 AI 穿搭', name: '会员端单品 AI 试穿（含 1.1A Beta）', capabilityType: 'image_vton', trigger: 'C端会员', poolPolicy: 'c_end_routed', billing: '重任务预扣结算', allowedModelCodes: ['model_v1_vton'], status: true },
     { code: 'c_outfit_photo_qc', module: 'C 端会员 AI 穿搭', name: '本人照上传质检（会员免次·按实扣点）', capabilityType: 'vision_qc', trigger: 'C端会员', poolPolicy: 'c_end_routed', billing: '轻量 Redis 软预扣', allowedModelCodes: ['model_q1_qc'], status: true },

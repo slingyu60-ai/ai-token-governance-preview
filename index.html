@@ -1219,7 +1219,12 @@ const state = {
   features: [
     { code: 'guide_script_polish',  moduleCode: 'M_GUIDE',     module: '导购私域工具',   name: '导购话术润色',       capabilityType: 'text_llm',   poolPolicy: '三池顺延',     trigger: '员工主动使用', desc: '按实际消耗结算，以账单为准',                                     allowedModelCodes: ['model_a_fast', 'model_b_std'], selectedModel: 'model_a_fast',  enabled: true, runtimeStatus: '正常可用', runtimeReason: '' },
     { code: 'guide_moments_copy',   moduleCode: 'M_GUIDE',     module: '导购私域工具',   name: '朋友圈种草文案生成', capabilityType: 'text_llm',   poolPolicy: '三池顺延',     trigger: '员工主动使用', desc: '按实际消耗结算，以账单为准',                                     allowedModelCodes: ['model_a_fast', 'model_b_std'], selectedModel: 'model_a_fast',  enabled: true, runtimeStatus: '正常可用', runtimeReason: '' },
-    { code: 'canvas_ai_advice',     moduleCode: 'M_CANVAS',    module: '营销画布 2.0',   name: '画布 AI 结论生成',    capabilityType: 'text_llm',   poolPolicy: '三池顺延',     trigger: '员工主动使用', desc: '按任务实际消耗结算，以账单为准',                                 allowedModelCodes: ['model_b_std', 'model_c_pro'],  selectedModel: 'model_b_std',   enabled: true, runtimeStatus: '正常可用', runtimeReason: '' },
+    { code: 'canvas_ai_audience_draft', moduleCode: 'M_CANVAS',    module: '营销画布 2.0',   name: '✦ AI 圈人草稿（触发器叠加筛选）', capabilityType: 'text_llm',   poolPolicy: '三池顺延',     trigger: '画布编辑器·实时', desc: '实时返回不缓存 · 严格 JSON 输出（<8s超时，非法JSON重试失败0点）', allowedModelCodes: ['model_a_fast', 'model_b_std'], selectedModel: 'model_a_fast',  enabled: true, runtimeStatus: '正常可用', runtimeReason: '' },
+    { code: 'canvas_ai_global_goal',    moduleCode: 'M_CANVAS',    module: '营销画布 2.0',   name: '全局目标复盘与下期建议（M4）',     capabilityType: 'text_llm',   poolPolicy: '仅扣品牌池',   trigger: '7天缓存·手动重算', desc: '命中 7 天缓存 0 扣点不入账；仅扣品牌共享池，不顺延门店/个人池', allowedModelCodes: ['model_b_std', 'model_c_pro'],  selectedModel: 'model_b_std',   enabled: true, runtimeStatus: '正常可用', runtimeReason: '' },
+    { code: 'canvas_ai_product_demand', moduleCode: 'M_CANVAS',    module: '营销画布 2.0',   name: '商品刚需选品建议（M3）',           capabilityType: 'text_llm',   poolPolicy: '仅扣品牌池',   trigger: '7天缓存·手动重算', desc: '命中 7 天缓存 0 扣点不入账；仅扣品牌共享池，不顺延门店/个人池', allowedModelCodes: ['model_b_std', 'model_c_pro'],  selectedModel: 'model_b_std',   enabled: true, runtimeStatus: '正常可用', runtimeReason: '' },
+    { code: 'canvas_ai_single_diag',    moduleCode: 'M_CANVAS',    module: '营销画布 2.0',   name: '单画布诊断与调优（M5）',           capabilityType: 'text_llm',   poolPolicy: '仅扣品牌池',   trigger: '7天缓存·手动重算', desc: '命中 7 天缓存 0 扣点不入账；仅扣品牌共享池，不顺延门店/个人池', allowedModelCodes: ['model_b_std', 'model_c_pro'],  selectedModel: 'model_b_std',   enabled: true, runtimeStatus: '正常可用', runtimeReason: '' },
+    { code: 'canvas_ai_node_overview',  moduleCode: 'M_CANVAS',    module: '营销画布 2.0',   name: '节点结论与优化建议（M6）',         capabilityType: 'text_llm',   poolPolicy: '仅扣品牌池',   trigger: '7天缓存·手动重算', desc: '命中 7 天缓存 0 扣点不入账；仅扣品牌共享池，可选极速版省点',     allowedModelCodes: ['model_a_fast', 'model_b_std'], selectedModel: 'model_b_std',   enabled: true, runtimeStatus: '正常可用', runtimeReason: '' },
+    { code: 'canvas_ai_roi_advice',     moduleCode: 'M_CANVAS',    module: '营销画布 2.0',   name: '投产结论与优化建议（M7）',         capabilityType: 'text_llm',   poolPolicy: '仅扣品牌池',   trigger: '7天缓存·手动重算', desc: '命中 7 天缓存 0 扣点不入账；仅扣品牌共享池，可选极速版省点',     allowedModelCodes: ['model_a_fast', 'model_b_std'], selectedModel: 'model_b_std',   enabled: true, runtimeStatus: '正常可用', runtimeReason: '' },
     { code: 'lifecycle_ai_insight', moduleCode: 'M_LIFECYCLE', module: '会员旅程 2.0',   name: '会员看板 AI 洞察',    capabilityType: 'text_llm',   poolPolicy: '三池顺延',     trigger: '员工主动使用', desc: '按任务实际消耗结算，以账单为准',                                 allowedModelCodes: ['model_b_std', 'model_c_pro'],  selectedModel: 'model_b_std',   enabled: true, runtimeStatus: '已暂停（原模型已停用）', runtimeReason: '原选用模型已停用且无自动兼容替代' },
     { code: 'c_outfit_tryon',       moduleCode: 'M_C_OUTFIT',  module: '会员端 AI 穿搭', name: '会员端单品 AI 试穿',  capabilityType: 'image_vton', poolPolicy: '按C端归属路由', trigger: '会员主动使用', desc: '缓存命中免扣不入账；非缓存按实扣点；成图异常拦截0点',         allowedModelCodes: ['model_v1_vton'],               selectedModel: 'model_v1_vton', enabled: true, runtimeStatus: '正常可用', runtimeReason: '' },
     { code: 'c_outfit_photo_qc',    moduleCode: 'M_C_OUTFIT',  module: '会员端 AI 穿搭', name: '本人照上传质检',      capabilityType: 'vision_qc',  poolPolicy: '按C端归属路由', trigger: '会员主动使用', desc: '会员端不扣试穿次数；调用收费视觉模型时按实扣点，本地校验0点',   allowedModelCodes: ['model_q1_qc'],                 selectedModel: 'model_q1_qc',   enabled: true, runtimeStatus: '正常可用', runtimeReason: '' },
@@ -1307,22 +1312,22 @@ const state = {
     {
       taskId: 'AI202612310082', billNo: 'BL202612310082', time: '2026-12-31 07:35:22',
       poolType: 'brand', poolName: '品牌共享账户', shopId: 'S302', shopName: '杭州湖滨银泰店', sourceShop: '',
-      staffId: 'E912', staffName: '张文静', moduleCode: 'M_CANVAS', module: '营销画布 2.0', featureCode: 'canvas_ai_advice', feature: '画布 AI 结论生成',
+      staffId: 'E912', staffName: '张文静', moduleCode: 'M_CANVAS', module: '营销画布 2.0', featureCode: 'canvas_ai_product_demand', feature: '商品刚需选品建议（M3）',
       modelName: '模型 C · 晓柚深度思考版', status: '已完成', points: -15, canRetry: false, trigger: '员工主动使用',
-      attempts: [{ idx: 1, time: '07:35:20', result: '生成完成，从品牌共享账户扣除 15 点', pts: 15 }]
+      attempts: [{ idx: 1, time: '07:35:20', result: '手动重新生成完成，从品牌共享账户扣除 15 点', pts: 15 }]
     },
     {
       taskId: 'AI202612310076', billNo: 'BL202612310076', time: '2026-12-31 06:45:10',
       poolType: 'brand', poolName: '品牌共享账户', shopId: 'S302', shopName: '杭州湖滨银泰店', sourceShop: '',
-      staffId: 'E912', staffName: '张文静', moduleCode: 'M_CANVAS', module: '营销画布 2.0', featureCode: 'canvas_ai_advice', feature: '画布 AI 结论生成',
+      staffId: 'E912', staffName: '张文静', moduleCode: 'M_CANVAS', module: '营销画布 2.0', featureCode: 'canvas_ai_single_diag', feature: '单画布诊断与调优（M5）',
       modelName: '模型 B · 晓柚主力版', status: '用户主动停止', points: -180, isEstimated: false, canRetry: false, trigger: '员工主动使用',
       attempts: [{ idx: 1, time: '06:45:08', result: '内容已开始生成后用户主动停止，按实际已生成部分扣除 180 点', pts: 180 }]
     },
     {
       taskId: 'AI202612310070', billNo: 'BL202612310070', time: '2026-12-31 05:22:00',
       poolType: 'brand', poolName: '品牌共享账户', shopId: 'S301', shopName: '南京西路直营店', sourceShop: '',
-      staffId: 'E909', staffName: '周明远', moduleCode: 'M_CANVAS', module: '营销画布 2.0', featureCode: 'canvas_ai_advice', feature: '画布 AI 结论生成',
-      modelName: '模型 B · 晓柚主力版', status: '系统失败', points: 0, isEstimated: false, canRetry: true, estPts: 7, priorCostPts: 3, retryDeadline: '2027-01-07 05:22:00', trigger: '员工主动使用',
+      staffId: 'E909', staffName: '周明远', moduleCode: 'M_CANVAS', module: '营销画布 2.0', featureCode: 'canvas_ai_audience_draft', feature: '✦ AI 圈人草稿（触发器叠加筛选）',
+      modelName: '模型 A · 晓柚极速版', status: '系统失败', points: 0, isEstimated: false, canRetry: true, estPts: 7, priorCostPts: 3, retryDeadline: '2027-01-07 05:22:00', trigger: '员工主动使用',
       attempts: [{ idx: 1, time: '05:21:55', result: '最终生成失败本次扣 0 点（7 天内重试成功后将合并结算此前有效尝试）', pts: 0 }]
     },
     {
@@ -1414,7 +1419,7 @@ const state = {
     {
       taskId: 'AI202612200018', billNo: 'BL202612200018', time: '2026-12-20 10:00:00',
       poolType: 'brand', poolName: '品牌共享账户', shopId: 'S302', shopName: '杭州湖滨银泰店', sourceShop: '',
-      staffId: 'E912', staffName: '张文静', moduleCode: 'M_CANVAS', module: '营销画布 2.0', featureCode: 'canvas_ai_advice', feature: '画布 AI 结论生成',
+      staffId: 'E912', staffName: '张文静', moduleCode: 'M_CANVAS', module: '营销画布 2.0', featureCode: 'canvas_ai_node_overview', feature: '节点结论与优化建议（M6）',
       modelName: '模型 B · 晓柚主力版', status: '系统失败', points: 0, isEstimated: false, canRetry: true, estPts: 6, priorCostPts: 2, retryDeadline: '2026-12-27 10:00:00', trigger: '员工主动使用',
       attempts: [{ idx: 1, time: '10:00:00', result: '超过 7 天重试期限，已关闭原记录重试入口', pts: 0 }]
     },
@@ -1428,9 +1433,9 @@ const state = {
     {
       taskId: 'AI202612150007', billNo: 'BL202612150007', time: '2026-12-15 15:20:00',
       poolType: 'brand', poolName: '品牌共享账户', shopId: 'S302', shopName: '杭州湖滨银泰店', sourceShop: '',
-      staffId: 'E912', staffName: '张文静', moduleCode: 'M_CANVAS', module: '营销画布 2.0', featureCode: 'canvas_ai_advice', feature: '画布 AI 结论生成',
+      staffId: 'E912', staffName: '张文静', moduleCode: 'M_CANVAS', module: '营销画布 2.0', featureCode: 'canvas_ai_global_goal', feature: '全局目标复盘与下期建议（M4）',
       modelName: '模型 B · 晓柚主力版', status: '已完成', points: -3850, isEstimated: false, canRetry: false, trigger: '员工主动使用',
-      attempts: [{ idx: 1, time: '15:19:50', result: '月度大促画布复盘结论生成，从品牌共享账户扣除 3,850 点', pts: 3850 }]
+      attempts: [{ idx: 1, time: '15:19:50', result: '月度大促全局目标复盘与下期建议生成，从品牌共享账户扣除 3,850 点', pts: 3850 }]
     },
     {
       taskId: 'AI202612100004', billNo: 'BL202612100004', time: '2026-12-10 10:30:00',
